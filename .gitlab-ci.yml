@@ -1,49 +1,84 @@
-# This file is a template, and might need editing before it works on your project.
-# This is a sample GitLab CI/CD configuration file that should run without any modifications.
-# It demonstrates a basic 3 stage CI/CD pipeline. Instead of real tests or scripts,
-# it uses echo commands to simulate the pipeline execution.
-#
-# A pipeline is composed of independent jobs that run scripts, grouped into stages.
-# Stages run in sequential order, but jobs within stages run in parallel.
-#
-# For more information, see: https://docs.gitlab.com/ee/ci/yaml/#stages
-#
-# You can copy and paste this template into a new `.gitlab-ci.yml` file.
-# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
-#
-# To contribute improvements to CI/CD templates, please follow the Development guide at:
-# https://docs.gitlab.com/development/cicd/templates/
-# This specific template is located at:
-# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
-
-stages:          # List of stages for jobs, and their order of execution
+#백엔드 ci/cd 연결결
+stages:
   - build
-  - test
   - deploy
 
-build-job:       # This job runs in the build stage, which runs first.
+variables:
+  DEPLOY_SERVER: "i13a607.p.ssafy.io"
+  DEPLOY_USER: "ubuntu"
+  JAR_NAME: "TDC.jar"
+
+# 빌드 스테이지
+build:
   stage: build
+  image: openjdk:21-slim
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl
+    - cd backend
   script:
-    - echo "Compiling the code..."
-    - echo "Compile complete."
+    - echo "Spring Boot 앱 빌드 시작"
+    - chmod +x gradlew
+    - ./gradlew clean build -x test
+    - echo "빌드 완료"
+  artifacts:
+    paths:
+      - backend/build/libs/*.jar
+    expire_in: 1 hour
+  only:
+    - develop-be
+    - master
 
-unit-test-job:   # This job runs in the test stage.
-  stage: test    # It only starts when the job in the build stage completes successfully.
+# 배포 스테이지  
+deploy:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    # SSH 설정
+    - apk add --no-cache openssh-client curl
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
   script:
-    - echo "Running unit tests... This will take about 60 seconds."
-    - sleep 60
-    - echo "Code coverage is 90%"
-
-lint-test-job:   # This job also runs in the test stage.
-  stage: test    # It can run at the same time as unit-test-job (in parallel).
-  script:
-    - echo "Linting code... This will take about 10 seconds."
-    - sleep 10
-    - echo "No lint issues found."
-
-deploy-job:      # This job runs in the deploy stage.
-  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
-  environment: production
-  script:
-    - echo "Deploying application..."
-    - echo "Application successfully deployed."
+    - echo "배포 시작: $(date)"
+    
+    # JAR 파일 찾기
+    - JAR_FILE=$(find backend/build/libs -name "*.jar" -not -name "*-plain.jar" | head -1)
+    - cp "$JAR_FILE" "./${JAR_NAME}"
+    - echo "JAR 파일 준비 완료: ${JAR_NAME}"
+    
+    # 서버 연결 테스트
+    - ssh -o ConnectTimeout=10 ${DEPLOY_USER}@${DEPLOY_SERVER} "echo 'connection test'"
+    
+    # JAR 파일 서버로 전송
+    - scp ${JAR_NAME} ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/
+    
+    # 기존 애플리케이션 종료 및 새 애플리케이션 시작
+    - |
+      ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "
+        echo '기존 애플리케이션 종료'
+        pkill -f ${JAR_NAME} || true
+        sleep 3
+        
+        echo '새 애플리케이션 시작'
+        cd /home/ubuntu
+        nohup java -jar ${JAR_NAME} > app.log 2>&1 &
+        sleep 15
+        
+        echo '서비스 상태 확인'
+        if curl -f http://localhost:8080/actuator/health >/dev/null 2>&1; then
+          echo '배포 성공 - 서비스 정상 동작'
+        else
+          echo 'WARNING: 서비스 상태 확인 필요'
+        fi
+      "
+    
+    - echo "배포 완료"
+    - echo "게임 URL: http://${DEPLOY_SERVER}:8080"
+  dependencies:
+    - build
+  only:
+    - develop-be
+    - master
