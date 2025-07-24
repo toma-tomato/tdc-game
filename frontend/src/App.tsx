@@ -1,12 +1,12 @@
-import './styles/App.css'
+import "./styles/App.css";
+import GameRoomHeader from "./components/layout/GameRoomHeader";
 
 function App() {
-
   return (
-    <h1>
-      Hello Tomato!
-    </h1>
-  )
+    <div className="p-3 w-360">
+      <GameRoomHeader />
+    </div>
+  );
 }
 
-export default App
+export default App;
