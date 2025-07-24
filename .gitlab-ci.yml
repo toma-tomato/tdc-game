@@ -1,4 +1,4 @@
-#백엔드 ci/cd 연결결
+# 바다거북수프 게임 GitLab CI/CD 설정
 stages:
   - build
   - deploy
@@ -55,25 +55,19 @@ deploy:
     # JAR 파일 서버로 전송
     - scp ${JAR_NAME} ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/
     
-    # 기존 애플리케이션 종료 및 새 애플리케이션 시작
-    - |
-      ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "
-        echo '기존 애플리케이션 종료'
-        pkill -f ${JAR_NAME} || true
-        sleep 3
-        
-        echo '새 애플리케이션 시작'
-        cd /home/ubuntu
-        nohup java -jar ${JAR_NAME} > app.log 2>&1 &
-        sleep 15
-        
-        echo '서비스 상태 확인'
-        if curl -f http://localhost:8080/actuator/health >/dev/null 2>&1; then
-          echo '배포 성공 - 서비스 정상 동작'
-        else
-          echo 'WARNING: 서비스 상태 확인 필요'
-        fi
-      "
+    # 기존 애플리케이션 종료
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "echo '기존 애플리케이션 종료'"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "pkill -f ${JAR_NAME} || true"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "sleep 3"
+    
+    # 새 애플리케이션 시작
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "echo '새 애플리케이션 시작'"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu && nohup java -jar ${JAR_NAME} > app.log 2>&1 &"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "sleep 15"
+    
+    # 서비스 상태 확인
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "echo '서비스 상태 확인'"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "if curl -f http://localhost:8080/actuator/health >/dev/null 2>&1; then echo '배포 성공 - 서비스 정상 동작'; else echo 'WARNING: 서비스 상태 확인 필요'; fi"
     
     - echo "배포 완료"
     - echo "게임 URL: http://${DEPLOY_SERVER}:8080"
