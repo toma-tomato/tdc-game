@@ -1,12 +1,12 @@
-import './styles/App.css'
+import "./styles/App.css";
+import RoomPage from "@/pages/room";
 
 function App() {
-
   return (
-    <h1>
-      Hello Tomato!
-    </h1>
-  )
+    <div>
+      <RoomPage />
+    </div>
+  );
 }
 
-export default App
+export default App;
