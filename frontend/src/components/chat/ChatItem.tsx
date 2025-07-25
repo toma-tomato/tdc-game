@@ -6,12 +6,19 @@ interface ChatItemProps {
 }
 
 const ChatItem = ({ log }: ChatItemProps) => {
-  const isMine: boolean = log.user === "Craftor";
+  function msgAlignType(userType: string): string {
+    switch (userType) {
+      case "System":
+        return "mx-auto";
+      case "Craftor":
+        return "ml-auto";
+      default:
+        return "mr-auto";
+    }
+  }
 
   return (
-    <Alert className={`h-8 items-center p-2 w-fit ${
-      isMine ? "ml-auto" : "mr-auto"
-    }`}>
+    <Alert className={`h-8 items-center p-2 w-fit ${msgAlignType(log.user)}`}>
       <AlertTitle className="font-bold">{log.content}</AlertTitle>
     </Alert>
   );
