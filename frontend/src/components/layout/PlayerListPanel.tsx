@@ -13,17 +13,19 @@ const PlayerListPanel = () => {
     { id: 6, name: "까까미", isHost: false, isReady: false },
   ];
 
-  const EmptyPlayer: User = { id: null, name: null, isHost: false, isReady: false };
   const maxPlayers: number = 6;
   const paddedList: Array<User> = [
     ...mockPlayerList,
-    ...Array(maxPlayers - mockPlayerList.length).fill(EmptyPlayer),
+    ...Array(maxPlayers - mockPlayerList.length).fill(null).map((_, index) => ({
+      id: -index - 1, // 음수로 임시 고유 id
+      name: null,
+      isHost: false,
+      isReady: false,
+    })),
   ];
 
-  
-
   return (
-    <Card className="p-4 w-200 grid grid-flow-row-dense grid-cols-2 grid-rows-3">
+    <Card className="p-4 grid grid-flow-row-dense grid-cols-2 auto-rows-auto">
       {paddedList.map((user) => (
         <PlayerInfo key={user.id} user={user} />
       ))}

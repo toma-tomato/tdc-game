@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const WaitingProblemInfo = () => {
@@ -18,25 +18,21 @@ const WaitingProblemInfo = () => {
 
   return (
     <>
-      <Card className="grid grid-flow-col grid-rows-4 h-120 w-200">
-        <CardHeader className="row-span-1">
-          <Card className="h-full align-center">
-            <span className="text-center text-3xl">문제 제목</span>
-          </Card>
-        </CardHeader>
-        <CardContent className="row-span-3">
-          <Card className="h-full p-5">
-            {newComeState ? (
-              <p>{sampleAnswer}</p>
-            ) : (
-              <div className="space-y-4">
-                {layers.map((index) => (
-                  <Skeleton key={index} className="h-6 w-full rounded-full" />
-                ))}
-              </div>
-            )}
-          </Card>
-        </CardContent>
+      <Card className="grid grid-flow-col grid-rows-5 p-4">
+        <Card className="align-center">
+          <span className="align-center text-center text-3xl">문제 제목</span>
+        </Card>
+        <Card className="row-span-4 h-full p-8">
+          {newComeState ? (
+            <p className="text-[24px]">{sampleAnswer}</p>
+          ) : (
+            <div className="space-y-8">
+              {layers.map((index) => (
+                <Skeleton key={index} className="h-10 w-full rounded-full" />
+              ))}
+            </div>
+          )}
+        </Card>
       </Card>
     </>
   );

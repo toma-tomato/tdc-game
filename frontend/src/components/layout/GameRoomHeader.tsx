@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 const GameRoomHeader = () => {
   return (
     <Card
-      className="p-3 px-5 h-16 w-full rounded-none
+      className="p-3 px-5 rounded-none
       flex flex-row justify-between items-center"
     >
       <span className="text-[24px]">방 제목</span>

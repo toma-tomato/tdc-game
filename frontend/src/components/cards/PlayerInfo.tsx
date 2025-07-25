@@ -9,9 +9,9 @@ interface PlayerInfoProps {
 
 const PlayerInfo = ({ user }: PlayerInfoProps) => {
   return (
-    <Card className="p-4 flex flex-row justify-between">
+    <Card className="p-4 min-h-20 flex flex-row justify-between items-center">
       <span>{user.name}</span>
-      <div className="flex gap-2 items-center">
+      <div className="flex items-center gap-2">
         {user.isHost && (
           <Crown className="w-5 h-5 text-yellow-500" />
         )}

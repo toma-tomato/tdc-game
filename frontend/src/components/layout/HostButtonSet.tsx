@@ -13,7 +13,7 @@ const HostButtonSet = () => {
   // }
 
   return (
-    <Card className="h-100 w-60 p-6 grid grid-rows-2 gap-8">
+    <Card className="p-6 grid grid-rows-2 gap-8">
       <Button variant="outline" className="h-full text-[24px]">문제 변경</Button>
       <Button variant="outline" className="h-full text-[24px]">게임 시작</Button>
     </Card>
