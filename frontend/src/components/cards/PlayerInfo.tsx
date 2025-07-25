@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import type { User } from "@/types/user";
-import { Crown } from 'lucide-react';
+import { Crown } from "lucide-react";
+import { CircleCheckBig } from "lucide-react";
 
 interface PlayerInfoProps {
   user: User;
@@ -10,7 +11,14 @@ const PlayerInfo = ({ user }: PlayerInfoProps) => {
   return (
     <Card className="p-4 flex flex-row justify-between">
       <span>{user.name}</span>
-      { user.isHost ? <Crown /> : <></>}
+      <div className="flex gap-2 items-center">
+        {user.isHost && (
+          <Crown className="w-5 h-5 text-yellow-500" />
+        )}
+        {user.isReady && (
+          <CircleCheckBig className="w-5 h-5 text-green-500" />
+        )}
+      </div>
     </Card>
   );
 };

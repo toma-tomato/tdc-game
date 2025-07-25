@@ -5,20 +5,22 @@ import type { User } from "@/types/user";
 const PlayerListPanel = () => {
   // 테스트를 위한 임시 유저입니다.
   const mockPlayerList: Array<User> = [
-    { id: 1, name: "Craftor", isHost: true },
-    { id: 2, name: "Baek_Kim_Chi", isHost: false },
-    { id: 3, name: "연화설비", isHost: false },
-    { id: 4, name: "김바브", isHost: false },
-    { id: 5, name: "SEGAChannel", isHost: false },
-    { id: 6, name: "까까미", isHost: false },
+    { id: 1, name: "Craftor", isHost: true, isReady: false },
+    { id: 2, name: "Baek_Kim_Chi", isHost: false, isReady: false },
+    { id: 3, name: "연화설비", isHost: false, isReady: true },
+    { id: 4, name: "김바브", isHost: false, isReady: false },
+    { id: 5, name: "SEGAChannel", isHost: false, isReady: true },
+    { id: 6, name: "까까미", isHost: false, isReady: false },
   ];
 
-  const EmptyPlayer: User = { id: null, name: null, isHost: false };
+  const EmptyPlayer: User = { id: null, name: null, isHost: false, isReady: false };
   const maxPlayers: number = 6;
   const paddedList: Array<User> = [
     ...mockPlayerList,
     ...Array(maxPlayers - mockPlayerList.length).fill(EmptyPlayer),
   ];
+
+  
 
   return (
     <Card className="p-4 w-200 grid grid-flow-row-dense grid-cols-2 grid-rows-3">

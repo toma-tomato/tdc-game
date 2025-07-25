@@ -5,6 +5,7 @@ export type User = {
   id: number | null;
   name: string | null;
   isHost: boolean;
+  isReady: boolean;
 }
 
 export type Log = {
