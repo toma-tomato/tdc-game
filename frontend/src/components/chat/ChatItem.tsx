@@ -18,7 +18,7 @@ const ChatItem = ({ log }: ChatItemProps) => {
   }
 
   return (
-    <Alert className={`h-8 items-center p-2 w-fit ${msgAlignType(log.user)}`}>
+    <Alert className={`h-8 items-center p-2 w-fit rounded-full ${msgAlignType(log.user)}`}>
       <AlertTitle className="font-bold">{log.content}</AlertTitle>
     </Alert>
   );
