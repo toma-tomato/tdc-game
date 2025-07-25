@@ -2,6 +2,7 @@ import "./styles/App.css";
 import GameRoomHeader from "./components/layout/GameRoomHeader";
 import GameRoomChatSection from "./components/layout/GameRoomChatSection";
 import WaitingProblemInfo from "./components/layout/WaitingProblemInfo";
+import PlayerListPanel from "./components/layout/PlayerListPanel";
 
 function App() {
   return (
@@ -9,6 +10,7 @@ function App() {
       <GameRoomHeader />
       <GameRoomChatSection />
       <WaitingProblemInfo />
+      <PlayerListPanel />
     </div>
   );
 }
