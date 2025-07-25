@@ -1,17 +1,18 @@
 import { LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Card } from "@/components/ui/card";
 
 const GameRoomHeader = () => {
   return (
-    <div
-      className="bg-foreground text-background p-3
-    h-10 w-full flex justify-between items-center"
+    <Card
+      className="p-3 px-5 h-16 w-full rounded-none
+      flex flex-row justify-between items-center"
     >
-      <span>방 제목</span>
+      <span className="text-[24px]">방 제목</span>
       <Link to={"/lobby"}>
         <LogOut size={20} />
       </Link>
-    </div>
+    </Card>
   );
 };
 
