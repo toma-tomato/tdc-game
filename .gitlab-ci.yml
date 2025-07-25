@@ -34,7 +34,7 @@ deploy:
     - JAR_FILE=$(find backend/build/libs -name "*.jar" -not -name "*-plain.jar" | head -1)
     - cp "$JAR_FILE" "./${JAR_NAME}"
     - scp ${JAR_NAME} ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "pkill -f ${JAR_NAME} || true"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "sudo pkill -f ${JAR_NAME} || true"
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "sleep 3"
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu && nohup java -jar ${JAR_NAME} > app.log 2>&1 &"
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "sleep 15 && curl -f http://localhost:8080/actuator/health"
