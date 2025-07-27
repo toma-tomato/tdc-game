@@ -5,7 +5,7 @@ stages:
 variables:
   DEPLOY_SERVER: "i13a607.p.ssafy.io"
   DEPLOY_USER: "ubuntu"
-  CONTAINER_NAME: "tdc-app"
+  APP_CONTAINER_NAME: "tdc-app"
 
 build:
   stage: build
@@ -35,13 +35,25 @@ deploy:
     # 파일들을 서버에 복사
     - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/
     - scp backend/Dockerfile ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/
-    
-    # 서버에서 Docker 이미지 빌드 및 컨테이너 교체
+
+    # Azure MySQL 연결 애플리케이션 배포
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "
-        docker stop ${CONTAINER_NAME} || true &&
-        docker rm ${CONTAINER_NAME} || true &&
+        echo 'Azure MySQL 연결 애플리케이션 배포 시작...' &&
+        docker stop ${APP_CONTAINER_NAME} || true &&
+        docker rm ${APP_CONTAINER_NAME} || true &&
         docker build -t tdc-app . &&
-        docker run -d --name ${CONTAINER_NAME} -p 8080:8080 --restart unless-stopped tdc-app
+        docker run -d \
+          --name ${APP_CONTAINER_NAME} \
+          --restart unless-stopped \
+          -p 8080:8080 \
+          -e DB_URL='${DB_URL}' \
+          -e DB_USERNAME='${DB_USERNAME}' \
+          -e DB_PASSWORD='${DB_PASSWORD}' \
+          -e DB_DRIVER='${DB_DRIVER}' \
+          tdc-app &&
+        echo 'Azure MySQL 연결 애플리케이션 배포 완료!' &&
+        echo '컨테이너 상태 확인:' &&
+        docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
       "
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "master"'
