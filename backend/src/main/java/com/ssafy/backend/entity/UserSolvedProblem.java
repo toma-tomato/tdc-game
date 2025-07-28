@@ -9,8 +9,6 @@ import java.time.LocalDateTime;
 @Table(name = "user_solved_problems")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
-@Builder
 public class UserSolvedProblem {
 
     @Id
