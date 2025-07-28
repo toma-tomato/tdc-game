@@ -1,6 +1,5 @@
 import {
   Card,
-//   CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -9,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "../ui/button";
 
-export function MainCard() {
+const MainCard = () => {
   return (
     <Card className="place-items-stretch w-full max-w-sm">
       <CardHeader>
@@ -26,4 +25,6 @@ export function MainCard() {
       </CardFooter>
     </Card>
   );
-}
+};
+
+export default MainCard;
