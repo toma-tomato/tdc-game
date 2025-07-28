@@ -1,6 +1,7 @@
-package com.example.websocket.repository;
+package com.ssafy.backend.repository.memory.impl;
 
-import com.example.websocket.domain.Room;
+import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.repository.memory.api.RoomRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;

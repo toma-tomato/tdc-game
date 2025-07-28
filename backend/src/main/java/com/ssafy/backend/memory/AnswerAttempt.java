@@ -1,4 +1,4 @@
-package com.example.websocket.domain;
+package com.ssafy.backend.memory;
 
 public class AnswerAttempt {
     private final long userId;  // 정답 시도자

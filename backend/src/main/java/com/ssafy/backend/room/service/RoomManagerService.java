@@ -1,9 +1,9 @@
-package com.example.websocket.service;
+package com.ssafy.backend.room.service;
 
-import com.example.websocket.domain.Player;
-import com.example.websocket.domain.Room;
-import com.example.websocket.repository.RoomRepository;
-import com.example.websocket.repository.UserRoomRepository;
+import com.ssafy.backend.memory.Player;
+import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.repository.memory.api.RoomRepository;
+import com.ssafy.backend.repository.memory.api.UserRoomRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;

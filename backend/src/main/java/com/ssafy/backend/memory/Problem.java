@@ -1,4 +1,4 @@
-package com.example.websocket.domain;
+package com.ssafy.backend.memory;
 
 import lombok.Getter;
 

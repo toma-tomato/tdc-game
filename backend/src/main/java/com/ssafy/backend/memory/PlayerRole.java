@@ -1,4 +1,4 @@
-package com.example.websocket.domain;
+package com.ssafy.backend.memory;
 
 public enum PlayerRole {
     HOST, PARTICIPANT, QUESTIONER

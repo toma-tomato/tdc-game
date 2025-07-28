@@ -1,7 +1,8 @@
-package com.example.websocket.repository;
+package com.ssafy.backend.repository.memory.api;
 
-import com.example.websocket.domain.Difficulty;
-import com.example.websocket.domain.Problem;
+
+import com.ssafy.backend.memory.Difficulty;
+import com.ssafy.backend.memory.Problem;
 
 import java.util.List;
 import java.util.Optional;

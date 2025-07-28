@@ -1,8 +1,10 @@
-package com.example.websocket.repository;
+package com.ssafy.backend.repository.memory.impl;
 
-import com.example.websocket.domain.Difficulty;
-import com.example.websocket.domain.Problem;
+import com.ssafy.backend.memory.Difficulty;
+import com.ssafy.backend.memory.Problem;
+import com.ssafy.backend.repository.memory.api.ProblemRepository;
 import org.springframework.stereotype.Repository;
+
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;

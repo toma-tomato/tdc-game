@@ -1,4 +1,4 @@
-package com.example.websocket.repository;
+package com.ssafy.backend.repository.memory.api;
 
 import java.util.Optional;
 

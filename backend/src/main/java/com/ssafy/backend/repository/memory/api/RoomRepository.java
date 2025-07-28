@@ -1,6 +1,6 @@
-package com.example.websocket.repository;
+package com.ssafy.backend.repository.memory.api;
 
-import com.example.websocket.domain.Room;
+import com.ssafy.backend.memory.Room;
 
 import java.util.List;
 import java.util.Optional;

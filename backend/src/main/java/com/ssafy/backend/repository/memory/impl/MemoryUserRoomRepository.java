@@ -1,5 +1,6 @@
-package com.example.websocket.repository;
+package com.ssafy.backend.repository.memory.impl;
 
+import com.ssafy.backend.repository.memory.api.UserRoomRepository;
 import org.springframework.stereotype.Repository;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;

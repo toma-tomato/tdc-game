@@ -1,4 +1,4 @@
-package com.example.websocket.domain;
+package com.ssafy.backend.memory;
 
 public enum PlayerState {
     READY, PLAYING, DISCONNECTED
