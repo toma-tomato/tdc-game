@@ -40,5 +40,9 @@ deploy:
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker stop tdc-app || true && docker rm tdc-app || true"
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker build -t tdc-app ."
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker run -d --name tdc-app --restart unless-stopped -p 8080:8080 -e DB_URL='${DB_URL}' -e DB_USERNAME='${DB_USERNAME}' -e DB_PASSWORD='${DB_PASSWORD}' -e DB_DRIVER='${DB_DRIVER}' tdc-app"
+
+    # 이미지 삭제
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker image prune -f" 
+
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "master"'
