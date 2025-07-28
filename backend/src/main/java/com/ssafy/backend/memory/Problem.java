@@ -1,8 +1,10 @@
 package com.ssafy.backend.memory;
 
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 @Getter
+@RequiredArgsConstructor
 public class Problem {
     private final String problemId;
     private final String title;
@@ -11,15 +13,4 @@ public class Problem {
     private final String genre;
     private final Difficulty difficulty;
     private final Long creatorId; // 창작자 (기존 문제는 null)
-
-    public Problem(String problemId, String title, String content, String answer,
-                   String genre, Difficulty difficulty, Long creatorId) { // String -> Long
-        this.problemId = problemId;
-        this.title = title;
-        this.content = content;
-        this.answer = answer;
-        this.genre = genre;
-        this.difficulty = difficulty;
-        this.creatorId = creatorId;
-    }
 }
