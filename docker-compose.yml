@@ -1,7 +1,5 @@
-version: '3.8'
-
 services:
-  spring-app:
+  tdc-app:
     build: ./backend # backend 폴더의 Dockerfile 사용해서 빌드
     container_name: tdc-app # 컨테이너 이름
     expose:
@@ -22,7 +20,7 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf # 현재 설정파일을 컨테이너 위치로 복사
     depends_on:
-      - spring-app # spring-app이 먼저 실행된 후 실행
+      - tdc-app # tdc-app이 먼저 실행된 후 실행
     restart: unless-stopped
     networks:
       - app-network
