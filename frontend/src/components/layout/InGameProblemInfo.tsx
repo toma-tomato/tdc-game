@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { ScrollArea } from "../ui/scroll-area";
 
 const InGameProblemInfo = () => {
   // 처음 들어왔을 때를 참조해 State를 설정합니다.
@@ -18,13 +19,15 @@ const InGameProblemInfo = () => {
   return (
     <>
       <Card className="grid grid-flow-col grid-rows-5 p-4">
-        <Card className="align-center">
+        <Card className="align-center p-4 font-bold">
           <span className="align-center text-center text-2xl">
             {ProblemInfo.Problem}
           </span>
         </Card>
-        <Card className="row-span-4 h-full p-8">
-          <span className="text-xl">{ProblemInfo.Answer}</span>
+        <Card className="row-span-4 h-full p-4">
+          <ScrollArea className="h-full w-full p-2 rounded-md scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100">
+            <span className="text-xl">{ProblemInfo.Answer}</span>
+          </ScrollArea>
         </Card>
       </Card>
     </>
