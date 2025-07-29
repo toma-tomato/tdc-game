@@ -10,7 +10,7 @@ import { Button } from "../ui/button";
 
 const MainCard = () => {
   return (
-    <Card className="place-items-stretch w-full max-w-sm">
+    <Card className="w-full max-w-sm">
       <CardHeader>
         <CardTitle>사건 파일 목록</CardTitle>
         <CardDescription>다른 탐정들과 함께 사건을 조사합니다.</CardDescription>
