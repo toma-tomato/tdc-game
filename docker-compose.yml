@@ -4,6 +4,8 @@ services:
   spring-app:
     build: ./backend # backend 폴더의 Dockerfile 사용해서 빌드
     container_name: tdc-app # 컨테이너 이름
+    expose:
+      - "8080"
     environment: # 환경변수
       - DB_URL=${DB_URL}
       - DB_USERNAME=${DB_USERNAME}
