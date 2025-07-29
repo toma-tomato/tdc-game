@@ -31,7 +31,7 @@ public class ProblemService {
         // 2. 문제 저장
         // 문제 본문, 제목, 정답 등을 저장
         Problem problem = Problem.builder()
-                .creatorId(user.getId())
+                .creatorId(user.getUserId())
                 .title(dto.getTitle())
                 .content(dto.getContent())
                 .answer(dto.getAnswer())
@@ -56,7 +56,7 @@ public class ProblemService {
         // 4. 유저-문제 생성 기록 저장
         // 어떤 유저가 어떤 문제를 생성했는지 기록
         UserCreatedProblem createdProblem = UserCreatedProblem.builder()
-                .userId(user.getId())
+                .userId(user.getUserId())
                 .problemId(saved.getId())
                 .createdAt(LocalDateTime.now())
                 .build();

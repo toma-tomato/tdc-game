@@ -1,7 +1,6 @@
 package com.ssafy.backend.entity;
 
 import com.ssafy.backend.common.enums.SocialProvider;
-import com.ssafy.backend.common.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -16,7 +15,7 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id")
-    private Long id;
+    private Long userId;
 
     @Column(name = "social_id", nullable = false)
     private String socialId;
@@ -40,9 +39,8 @@ public class User {
     @Column(name = "is_deleted", nullable = false)
     private Boolean deleted;
 
-    @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
-    private UserRole role;
+    private String role;  // "USER", "ADMIN" 등
 
 
     /**
@@ -53,10 +51,11 @@ public class User {
      * @param nickname 유저의 닉네임.
      * @param createdAt 유저 계정 생성일.
      * @param deleted 유저 계정 삭제 여부. 계정이 삭제된 경우 `true`, 아니면 `false`.
+     * @param role 유저 권한 종류. ADMIN 아니면 USER
      */
 
     @Builder
-    public User(String socialId, SocialProvider provider, String nickname, LocalDateTime createdAt, Boolean deleted, UserRole role) {
+    public User(String socialId, SocialProvider provider, String nickname, LocalDateTime createdAt, Boolean deleted,  String role) {
         this.socialId = socialId;
         this.provider = provider;
         this.nickname = nickname;
@@ -66,6 +65,4 @@ public class User {
         this.deleted = deleted;
         this.role = role;
     }
-
-
 }
