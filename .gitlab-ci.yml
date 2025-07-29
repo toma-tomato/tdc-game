@@ -39,9 +39,23 @@ deploy:
     # 파일 복사
     - scp -r . ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
     
-    # docker-compose로 배포
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down" 
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose up -d --build"
+    # 기존 컨테이너 정리
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker stop tdc-app nginx || true"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker rm tdc-app nginx || true"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down || true"
+
+    # 환경변수  전달
+    - |
+      ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "
+        cd /home/ubuntu/app && 
+        DB_URL='${DB_URL}' \
+        DB_USERNAME='${DB_USERNAME}' \
+        DB_PASSWORD='${DB_PASSWORD}' \
+        DB_DRIVER='${DB_DRIVER}' \
+        docker compose up -d --build
+      "
+
+    # 사용하지 않는 이미지 정리
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker image prune -f"
 
   rules:
