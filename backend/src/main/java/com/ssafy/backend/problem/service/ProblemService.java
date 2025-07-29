@@ -1,6 +1,7 @@
 package com.ssafy.backend.problem.service;
 
 import com.ssafy.backend.common.enums.Difficulty;
+import com.ssafy.backend.common.enums.Source;
 import com.ssafy.backend.entity.*;
 import com.ssafy.backend.problem.dto.ProblemCreateDto;
 import com.ssafy.backend.repository.*;
@@ -28,6 +29,14 @@ public class ProblemService {
         User user = userRepository.findBySocialId(dto.getCreator().getId())
                 .orElseThrow(() -> new IllegalArgumentException("해당 유저가 존재하지 않습니다."));
 
+        // 문제 작성자의 역할이 USER이라면 문제 출처는 CUSTOM
+        Source source;
+        if (user.getRole().equals("USER")) {
+            source = Source.CUSTOM;
+        } else {
+            source = Source.ORIGINAL;
+        }
+
         // 2. 문제 저장
         // 문제 본문, 제목, 정답 등을 저장
         Problem problem = Problem.builder()
@@ -35,6 +44,7 @@ public class ProblemService {
                 .title(dto.getTitle())
                 .content(dto.getContent())
                 .answer(dto.getAnswer())
+                .source(source)
                 .createdAt(LocalDateTime.now())
                 .build();
 

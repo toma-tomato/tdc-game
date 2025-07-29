@@ -44,6 +44,7 @@ public class Problem {
      * @param title 문제의 제목.
      * @param content 문제의 내용.
      * @param answer 문제에 대한 정답.
+     * @param source 문제의 출처.
      * @param createdAt 문제 생성 일시.
      */
 
