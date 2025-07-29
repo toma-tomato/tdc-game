@@ -34,10 +34,10 @@ deploy:
     - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
   script:
     # 대상 디렉토리 생성
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/backend"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/backend/build/libs"
     
     # 파일 복사
-    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
+    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/build/libs/
     - scp backend/Dockerfile ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/
     - scp docker-compose.yml ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
     - scp nginx.conf ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
