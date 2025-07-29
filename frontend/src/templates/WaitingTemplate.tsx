@@ -2,8 +2,8 @@ import GameRoomHeader from "@/components/layout/GameRoomHeader";
 import GameRoomChatSection from "@/components/layout/GameRoomChatSection";
 import WaitingProblemInfo from "@/components/layout/WaitingProblemInfo";
 import PlayerListPanel from "@/components/layout/PlayerListPanel";
-import HostButtonSet from "@/components/layout/HostButtonSet";
-import PlayerButtonSet from "@/components/layout/PlayerButtonSet";
+import HostButtonSet from "@/components/buttons/HostButtonSet";
+import PlayerButtonSet from "@/components/buttons/PlayerButtonSet";
 import type { User } from "@/types/user";
 
 function WaitingTemplate() {

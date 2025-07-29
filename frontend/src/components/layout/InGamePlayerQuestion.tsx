@@ -6,17 +6,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import QnAButtonGroup from "../buttons/QnAButtonGroup";
-import type { QnA } from "@/types/game";
+import type { Question } from "@/types/game";
 
 const InGamePlayerQuestion = () => {
   // Question에 대한 Sample Data 입니다.
-  const QuestionInfo: QnA = {
+  const QuestionInfo: Question = {
     id: 1,
     player: "Craftor",
     content: "남자는 어떤 직업을 가지고 있었나요?",
+    reply: null,
   };
-
-
 
   return (
     <Card className="p-4">
