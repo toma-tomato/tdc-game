@@ -34,7 +34,7 @@ deploy:
     - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
   script:
     # 대상 디렉토리 생성
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/backend"
     
     # 파일 복사
     - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
