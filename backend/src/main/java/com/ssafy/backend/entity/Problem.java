@@ -1,5 +1,6 @@
 package com.ssafy.backend.entity;
 
+import com.ssafy.backend.common.enums.Source;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -28,6 +29,10 @@ public class Problem {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String answer;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Source source;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -43,11 +48,12 @@ public class Problem {
      */
 
     @Builder
-    public Problem(Long creatorId, String title, String content, String answer, LocalDateTime createdAt) {
+    public Problem(Long creatorId, String title, String content, String answer, Source source, LocalDateTime createdAt) {
         this.creatorId = creatorId;
         this.title = title;
         this.content = content;
         this.answer = answer;
+        this.source = source;
         this.createdAt = createdAt;
     }
 }
