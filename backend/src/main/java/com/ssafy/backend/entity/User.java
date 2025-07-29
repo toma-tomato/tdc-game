@@ -1,6 +1,7 @@
 package com.ssafy.backend.entity;
 
 import com.ssafy.backend.common.enums.SocialProvider;
+import com.ssafy.backend.common.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -39,6 +40,10 @@ public class User {
     @Column(name = "is_deleted", nullable = false)
     private Boolean deleted;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false)
+    private UserRole role;
+
 
     /**
      * 새로운 User 인스턴스를 생성합니다.
@@ -51,7 +56,7 @@ public class User {
      */
 
     @Builder
-    public User(String socialId, SocialProvider provider, String nickname, LocalDateTime createdAt, Boolean deleted) {
+    public User(String socialId, SocialProvider provider, String nickname, LocalDateTime createdAt, Boolean deleted, UserRole role) {
         this.socialId = socialId;
         this.provider = provider;
         this.nickname = nickname;
@@ -59,6 +64,7 @@ public class User {
         this.totalGames = 0;
         this.wins = 0;
         this.deleted = deleted;
+        this.role = role;
     }
 
 
