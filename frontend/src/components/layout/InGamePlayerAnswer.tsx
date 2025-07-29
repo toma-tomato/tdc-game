@@ -6,11 +6,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import AnswerAssessButtonGroup from "../buttons/AnswerAssessButtonGroup";
-import type { Answer } from "@/types/game";
+import type { Interaction } from "@/types/game";
 
 const InGamePlayerAnswer = () => {
   // Answer에 대한 Sample Data 입니다.
-  const AnswerInfo: Answer = {
+  const AnswerInfo: Interaction = {
+    type: "answer",
     id: 1,
     player: "Craftor",
     content: `남자는 소방관이었으며, 불을 진화하는 과정에서 장비 고장으로 인해 연기를 마셔
