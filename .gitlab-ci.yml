@@ -37,7 +37,10 @@ deploy:
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app"
     
     # 파일 복사
-    - scp -r . ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
+    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
+    - scp backend/Dockerfile ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/
+    - scp docker-compose.yml ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
+    - scp nginx.conf ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
     
     # 기존 컨테이너 정리
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker stop tdc-app nginx || true"
