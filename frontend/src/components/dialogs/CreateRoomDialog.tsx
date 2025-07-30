@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
-import QuestionDrawer from "../drawers/QuestionDrawer";
+import ProblemDrawer from "../drawers/ProblemDrawer";
 
 const CreateRoomDialog = () => {
   return (
@@ -34,7 +34,7 @@ const CreateRoomDialog = () => {
           선택된 사건 정보가 여기에 표시됩니다.
         </div>
 
-        <QuestionDrawer/>
+        <ProblemDrawer/>
 
         <div className="flex justify-end gap-2 mt-4">
           <Button variant="ghost">취소</Button>

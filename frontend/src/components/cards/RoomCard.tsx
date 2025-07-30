@@ -26,22 +26,25 @@ const RoomCard = ({ room, onClick }: RoomCardProps) => {
       color: "bg-yellow-100 text-yellow-800",
       label: "⚡ 보통",
     },
-    hard: { 
-      icon: "🔥", 
-      color: "bg-orange-100 text-orange-800", 
-      label: "🔥 어려움" },
+    hard: {
+      icon: "🔥",
+      color: "bg-orange-100 text-orange-800",
+      label: "🔥 어려움",
+    },
   };
 
   // 게임방 상태 구분
   const statusConfig = {
-    waiting: { 
+    waiting: {
       icon: "🟢",
-      color: "bg-blue-100 text-blue-800", 
-      label: "🟢 대기 중" },
-    playing: { 
+      color: "bg-blue-100 text-blue-800",
+      label: "🟢 대기 중",
+    },
+    playing: {
       icon: "🔴",
-      color: "bg-red-100 text-red-800", 
-      label: "🔴 수사 중" }
+      color: "bg-red-100 text-red-800",
+      label: "🔴 수사 중",
+    },
   };
 
   const handleClick = () => {
@@ -50,9 +53,9 @@ const RoomCard = ({ room, onClick }: RoomCardProps) => {
 
   return (
     <Card
-     className="w-full max-w-sm cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-105"
-     onClick={handleClick}
-     >
+      className="w-full max-w-sm cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-105"
+      onClick={handleClick}
+    >
       <CardHeader>
         {/* 방 번호 */}
         <CardDescription className="text-xs text-muted-foreground right-2">
@@ -60,12 +63,9 @@ const RoomCard = ({ room, onClick }: RoomCardProps) => {
         </CardDescription>
 
         {/* 방 상태 : 대기 중, 게임 중 */}
-        <Badge 
-            variant="secondary" 
-            className={statusConfig[room.status].color}
-          >
-            {statusConfig[room.status].label}
-          </Badge>      
+        <Badge variant="secondary" className={statusConfig[room.status].color}>
+          {statusConfig[room.status].label}
+        </Badge>
       </CardHeader>
 
       <CardContent>
@@ -78,7 +78,9 @@ const RoomCard = ({ room, onClick }: RoomCardProps) => {
         <div className="flex justify-between items-center w-full text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
             <Users className="w-3 h-3" />
-            <span className="w-3 h-3">{room.currentPlayers}/{room.maxPlayers}명</span>
+            <span className="w-3 h-3">
+              {room.currentPlayers}/{room.maxPlayers}명
+            </span>
           </div>
           <div className="flex items-center gap-1">
             <Clock className="w-3 h-3" />
@@ -87,29 +89,31 @@ const RoomCard = ({ room, onClick }: RoomCardProps) => {
         </div>
 
         {/* 난이도 배지 */}
-        <Badge 
-            variant="secondary" 
+        <div className="flex flex-wrap gap-1">
+          <Badge
+            variant="secondary"
             className={difficultyConfig[room.difficulty].color}
           >
             {difficultyConfig[room.difficulty].label}
-        </Badge>
+          </Badge>
 
-        {/* 장르 표기 -> 배지로 변경 예정 */}
-        <div className="text-xs text-muted-foreground">
+          {/* 장르 표기 -> 배지로 변경 예정 */}
+          <Badge variant="secondary">
             {room.problemType === "existing" ? "기존 사건" : "새로운 사건"}
-          </div>
+          </Badge>
+        </div>
 
         {/* 장르태그 1~3개 */}
-        {room.tags.length > 0 && (
+        {room.genres.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            {room.tags.slice(0, 3).map((tag, index) => (
+            {room.genres.slice(0, 3).map((genre, index) => (
               <Badge key={index} variant="outline" className="text-xs">
-                {tag}
+                {genre}
               </Badge>
             ))}
-            {room.tags.length > 3 && (
+            {room.genres.length > 3 && (
               <Badge variant="outline" className="text-xs">
-                + {room.tags.length - 3}
+                + {room.genres.length - 3}
               </Badge>
             )}
           </div>

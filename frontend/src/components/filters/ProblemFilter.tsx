@@ -7,7 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
-const QuestionFilter = () => {
+const ProblemFilter = () => {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -19,14 +19,14 @@ const QuestionFilter = () => {
         <div className="grid gap-2">
           <div className="grid grid-cols-3 items-center gap-4">
             <div className="flex items-center space-x-2 space-y-2">
-              <Checkbox id="question-exist" />
-              <label htmlFor="question-exist" className="text-sm">
+              <Checkbox id="Problem-exist" />
+              <label htmlFor="Problem-exist" className="text-sm">
                 기존 사건
               </label>
             </div>
             <div className="flex items-center space-x-2 space-y-2">
-              <Checkbox id="question-new" />
-              <label htmlFor="question-new" className="text-sm">
+              <Checkbox id="Problem-new" />
+              <label htmlFor="Problem-new" className="text-sm">
                 새로운 사건
               </label>
             </div>
@@ -37,4 +37,4 @@ const QuestionFilter = () => {
   );
 };
 
-export default QuestionFilter;
+export default ProblemFilter;

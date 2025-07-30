@@ -11,12 +11,14 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-import TagSelect from "@/components/selects/TagSelect";
+import GenreSelect from "@/components/selects/GenreSelect";
 import DifficultySelect from "@/components/selects/DifficultySelect";
+
 import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
+// import SearchFilter from "@/components/filters/SearchFilter";
 
-const QuestionDrawer = () => {
+const ProblemDrawer = () => {
   return (
     <>
       <Drawer>
@@ -88,9 +90,9 @@ const QuestionDrawer = () => {
               <Textarea placeholder="정답" />
               <div className="flex items-center gap-2">
                 <DifficultySelect></DifficultySelect>
-                <TagSelect></TagSelect>
-                <TagSelect></TagSelect>
-                <TagSelect></TagSelect>
+                <GenreSelect></GenreSelect>
+                <GenreSelect></GenreSelect>
+                <GenreSelect></GenreSelect>
               </div>
               <Button>작성 완료</Button>
             </TabsContent>
@@ -101,4 +103,4 @@ const QuestionDrawer = () => {
   );
 };
 
-export default QuestionDrawer;
+export default ProblemDrawer;
