@@ -6,7 +6,7 @@ import com.ssafy.backend.repository.memory.api.RoomRepository;
 import com.ssafy.backend.repository.memory.api.UserRoomRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import java.util.List;
+
 import java.util.Optional;
 
 @Service
