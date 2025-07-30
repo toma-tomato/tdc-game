@@ -1,10 +1,8 @@
 package com.ssafy.backend.game.service;
 
+import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.repository.memory.api.RoomRepository;
-import com.ssafy.backend.game.dto.GameInfoResponseDto;
-import com.ssafy.backend.game.dto.GameStartResponseDto;
-import com.ssafy.backend.game.dto.ValidationResultDto;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -211,6 +209,52 @@ public class GameService {
                                 .build()
                 )
                 .build();
+    }
+
+    public QuestionResponseDto sendQuestion(Long roomId, QuestionRequestDto questionRequestDto) {
+        // 방 조회 //todo;util로 뺴기
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow();
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        Game game = room.getCurrentGame();
+        if (game == null) {
+            throw new RuntimeException("게임을 찾을 수 없습니다.");
+        }
+
+        // 유효성 검사
+        Long senderId = questionRequestDto.getSenderId();
+        if (game.isCurrentQuestioner(senderId)) {
+            throw new RuntimeException("질문자의 차례가 아닙니다.");
+        }
+        if (game.validateTurn()) {
+            throw new RuntimeException("더 이상 질문을 할 수 없습니다.");
+        }
+
+        // 질문 처리 로직
+        try {
+            // 질문 저장
+            QnA qna = new QnA(senderId, questionRequestDto.getMessage(), AnswerStatus.PENDING);
+            game.addQnA(qna);
+
+            // 다음 턴으로 이동 + 질문 횟수 차감
+            game.advanceTurn();
+
+            // 3. 응답 생성
+            return QuestionResponseDto.builder()
+                    .data(
+                            QuestionResponseDto.QnAData.builder()
+                                    .hostId(room.getHostId())
+                                    .questionRequestDto(
+                                            questionRequestDto
+                                    ).build()
+                    ).build();
+
+        } catch (Exception e) {
+            throw new RuntimeException("질문 처리 중 오류가 발생했습니다.");
+        }
     }
 
 //    private boolean validateAnswer(Problem problem, String answer) {
