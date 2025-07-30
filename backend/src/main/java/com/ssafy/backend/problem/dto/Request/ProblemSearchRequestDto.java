@@ -9,10 +9,10 @@ import java.util.List;
 @Setter
 public class ProblemSearchRequestDto {
 
-    private List<String> genre;
+    private List<String> genre = List.of();
     private String difficulty;
     private String source;
-    private String sort;
+    private String sort = "latest";
     private String keyword;
     private Long cursor;
     private Integer size = 10;

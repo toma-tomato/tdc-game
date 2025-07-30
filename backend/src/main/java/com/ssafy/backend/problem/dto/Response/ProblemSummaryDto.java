@@ -20,18 +20,6 @@ public class ProblemSummaryDto {
     private Integer likes;
     private String source;
 
-    public ProblemSummaryDto(String problemId, String title, String content, String answer, List<String> genres, String difficulty, creatorInfo creator, Integer likes, String source) {
-        this.problemId = problemId;
-        this.title = title;
-        this.content = content;
-        this.answer = answer;
-        this.genres = genres;
-        this.difficulty = difficulty;
-        this.creator = creator;
-        this.likes = likes;
-        this.source = source;
-    }
-
     @Getter
     @Builder
     @AllArgsConstructor

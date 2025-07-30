@@ -5,6 +5,7 @@ import com.ssafy.backend.entity.Problem;
 import com.ssafy.backend.problem.dto.ProblemCreateDto;
 import com.ssafy.backend.problem.dto.ProblemCreateResponseDto;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
+import com.ssafy.backend.problem.dto.Response.ProblemListResponseDto;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
 import com.ssafy.backend.problem.service.ProblemService;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +22,17 @@ public class ProblemController {
     private final ProblemService problemService;
 
     @GetMapping("/search")
-    public Slice<ProblemSummaryDto> searchProblems(@ModelAttribute ProblemSearchRequestDto requestDto) {
-        return problemService.searchProblems(requestDto);
+    public ProblemListResponseDto searchProblems(@ModelAttribute ProblemSearchRequestDto requestDto) {
+        Slice<ProblemSummaryDto> slice = problemService.searchProblems(requestDto);
+
+        Long nextCursor = slice.hasContent() ?
+                Long.parseLong(slice.getContent().get(slice.getContent().size() - 1).getProblemId()) : null;
+
+        return ProblemListResponseDto.builder()
+                .problemList(slice.getContent())
+                .nextCursor(nextCursor)
+                .hasNext(slice.hasNext())
+                .build();
     }
 
 
