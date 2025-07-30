@@ -2,11 +2,13 @@
 // 실제 타입은 BE API 응답에 따라 결정됩니다.
 
 export type User = {
-  id: number | null;
-  name: string | null;
+  id: number;
+  name: string;
   isHost: boolean;
   isReady: boolean;
 }
+
+export type CurrentPlayer = User;
 
 export type Log = {
   id: number;
