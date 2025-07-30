@@ -8,7 +8,6 @@ import com.ssafy.backend.common.enums.Source;
 import com.ssafy.backend.entity.*;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
-import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto.creatorInfo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
