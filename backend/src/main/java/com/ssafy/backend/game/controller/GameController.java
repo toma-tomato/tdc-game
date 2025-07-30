@@ -39,7 +39,7 @@ public class GameController {
 
         // 방에 있는 모든 사용자에게 게임 시작 알림
         webSocketNotificationService.sendToTopic(
-                "/sub/game/" + roomId + "/game-started",
+                "/app/game/" + roomId + "/game-started",
                 "game-started", result.getGameInfo())
         ;
 
