@@ -1,4 +1,4 @@
-package com.ssafy.backend.websocket.controller.dto;
+package com.ssafy.backend.game.dto;
 
 import com.ssafy.backend.memory.Player;
 import com.ssafy.backend.memory.RoomState;

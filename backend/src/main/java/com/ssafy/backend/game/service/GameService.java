@@ -1,10 +1,10 @@
-package com.ssafy.backend.websocket.service;
+package com.ssafy.backend.game.service;
 
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.repository.memory.api.RoomRepository;
-import com.ssafy.backend.websocket.controller.dto.GameInfoResponseDto;
-import com.ssafy.backend.websocket.controller.dto.GameStartResponseDto;
-import com.ssafy.backend.websocket.controller.dto.ValidationResultDto;
+import com.ssafy.backend.game.dto.GameInfoResponseDto;
+import com.ssafy.backend.game.dto.GameStartResponseDto;
+import com.ssafy.backend.game.dto.ValidationResultDto;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

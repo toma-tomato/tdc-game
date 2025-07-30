@@ -1,9 +1,9 @@
-package com.ssafy.backend.websocket.controller;
+package com.ssafy.backend.game.controller;
 
 import com.ssafy.backend.common.response.ApiResponse;
 import com.ssafy.backend.common.response.ResponseWrapper;
-import com.ssafy.backend.websocket.controller.dto.GameStartResponseDto;
-import com.ssafy.backend.websocket.service.GameService;
+import com.ssafy.backend.game.dto.GameStartResponseDto;
+import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

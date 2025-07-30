@@ -1,4 +1,4 @@
-package com.ssafy.backend.websocket.controller.dto;
+package com.ssafy.backend.game.dto;
 
 public class ValidationResultDto {
     private final boolean valid;
