@@ -1,10 +1,10 @@
 package com.ssafy.backend.game.controller;
 
 import com.ssafy.backend.game.dto.GameStartResponseDto;
-import com.ssafy.backend.game.dto.QuestionRequestDto;
 import com.ssafy.backend.game.dto.QuestionResponseDto;
 import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
+import com.ssafy.backend.websocket.util.WebSocketUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.stereotype.Controller;
 
 @Controller
@@ -30,9 +31,11 @@ public class GameController {
      */
     @Operation(description = "게임 시작")
     @MessageMapping("/game/{roomId}/start")
-    public void startGame(@DestinationVariable Long roomId, @Payload Long userId) { // todo; jwtToken
-        log.info("게임 시작 요청: {}", userId);
+    public void startGame(@DestinationVariable Long roomId, SimpMessageHeaderAccessor headerAccessor) {
+        log.info("게임 시작 요청");
+        Long userId = null;
         try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
             GameStartResponseDto result = gameService.startGame(roomId, userId);
             if (result.isSuccess()) {
                 log.info("게임 시작 성공: roomId={}", roomId);
@@ -81,10 +84,12 @@ public class GameController {
      */
     @Operation(description = "질문 제출")
     @MessageMapping("/game/{roomId}/question")
-    public void sendQuestion(@DestinationVariable Long roomId, @Payload QuestionRequestDto questionRequestDto) { // todo; jwtToken
+    public void sendQuestion(@DestinationVariable Long roomId, @Payload String message, SimpMessageHeaderAccessor headerAccessor) {
         log.info("질문 제출: {}", roomId);
+        Long userId = null;
         try {
-            QuestionResponseDto result = gameService.sendQuestion(roomId, questionRequestDto);
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            QuestionResponseDto result = gameService.sendQuestion(roomId, message, userId);
             log.info("질문 제출 성공");
 
             // 출제자에게 "질문이 잘 도착함" 알림
@@ -100,10 +105,10 @@ public class GameController {
         } catch (
                 Exception e) {
             log.warn("질문 제출 실패: userId={}, roomId={}, reason={}",
-                    questionRequestDto.getSenderId(), roomId, e.getMessage());
+                    userId, roomId, e.getMessage());
             // 실패 시 요청자에게만 에러 전송
             webSocketNotificationService.sendToUser(
-                    questionRequestDto.getSenderId(), // todo; token 관련으로 update 예정
+                    userId, // todo; token 관련으로 update 예정
                     "/error",
                     "question",
                     e.getMessage()

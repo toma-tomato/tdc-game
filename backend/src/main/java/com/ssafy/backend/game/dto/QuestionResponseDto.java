@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class QuestionResponseDto {
     @Builder.Default
-    private String event = "qna_send";
+    private String event = "question_send";
     private QnAData data;
 
     @Getter
@@ -21,6 +21,15 @@ public class QuestionResponseDto {
     public static class QnAData {
         private Long hostId;
         private QuestionRequestDto questionRequestDto;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class QuestionRequestDto {
+        private String message;
+        private Long senderId;
     }
 }
 

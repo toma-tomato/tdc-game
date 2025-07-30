@@ -1,14 +1,24 @@
 package com.ssafy.backend.game.service;
 
-import com.ssafy.backend.game.dto.*;
-import com.ssafy.backend.memory.*;
+import com.ssafy.backend.game.dto.GameInfoResponseDto;
+import com.ssafy.backend.game.dto.GameStartResponseDto;
+import com.ssafy.backend.game.dto.QuestionResponseDto;
+import com.ssafy.backend.game.dto.QuestionResponseDto.QnAData;
+import com.ssafy.backend.game.dto.ValidationResultDto;
+import com.ssafy.backend.memory.AnswerStatus;
+import com.ssafy.backend.memory.Game;
+import com.ssafy.backend.memory.Player;
+import com.ssafy.backend.memory.PlayerState;
+import com.ssafy.backend.memory.Problem;
+import com.ssafy.backend.memory.QnA;
+import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.memory.RoomState;
 import com.ssafy.backend.repository.memory.api.RoomRepository;
 import jakarta.transaction.Transactional;
+import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
@@ -211,13 +221,10 @@ public class GameService {
                 .build();
     }
 
-    public QuestionResponseDto sendQuestion(Long roomId, QuestionRequestDto questionRequestDto) {
+    public QuestionResponseDto sendQuestion(Long roomId, String message, Long userId) {
         // 방 조회 //todo;util로 뺴기
         Room room = roomRepository.findById(roomId)
-                .orElseThrow();
-        if (room == null) {
-            throw new RuntimeException("방을 찾을 수 없습니다.");
-        }
+                .orElseThrow(() -> new RuntimeException("방을 찾을 수 없습니다."));
 
         Game game = room.getCurrentGame();
         if (game == null) {
@@ -225,18 +232,18 @@ public class GameService {
         }
 
         // 유효성 검사
-        Long senderId = questionRequestDto.getSenderId();
-        if (game.isCurrentQuestioner(senderId)) {
+        log.info("currentId={}, userId={}", game.getCurrentQuestionerId(), userId);
+        if (!game.isCurrentQuestioner(userId)) {
             throw new RuntimeException("질문자의 차례가 아닙니다.");
         }
-        if (game.validateTurn()) {
+        if (!game.validateTurn()) {
             throw new RuntimeException("더 이상 질문을 할 수 없습니다.");
         }
 
         // 질문 처리 로직
         try {
             // 질문 저장
-            QnA qna = new QnA(senderId, questionRequestDto.getMessage(), AnswerStatus.PENDING);
+            QnA qna = new QnA(userId, message, AnswerStatus.PENDING);
             game.addQnA(qna);
 
             // 다음 턴으로 이동 + 질문 횟수 차감
@@ -245,10 +252,12 @@ public class GameService {
             // 3. 응답 생성
             return QuestionResponseDto.builder()
                     .data(
-                            QuestionResponseDto.QnAData.builder()
+                            QnAData.builder()
                                     .hostId(room.getHostId())
                                     .questionRequestDto(
-                                            questionRequestDto
+                                            QuestionResponseDto.QuestionRequestDto.builder()
+                                                .message(message)
+                                                .senderId(userId).build()
                                     ).build()
                     ).build();
 
