@@ -1,7 +1,5 @@
 package com.ssafy.backend.game.controller;
 
-import com.ssafy.backend.common.response.ApiResponse;
-import com.ssafy.backend.common.response.ResponseWrapper;
 import com.ssafy.backend.game.dto.GameStartResponseDto;
 import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
@@ -9,12 +7,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.handler.annotation.DestinationVariable;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 @RequiredArgsConstructor
@@ -31,33 +27,56 @@ public class GameController {
      * 게임 시작
      */
     @Operation(description = "게임 시작")
-    @PostMapping("/api/game/{roomId}/start") // todo; api는 없어도 되는지요
-    public ResponseEntity<ResponseWrapper<Void>> startGame(@PathVariable Long roomId, @RequestParam Long userId) { // todo; jwtToken
+    @MessageMapping("/game/{roomId}/start")
+    public void startGame(@DestinationVariable Long roomId, @Payload Long userId) { // todo; jwtToken
         log.info("게임 시작 요청: {}", userId);
-        GameStartResponseDto result = gameService.startGame(roomId, userId);
-        log.info("게임 시작 성공: roomId={}", roomId);
+        try {
+            GameStartResponseDto result = gameService.startGame(roomId, userId);
+            if (result.isSuccess()) {
+                log.info("게임 시작 성공: roomId={}", roomId);
 
-        // 방에 있는 모든 사용자에게 게임 시작 알림
-        webSocketNotificationService.sendToTopic(
-                "/app/game/" + roomId + "/game-started",
-                "game-started", result.getGameInfo())
-        ;
+                // 방에 있는 모든 사용자에게 게임 시작 알림
+                webSocketNotificationService.sendToTopic(
+                        "/topic/game/" + roomId + "/game-started",
+                        "game-started", result.getGameInfo())
+                ;
 
-        log.info("게임 시작 성공 response {}", result.getGameInfo().getData());
-
-        // todo; 로비에 방 상태 변경 알림 (게임 중으로 표시)
+                log.info("게임 시작 성공 response {}", result.getGameInfo().getData());
+                // todo; 로비에 방 상태 변경 알림 (게임 중으로 표시)
 /*                List<RoomInfoDto> updatedRooms = lobbyService.getAllRooms();
                 messagingTemplate.convertAndSend(
                         "/sub/lobby/rooms-updated",
                         updatedRooms
                 );*/
-        return ApiResponse.success(HttpStatus.OK, "게임이 시작되었습니다.");
-    }
+            } else {
+                log.warn("게임 시작 실패: userId={}, roomId={}, reason={}",
+                        userId, roomId, result.getErrorMessage());
 
-    /**
-     * 로비 입장 처리
-     * 역할: 메시지 수신 → 서비스 호출 → 결과 전송
-     */
+                // 실패 시 요청자에게만 에러 전송
+                webSocketNotificationService.sendToUser(
+                        userId, // todo; token 관련으로 update 예정
+                        "/error",
+                        "game-started",
+                        "게임 시작 실패: " + result.getErrorMessage()
+                );
+            }
+        } catch (
+                Exception e) {
+            log.error("게임 시작 처리 중 예외: userId={}, roomId={}, error={}",
+                    userId, roomId, e.getMessage());
+
+            webSocketNotificationService.sendToUser(
+                    userId, //todo; token
+                    "/error",
+                    "game-started",
+                    "게임 시작 중 오류가 발생했습니다."
+            );
+        }
+    }
+/**
+ * 로비 입장 처리
+ * 역할: 메시지 수신 → 서비스 호출 → 결과 전송
+ */
 //    @Operation(description = "로비 입장", method = "MESSAGE")
 //    @MessageMapping("/lobby/join")
 //    public void joinLobby(LobbyJoinRequestDto requestDto) {
