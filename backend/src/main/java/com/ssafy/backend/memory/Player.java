@@ -7,10 +7,11 @@ import lombok.Setter;
 @Getter
 @RequiredArgsConstructor
 public class Player {
-    private final long userId; // String -> long
+    private final Long userId; // String -> long
     private final String nickname;
     @Setter
     private PlayerRole role; // HOST, PARTICIPANT
+    @Setter
     private PlayerState state; // READY, PLAYING, DISCONNECTED
     private int answerAttempts = 3;  // 남은 정답 시도 횟수
 }

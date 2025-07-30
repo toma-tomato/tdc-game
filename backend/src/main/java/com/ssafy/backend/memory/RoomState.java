@@ -1,5 +1,5 @@
 package com.ssafy.backend.memory;
 
 public enum RoomState {
-    WAITING, PLAYING, RESULT
+    STARTING, WAITING, PLAYING, RESULT // todo; result 왜 있는지?
 }

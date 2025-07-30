@@ -1,6 +1,7 @@
 package com.ssafy.backend.memory;
 
 import lombok.Getter;
+import lombok.Setter;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,7 +17,9 @@ public class Room {
     private String title;
     private final int maxPlayers;
     private final int timeLimit;
-    private RoomState state = RoomState.WAITING; // WAITING, PLAYING, RESULT
+    private final AtomicReference<RoomState> state = new AtomicReference<>(RoomState.WAITING); // WAITING, PLAYING, RESULT
+    @Setter // todo; 추후 set함수로 수정
+    private Problem selectedProblem; // 선택된 문제
 
     // 참가자 관리 - 동시성 컬렉션 사용
     private final CopyOnWriteArrayList<Long> playerOrder = new CopyOnWriteArrayList<>(); // 입장 순서
@@ -50,6 +53,36 @@ public class Room {
         this.timeLimit = timeLimit;
     }
 
+    /**
+     * 원자적 상태 변경 - 게임 시작시 동시성 제어용
+     */
+    public boolean compareAndSetState(RoomState expected, RoomState update) {
+        return state.compareAndSet(expected, update);
+    }
+
+    /**
+     * 상태 조회
+     */
+    public RoomState getState() {
+        return state.get();
+    }
+
+    /**
+     * 상태 설정 (일반적인 경우)
+     */
+    public void setState(RoomState newState) {
+        state.set(newState);
+    }
+
+    public void setHostId(long newHostId) {
+        hostId.set(newHostId);
+    }
+
+    public long getHostId() {
+        return hostId.get();
+    }
+
+
     // Getters - 방어적 복사로 불변성 보장
     public List<Long> getPlayerOrder() {
         return new ArrayList<>(playerOrder);
@@ -59,10 +92,6 @@ public class Room {
         return new HashMap<>(players);
     }
 
-    public long getHostId() {
-        return hostId.get();
-    }
-
     public Game getCurrentGame() {
         return currentGame.get();
     }
@@ -70,10 +99,6 @@ public class Room {
     // Setters with proper visibility -> TODO 유효값 검증
     public void setTitle(String title) {
         this.title = title;
-    }
-
-    public void setState(RoomState state) {
-        this.state = state;
     }
 
     public void setCurrentGame(Game game) {
@@ -219,15 +244,6 @@ public class Room {
     }
 
     /**
-     * 게임 시작 가능 여부 확인
-     */
-    public boolean canStartGame() {
-        return state == RoomState.WAITING &&
-                players.size() >= 2 && // 최소 2명 필요
-                currentGame.get() == null;
-    }
-
-    /**
      * 방 상태 검증
      */
     public boolean isValidState() {
@@ -254,12 +270,12 @@ public class Room {
     /**
      * 방 정리 (게임 종료 후 호출)
      */
-    public void cleanup() {
-        currentGame.set(null);
-        if (state == RoomState.RESULT) {
-            setState(RoomState.WAITING);
-        }
-    }
+//    public void cleanup() {
+//        currentGame.set(null);
+//        if (state == RoomState.RESULT) {
+//            setState(RoomState.WAITING);
+//        }
+//    }
 
     /**
      * 해시코드와 equals 구현 (roomId 기반)

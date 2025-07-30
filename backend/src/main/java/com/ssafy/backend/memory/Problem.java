@@ -1,10 +1,12 @@
 package com.ssafy.backend.memory;
 
+import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 @Getter
 @RequiredArgsConstructor
+@Builder
 public class Problem {
     private final String problemId;
     private final String title;
