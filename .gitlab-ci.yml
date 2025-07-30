@@ -5,7 +5,6 @@ stages:
 variables:
   DEPLOY_SERVER: "i13a607.p.ssafy.io"
   DEPLOY_USER: "ubuntu"
-  CONTAINER_NAME: "tdc-app"
 
 build:
   stage: build
@@ -18,6 +17,8 @@ build:
     paths:
       - backend/build/libs/*.jar
       - backend/Dockerfile
+      - docker-compose.yml
+      - nginx.conf    
     expire_in: 1 hour
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "master"'
@@ -32,13 +33,33 @@ deploy:
     - mkdir -p ~/.ssh
     - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
   script:
-    # 파일 복사
-    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/
-    - scp backend/Dockerfile ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/
+    # 대상 디렉토리 생성
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/backend/build/libs"
     
-    # 컨테이너 중지/삭제/빌드/실행
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker stop tdc-app || true && docker rm tdc-app || true"
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker build -t tdc-app ."
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker run -d --name tdc-app --restart unless-stopped -p 8080:8080 -e DB_URL='${DB_URL}' -e DB_USERNAME='${DB_USERNAME}' -e DB_PASSWORD='${DB_PASSWORD}' -e DB_DRIVER='${DB_DRIVER}' tdc-app"
+    # 파일 복사
+    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/build/libs/
+    - scp backend/Dockerfile ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/
+    - scp docker-compose.yml ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
+    - scp nginx.conf ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
+    
+    # 기존 컨테이너 정리
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker stop tdc-app nginx || true"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker rm tdc-app nginx || true"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down || true"
+
+    # 환경변수  전달
+    - |
+      ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "
+        cd /home/ubuntu/app && 
+        DB_URL='${DB_URL}' \
+        DB_USERNAME='${DB_USERNAME}' \
+        DB_PASSWORD='${DB_PASSWORD}' \
+        DB_DRIVER='${DB_DRIVER}' \
+        docker compose up -d --build
+      "
+
+    # 사용하지 않는 이미지 정리
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker image prune -f"
+
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "master"'
