@@ -4,14 +4,14 @@ import com.ssafy.backend.common.response.ApiResponse;
 import com.ssafy.backend.entity.Problem;
 import com.ssafy.backend.problem.dto.ProblemCreateDto;
 import com.ssafy.backend.problem.dto.ProblemCreateResponseDto;
+import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
+import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
 import com.ssafy.backend.problem.service.ProblemService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/problems")
@@ -19,6 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProblemController {
 
     private final ProblemService problemService;
+
+    @GetMapping("/search")
+    public Slice<ProblemSummaryDto> searchProblems(@ModelAttribute ProblemSearchRequestDto requestDto) {
+        return problemService.searchProblems(requestDto);
+    }
+
 
     @PostMapping("/custom")
     public ResponseEntity<?> createProblem(@RequestBody ProblemCreateDto dto) {
