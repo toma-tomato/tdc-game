@@ -3,6 +3,8 @@ package com.ssafy.backend.game.service;
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.dto.QuestionResponseDto.QnAData;
 import com.ssafy.backend.memory.*;
+import com.ssafy.backend.memory.type.PlayerState;
+import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.repository.memory.api.RoomRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;

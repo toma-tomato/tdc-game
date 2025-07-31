@@ -1,7 +1,7 @@
 package com.ssafy.backend.repository.memory.api;
 
 
-import com.ssafy.backend.memory.Difficulty;
+import com.ssafy.backend.memory.type.Difficulty;
 import com.ssafy.backend.memory.Problem;
 
 import java.util.List;

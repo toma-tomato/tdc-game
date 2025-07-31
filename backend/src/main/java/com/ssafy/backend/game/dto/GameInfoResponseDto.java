@@ -1,7 +1,7 @@
 package com.ssafy.backend.game.dto;
 
 import com.ssafy.backend.memory.Player;
-import com.ssafy.backend.memory.RoomState;
+import com.ssafy.backend.memory.type.RoomState;
 import lombok.*;
 
 import java.util.List;

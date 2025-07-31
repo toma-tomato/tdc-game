@@ -1,6 +1,7 @@
 package com.ssafy.backend.game.dto;
 
-import com.ssafy.backend.memory.AnswerStatus;
+
+import com.ssafy.backend.memory.type.AnswerStatus;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

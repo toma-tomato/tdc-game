@@ -1,5 +1,7 @@
 package com.ssafy.backend.memory;
 
+import com.ssafy.backend.memory.type.PlayerRole;
+import com.ssafy.backend.memory.type.RoomState;
 import lombok.Getter;
 import lombok.Setter;
 

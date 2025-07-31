@@ -1,6 +1,6 @@
 package com.ssafy.backend.repository.memory.impl;
 
-import com.ssafy.backend.memory.Difficulty;
+import com.ssafy.backend.memory.type.Difficulty;
 import com.ssafy.backend.memory.Problem;
 import com.ssafy.backend.repository.memory.api.ProblemRepository;
 import org.springframework.stereotype.Repository;

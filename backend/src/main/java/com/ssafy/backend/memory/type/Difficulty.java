@@ -1,4 +1,4 @@
-package com.ssafy.backend.memory;
+package com.ssafy.backend.memory.type;
 
 public enum Difficulty {
     EASY("쉬움", 1),
