@@ -25,6 +25,8 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
 
     @Override
     public Slice<ProblemSummaryDto> searchProblems(ProblemSearchRequestDto requestDto) {
+
+        // QueryDSL Q타입 객체 선언
         QProblem problem = QProblem.problem;
         QProblemInfo info = QProblemInfo.problemInfo;
         QProblemGenre problemGenre = QProblemGenre.problemGenre;
@@ -32,14 +34,15 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
         QUserCreatedProblem ucp = QUserCreatedProblem.userCreatedProblem;
         QUser user = QUser.user;
 
+        // 동적 쿼리를 위한 BooleanBuilder 생성
         BooleanBuilder builder = new BooleanBuilder();
 
-        // 🔹 커서 기반 페이징
+        // 커서 기반 페이징 처리
         if (requestDto.getCursor() != null) {
             builder.and(problem.id.lt(requestDto.getCursor()));
         }
 
-        // 🔹 필터 조건들
+        // 필터 조건 (난이도, 출처, 키워드)
         if (requestDto.getDifficulty() != null) {
             builder.and(info.difficulty.eq(Difficulty.valueOf(requestDto.getDifficulty())));
         }
@@ -52,18 +55,18 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
             builder.and(problem.title.containsIgnoreCase(requestDto.getKeyword()));
         }
 
-        // 🔹 정렬 조건
+        // 정렬 조건
         OrderSpecifier<?> order;
         switch (requestDto.getSort()) {
-            case "popular" -> order = info.likes.desc();
-            case "difficulty" -> order = info.difficulty.desc();
-            case "rating" -> order = info.successRate.desc();
-            default -> order = problem.id.desc();
+            case "popular" -> order = info.likes.desc(); // 인기순
+            case "difficulty" -> order = info.difficulty.desc(); // 난이도순
+            case "rating" -> order = info.successRate.desc(); // 성공률순
+            default -> order = problem.id.desc();  // 최신순
         }
 
         int pageSize = requestDto.getSize() != null ? requestDto.getSize() : 10;
 
-        // 🔸 메인 문제 목록 조회 (Problem + ProblemInfo 조인)
+        // 문제 목록 조회 (Problem + ProblemInfo 조인)
         List<Problem> problems = queryFactory
                 .selectFrom(problem)
                 .join(info).on(problem.id.eq(info.id)).fetchJoin()
@@ -72,12 +75,14 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
                 .limit(pageSize + 1)
                 .fetch();
 
+        // hasNext 처리 (다음 페이지 존재 여부)
         boolean hasNext = problems.size() > pageSize;
         if (hasNext) problems.remove(pageSize);
 
+        // 문제 ID 목록 추출
         List<Long> problemIds = problems.stream().map(Problem::getId).toList();
 
-        // 🔸 문제 ID로 Genre 매핑 조회
+        // 문제 ID로 Genre 매핑 조회
         Map<Long, List<String>> genreMap = queryFactory
                 .select(problemGenre.problemId, genre.name)
                 .from(problemGenre)
@@ -90,7 +95,7 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
                         Collectors.mapping(tuple -> tuple.get(genre.name), Collectors.toList())
                 ));
 
-        // 🔸 문제 ID로 User(작성자) 매핑 조회
+        // 문제 ID로 User(작성자) 매핑 조회
         Map<Long, ProblemSummaryDto.creatorInfo> creatorMap = queryFactory
                 .select(problem.id, user.socialId, user.nickname)
                 .from(problem)
@@ -107,7 +112,7 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
                         )
                 ));
 
-        // 🔸 ProblemInfo 따로 다시 매핑
+        // ProblemInfo 엔티티 별도 조회 (likes, difficulty 등)
         Map<Long, ProblemInfo> infoMap = queryFactory
                 .selectFrom(info)
                 .where(info.id.in(problemIds))
@@ -115,7 +120,7 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
                 .stream()
                 .collect(Collectors.toMap(ProblemInfo::getId, i -> i));
 
-        // 🔹 DTO 변환
+        // DTO 변환
         List<ProblemSummaryDto> result = problems.stream()
                 .map(p -> {
                     ProblemInfo pi = infoMap.get(p.getId());
@@ -133,6 +138,7 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
                 })
                 .toList();
 
+        // Slice 형태로 반환
         return new SliceImpl<>(result, PageRequest.of(0, pageSize), hasNext);
     }
 
