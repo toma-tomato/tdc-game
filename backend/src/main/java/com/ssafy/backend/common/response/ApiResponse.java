@@ -49,4 +49,28 @@ public class ApiResponse {
         );
         return ResponseEntity.status(status).headers(headers).body(wrapper);
     }
+
+    /**
+     * error(ErrorCode) - 기본 메시지(간단 ver)
+     */
+    public static ResponseEntity<ResponseWrapper<Void>> error(com.ssafy.backend.exception.ErrorCode errorCode) {
+        ResponseWrapper<Void> wrapper = new ResponseWrapper<>(
+                errorCode.getStatus().value(),
+                errorCode.getMessage(),
+                null
+        );
+        return ResponseEntity.status(errorCode.getStatus()).body(wrapper);
+    }
+
+    /**
+     * error(ErrorCode, String) - 커스텀 메시지
+     */
+    public static ResponseEntity<ResponseWrapper<Void>> error(com.ssafy.backend.exception.ErrorCode errorCode, String customMessage) {
+        ResponseWrapper<Void> wrapper = new ResponseWrapper<>(
+                errorCode.getStatus().value(),
+                customMessage,
+                null
+        );
+        return ResponseEntity.status(errorCode.getStatus()).body(wrapper);
+    }
 }
