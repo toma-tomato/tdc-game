@@ -37,12 +37,14 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
         // 동적 쿼리를 위한 BooleanBuilder 생성
         BooleanBuilder builder = new BooleanBuilder();
 
+        int pageSize = requestDto.getSize() != null ? requestDto.getSize() : 10;
+
         // 커서 기반 페이징 처리
         if (requestDto.getCursor() != null) {
             builder.and(problem.id.lt(requestDto.getCursor()));
         }
 
-        // 필터 조건 (난이도, 출처, 키워드)
+        // 필터 조건 (난이도, 출처, 키워드, 장르)
         if (requestDto.getDifficulty() != null) {
             builder.and(info.difficulty.eq(Difficulty.valueOf(requestDto.getDifficulty())));
         }
@@ -55,6 +57,21 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
             builder.and(problem.title.containsIgnoreCase(requestDto.getKeyword()));
         }
 
+        if (requestDto.getGenre() != null && !requestDto.getGenre().isEmpty()) {
+            List<Long> genreFilteredIds = queryFactory
+                    .select(problemGenre.problemId)
+                    .from(problemGenre)
+                    .join(genre).on(problemGenre.genreId.eq(genre.id))
+                    .where(genre.name.in(requestDto.getGenre()))
+                    .fetch();
+
+            if (genreFilteredIds.isEmpty()) {
+                return new SliceImpl<>(List.of(), PageRequest.of(0, pageSize), false);
+            }
+
+            builder.and(problem.id.in(genreFilteredIds));
+        }
+
         // 정렬 조건
         OrderSpecifier<?> order;
         switch (requestDto.getSort()) {
@@ -63,8 +80,6 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
             case "rating" -> order = info.successRate.desc(); // 성공률순
             default -> order = problem.id.desc();  // 최신순
         }
-
-        int pageSize = requestDto.getSize() != null ? requestDto.getSize() : 10;
 
         // 문제 목록 조회 (Problem + ProblemInfo 조인)
         List<Problem> problems = queryFactory
