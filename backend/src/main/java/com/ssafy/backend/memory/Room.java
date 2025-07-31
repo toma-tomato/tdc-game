@@ -21,7 +21,7 @@ public class Room {
     private final int timeLimit;
     private final AtomicReference<RoomState> state = new AtomicReference<>(RoomState.WAITING); // WAITING, PLAYING, RESULT
     @Setter // todo; 추후 set함수로 수정
-    private Problem selectedProblem; // 선택된 문제
+    private MemoryProblem selectedProblem; // 선택된 문제
 
     // 참가자 관리 - 동시성 컬렉션 사용
     private final CopyOnWriteArrayList<Long> playerOrder = new CopyOnWriteArrayList<>(); // 입장 순서

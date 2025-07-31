@@ -1,30 +1,13 @@
 package com.ssafy.backend.problem.dto.Request;
 
-import com.ssafy.backend.common.enums.Difficulty;
-import com.ssafy.backend.common.enums.Source;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
-
-import java.util.List;
+import lombok.NoArgsConstructor;
 
 @Getter
-@Builder
+@NoArgsConstructor
 public class ProblemSelectRequestDto {
 
-    private String title;
-    private String content;
-    private String answer;
-    private List<String> genres;
-    private Difficulty difficulty;
-    private CreatorInfo creator;
-    private Source source;
-
-    @Getter
-    @Builder
-    @AllArgsConstructor
-    public static class CreatorInfo {
-        private String id;
-        private String nickname;
-    }
+    @NotBlank(message = "문제 ID는 필수입니다.")
+    private String problemId;
 }
