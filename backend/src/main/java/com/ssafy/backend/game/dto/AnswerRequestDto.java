@@ -9,5 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AnswerRequestDto {
+    private Long questionerId;
+    private String question;
     private AnswerStatus answer;
 }

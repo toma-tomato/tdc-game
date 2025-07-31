@@ -7,6 +7,7 @@ import lombok.*;
 @Builder
 @AllArgsConstructor
 public class QnA {
+    private HistoryType historyType; // 질문, 정답 시도
     private final Long questionerId; // 질문자 ID
     private final String question; // 질문 내용
     @Setter

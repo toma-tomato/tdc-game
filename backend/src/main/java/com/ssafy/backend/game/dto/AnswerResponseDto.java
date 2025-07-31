@@ -1,6 +1,6 @@
 package com.ssafy.backend.game.dto;
 
-import com.ssafy.backend.memory.AnswerStatus;
+import com.ssafy.backend.memory.QnA;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -20,9 +20,7 @@ public class AnswerResponseDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class AnswerData {
-        private Long senderId;
-        private String questionText; // 원본 질문도 함께 전송
-        private AnswerStatus answer;
+        private QnA qnA;
         private boolean hasGuessAttempts; // 정답 시도 큐에 시도가 있는지 여부
     }
 }

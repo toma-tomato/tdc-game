@@ -92,7 +92,7 @@ public class GameController {
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
             QuestionResponseDto result = gameService.sendQuestion(roomId, message, userId);
-            log.info("질문 제출 성공");
+            log.info("질문 제출 성공 hostId={}", result.getData().getHostId());
 
             // 출제자에게 "질문이 잘 도착함" 알림
             webSocketNotificationService.sendToUser(
@@ -128,7 +128,7 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            AnswerResponseDto result = gameService.sendAnswer(roomId, answerRequestDto.getAnswer(), userId);
+            AnswerResponseDto result = gameService.sendAnswer(roomId, answerRequestDto, userId);
             log.info("답변 제출 성공");
 
             // 답변 정보를 모든 사용자 채팅에 broadcast
@@ -141,7 +141,7 @@ public class GameController {
                     userId, // 출제자 본인
                     "/topic/game/" + roomId + "/answer-send",
                     "answer-send", result);
-            log.info("답변에 대하여 질문={}, 답={}, 정답시도 여부={}", result.getData().getQuestionText(), result.getData().getAnswer(), result.getData().isHasGuessAttempts() );
+            log.info("답변에 대하여 질문={}, 답={}, 정답시도 여부={}", result.getData().getQnA().getQuestion(), result.getData().getQnA().getAnswer(), result.getData().isHasGuessAttempts());
         } catch (Exception e) {
             log.warn("답변 제출 실패: userId={}, roomId={}, reason={}",
                     userId, roomId, e.getMessage());

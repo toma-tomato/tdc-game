@@ -233,10 +233,6 @@ public class GameService {
 
         // 질문 처리 로직
         try {
-            // 질문 저장
-            QnA qna = new QnA(userId, message, AnswerStatus.PENDING);
-            game.addQnA(qna);
-
             // 다음 턴으로 이동 + 질문 횟수 차감
             game.advanceTurn();
 
@@ -257,7 +253,7 @@ public class GameService {
         }
     }
 
-    public AnswerResponseDto sendAnswer(Long roomId, AnswerStatus answer, Long userId) {
+    public AnswerResponseDto sendAnswer(Long roomId, AnswerRequestDto answerRequestDto, Long userId) {
         // 방 조회
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("방을 찾을 수 없습니다."));
@@ -272,19 +268,13 @@ public class GameService {
             throw new RuntimeException("출제자만 답변할 수 있습니다.");
         }
 
-        QnA targetQnA = game.getLastQnA();
-        if (targetQnA == null) {
-            throw new RuntimeException("해당 질문을 찾을 수 없습니다.");
-        }
-
-        if (targetQnA.getAnswer() != AnswerStatus.PENDING) {
-            throw new RuntimeException("이미 답변된 질문입니다.");
-        }
+        // todo; requestDto field 유효성 검사 -> @NotNull
 
         // 답변 처리 로직
         try {
-            // QnA에 답변 추가
-            targetQnA.setAnswer(answer);
+            // QnA 질문-답변 저장
+            QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(), answerRequestDto.getAnswer());
+            game.addQnA(qna);
 
             // 정답 시도 큐 확인
             boolean hasGuessAttempts = game.hasGuessAttempts();
@@ -293,9 +283,10 @@ public class GameService {
             return AnswerResponseDto.builder()
                     .data(
                             AnswerResponseDto.AnswerData.builder()
-                                    .senderId(userId)
-                                    .questionText(targetQnA.getQuestion())
-                                    .answer(answer)
+                                    .qnA(QnA.builder()
+                                            .questionerId(answerRequestDto.getQuestionerId())
+                                            .question(answerRequestDto.getQuestion())
+                                            .answer(answerRequestDto.getAnswer()).build())
                                     .hasGuessAttempts(hasGuessAttempts)
                                     .build()
                     ).build();
