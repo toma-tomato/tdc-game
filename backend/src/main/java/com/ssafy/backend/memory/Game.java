@@ -1,5 +1,6 @@
 package com.ssafy.backend.memory;
 
+import com.ssafy.backend.memory.type.PlayerRole;
 import lombok.Getter;
 import lombok.Setter;
 
