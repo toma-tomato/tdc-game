@@ -2,6 +2,7 @@ package com.ssafy.backend.config.security;
 
 import com.ssafy.backend.config.jwt.JWTFilter;
 import com.ssafy.backend.config.jwt.JWTUtil;
+import com.ssafy.backend.exception.ErrorCode;
 import com.ssafy.backend.repository.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -69,18 +70,26 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         // 인증 실패 시 (401 Unauthorized)
                         .authenticationEntryPoint((request, response, authException) -> {
-                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            ErrorCode errorCode = ErrorCode.INVALID_USER;
+                            response.setStatus(errorCode.getStatus().value());
                             response.setContentType("application/json; charset=UTF-8");
                             response.getWriter().write(
-                                    "{\"statusCode\":401,\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\"}"
+                                    String.format("{\"statusCode\":%d,\"errorCode\":\"%s\",\"message\":\"%s\"}",
+                                            errorCode.getStatus().value(),
+                                            errorCode.name(),
+                                            errorCode.getMessage())
                             );
                         })
                         // 권한 부족 시 (403 Forbidden)
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            ErrorCode errorCode = ErrorCode.ACCESS_DENIED;
+                            response.setStatus(errorCode.getStatus().value());
                             response.setContentType("application/json; charset=UTF-8");
                             response.getWriter().write(
-                                    "{\"statusCode\":403,\"errorCode\":\"FORBIDDEN\",\"message\":\"권한이 없습니다.\"}"
+                                    String.format("{\"statusCode\":%d,\"errorCode\":\"%s\",\"message\":\"%s\"}",
+                                            errorCode.getStatus().value(),
+                                            errorCode.name(),
+                                            errorCode.getMessage())
                             );
                         })
                 );
