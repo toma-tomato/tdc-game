@@ -1,9 +1,11 @@
 import WaitingTemplate from "@/templates/WaitingTemplate";
 import GameHostTemplate from "@/templates/GameHostTemplate";
 import GamePlayerTemplate from "@/templates/GamePlayerTemplate";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { User } from "@/types/user";
-import type { RoomDetail } from "@/types/roomdetail";
+import type { RoomDetail } from "@/types/roomDetail";
+import { useParams } from "react-router-dom";
+import { openConnect } from "@/utils/webSocketConnection";
 
 const RoomPage = () => {
   // 현재 Player 또는 Room State에 기반하여 렌더링되는 Template가 달라집니다.
@@ -37,6 +39,12 @@ const RoomPage = () => {
   const gameState: string = "in_game";
   const currentPlayer: User = mockPlayers[2];
   const isQuestion: boolean = true;
+
+  const params = useParams();
+
+  useEffect(() => {
+    openConnect(params.id);
+  });
 
   const templateStatus = (): ReactNode => {
     switch (gameState) {
