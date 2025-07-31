@@ -3,12 +3,12 @@ import GameHostTemplate from "@/templates/GameHostTemplate";
 import GamePlayerTemplate from "@/templates/GamePlayerTemplate";
 import type { ReactNode } from "react";
 import type { User } from "@/types/user";
-import type { Room } from "@/types/room";
+import type { RoomDetail } from "@/types/roomdetail";
 
 const RoomPage = () => {
   // 현재 Player 또는 Room State에 기반하여 렌더링되는 Template가 달라집니다.
   // 아래는 임시로 State를 정의하였습니다.
-  const mockPlayers: Room["players"] = [
+  const mockPlayers: RoomDetail["players"] = [
     // 1. 방장
     {
       id: 1,

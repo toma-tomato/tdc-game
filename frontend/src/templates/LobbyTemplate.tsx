@@ -6,16 +6,16 @@ import logo from "@/assets/logo.png";
 import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
 import ProblemFilter from "@/components/filters/ProblemFilter";
-import type { Room } from "@/types/room";
+import type { RoomSummary } from "@/types/roomSummary";
 
 // 테스트용 방 정보
-const mockRooms: Room[] = [
+const mockRooms: RoomSummary[] = [
   {
     id: 1,
     title: "비 오는 밤의 살인사건",
     currentPlayers: 3,
     maxPlayers: 6,
-    status: "waiting",
+    gameState: "waiting",
     problemType: "existing",
     genres: ["스릴러", "범죄"],
     difficulty: "normal",
@@ -27,7 +27,7 @@ const mockRooms: Room[] = [
     title: "도서관의 비밀",
     currentPlayers: 2,
     maxPlayers: 4,
-    status: "waiting",
+    gameState: "waiting",
     problemType: "custom",
     genres: ["미스터리", "판타지"],
     difficulty: "easy",
@@ -39,7 +39,7 @@ const mockRooms: Room[] = [
     title: "사라진 다이아몬드",
     currentPlayers: 4,
     maxPlayers: 4,
-    status: "playing",
+    gameState: "in_game",
     problemType: "existing",
     genres: ["추리"],
     difficulty: "hard",
@@ -51,7 +51,7 @@ const mockRooms: Room[] = [
     title: "카페의 수상한 손님",
     currentPlayers: 1,
     maxPlayers: 3,
-    status: "waiting",
+    gameState: "waiting",
     problemType: "custom",
     genres: ["일상"],
     difficulty: "easy",
@@ -63,7 +63,7 @@ const mockRooms: Room[] = [
     title: "학교 괴담의 진실",
     currentPlayers: 5,
     maxPlayers: 6,
-    status: "waiting",
+    gameState: "in_game",
     problemType: "existing",
     genres: ["공포"],
     difficulty: "hard",
@@ -75,7 +75,7 @@ const mockRooms: Room[] = [
     title: "회사 기밀 유출 사건",
     currentPlayers: 3,
     maxPlayers: 5,
-    status: "playing",
+    gameState: "in_game",
     problemType: "existing",
     genres: ["스릴러"],
     difficulty: "normal",
