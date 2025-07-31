@@ -1,5 +1,7 @@
 package com.ssafy.backend.game.controller;
 
+import com.ssafy.backend.game.dto.AnswerRequestDto;
+import com.ssafy.backend.game.dto.AnswerResponseDto;
 import com.ssafy.backend.game.dto.GameStartResponseDto;
 import com.ssafy.backend.game.dto.QuestionResponseDto;
 import com.ssafy.backend.game.service.GameService;
@@ -95,8 +97,8 @@ public class GameController {
             // 출제자에게 "질문이 잘 도착함" 알림
             webSocketNotificationService.sendToUser(
                     result.getData().getHostId(),
-                    "/topic/game/" + roomId + "/question-arrived",
-                    "question-arrived", result);
+                    "/topic/game/" + roomId + "/question-send",
+                    "question-send", result);
 
             // 질문 정보를 모든 사용자 채팅에 broadcast todo; 채팅/질문 구분 필드 포함 추천)
             webSocketNotificationService.sendToTopic(
@@ -115,6 +117,44 @@ public class GameController {
             );
         }
     }
+
+    /**
+     * 답변 제출
+     */
+    @Operation(description = "답변 제출")
+    @MessageMapping("/game/{roomId}/answer")
+    public void sendAnswer(@DestinationVariable Long roomId, @Payload AnswerRequestDto answerRequestDto, SimpMessageHeaderAccessor headerAccessor) {
+        log.info("답변 제출: {}", roomId);
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            AnswerResponseDto result = gameService.sendAnswer(roomId, answerRequestDto.getAnswer(), userId);
+            log.info("답변 제출 성공");
+
+            // 답변 정보를 모든 사용자 채팅에 broadcast
+            webSocketNotificationService.sendToTopic(
+                    "/topic/game/" + roomId + "/chat",
+                    "answer", result);
+
+            // 출제자에게 "답변이 잘 갔음" 알림
+            webSocketNotificationService.sendToUser(
+                    userId, // 출제자 본인
+                    "/topic/game/" + roomId + "/answer-send",
+                    "answer-send", result);
+            log.info("답변에 대하여 질문={}, 답={}, 정답시도 여부={}", result.getData().getQuestionText(), result.getData().getAnswer(), result.getData().isHasGuessAttempts() );
+        } catch (Exception e) {
+            log.warn("답변 제출 실패: userId={}, roomId={}, reason={}",
+                    userId, roomId, e.getMessage());
+            // 실패 시 요청자에게만 에러 전송
+            webSocketNotificationService.sendToUser(
+                    userId,
+                    "/error",
+                    "answer",
+                    e.getMessage()
+            );
+        }
+    }
+
 
 //    /**
 //     * 방 나가기 처리

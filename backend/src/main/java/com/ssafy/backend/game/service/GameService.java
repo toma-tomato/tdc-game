@@ -1,24 +1,15 @@
 package com.ssafy.backend.game.service;
 
-import com.ssafy.backend.game.dto.GameInfoResponseDto;
-import com.ssafy.backend.game.dto.GameStartResponseDto;
-import com.ssafy.backend.game.dto.QuestionResponseDto;
+import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.dto.QuestionResponseDto.QnAData;
-import com.ssafy.backend.game.dto.ValidationResultDto;
-import com.ssafy.backend.memory.AnswerStatus;
-import com.ssafy.backend.memory.Game;
-import com.ssafy.backend.memory.Player;
-import com.ssafy.backend.memory.PlayerState;
-import com.ssafy.backend.memory.Problem;
-import com.ssafy.backend.memory.QnA;
-import com.ssafy.backend.memory.Room;
-import com.ssafy.backend.memory.RoomState;
+import com.ssafy.backend.memory.*;
 import com.ssafy.backend.repository.memory.api.RoomRepository;
 import jakarta.transaction.Transactional;
-import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
@@ -256,13 +247,61 @@ public class GameService {
                                     .hostId(room.getHostId())
                                     .questionRequestDto(
                                             QuestionResponseDto.QuestionRequestDto.builder()
-                                                .message(message)
-                                                .senderId(userId).build()
+                                                    .message(message)
+                                                    .senderId(userId).build()
                                     ).build()
                     ).build();
 
         } catch (Exception e) {
             throw new RuntimeException("질문 처리 중 오류가 발생했습니다.");
+        }
+    }
+
+    public AnswerResponseDto sendAnswer(Long roomId, AnswerStatus answer, Long userId) {
+        // 방 조회
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("방을 찾을 수 없습니다."));
+
+        Game game = room.getCurrentGame();
+        if (game == null) {
+            throw new RuntimeException("게임을 찾을 수 없습니다.");
+        }
+
+        // 유효성 검사
+        if (!room.getHostId().equals(userId)) {
+            throw new RuntimeException("출제자만 답변할 수 있습니다.");
+        }
+
+        QnA targetQnA = game.getLastQnA();
+        if (targetQnA == null) {
+            throw new RuntimeException("해당 질문을 찾을 수 없습니다.");
+        }
+
+        if (targetQnA.getAnswer() != AnswerStatus.PENDING) {
+            throw new RuntimeException("이미 답변된 질문입니다.");
+        }
+
+        // 답변 처리 로직
+        try {
+            // QnA에 답변 추가
+            targetQnA.setAnswer(answer);
+
+            // 정답 시도 큐 확인
+            boolean hasGuessAttempts = game.hasGuessAttempts();
+
+            // 응답 생성
+            return AnswerResponseDto.builder()
+                    .data(
+                            AnswerResponseDto.AnswerData.builder()
+                                    .senderId(userId)
+                                    .questionText(targetQnA.getQuestion())
+                                    .answer(answer)
+                                    .hasGuessAttempts(hasGuessAttempts)
+                                    .build()
+                    ).build();
+
+        } catch (Exception e) {
+            throw new RuntimeException("답변 처리 중 오류가 발생했습니다.");
         }
     }
 
