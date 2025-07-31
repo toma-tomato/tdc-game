@@ -4,8 +4,11 @@ import com.ssafy.backend.common.enums.Difficulty;
 import com.ssafy.backend.common.enums.Source;
 import com.ssafy.backend.entity.*;
 import com.ssafy.backend.problem.dto.ProblemCreateDto;
+import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
+import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
 import com.ssafy.backend.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -20,6 +23,12 @@ public class ProblemService {
     private final ProblemGenreRepository problemGenreRepository;
     private final UserCreatedProblemRepository userCreatedProblemRepository;
     private final ProblemInfoRepository problemInfoRepository;
+
+    private final ProblemRepositoryCustom problemRepositoryCustom;
+
+    public Slice<ProblemSummaryDto> searchProblems(ProblemSearchRequestDto requestDto) {
+        return problemRepositoryCustom.searchProblems(requestDto);
+    }
 
     // 창작 문제 생성
     public Problem create(ProblemCreateDto dto) {
