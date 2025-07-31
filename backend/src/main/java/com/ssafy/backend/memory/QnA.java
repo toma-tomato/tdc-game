@@ -1,5 +1,6 @@
 package com.ssafy.backend.memory;
 
+import com.ssafy.backend.memory.type.AnswerStatus;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 

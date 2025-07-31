@@ -1,6 +1,6 @@
 package com.ssafy.backend.room.dto;
 
-import com.ssafy.backend.memory.ProblemType;
+import com.ssafy.backend.memory.type.ProblemType;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 
