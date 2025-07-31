@@ -60,6 +60,7 @@ public class Game {
                     // 복사 생성자로 게임용 Player 생성
                     // Player gamePlayer = Player.forGame(roomPlayer);
                     // todo; 얕은 복사 상태임
+                    // todo; 방장(출제자)는 제외
 
                     // 역할 설정
                     if (gamePlayer.getUserId().equals(currentQuestionerId)) {
@@ -110,6 +111,18 @@ public class Game {
         return !gameHistory.isEmpty(); // isEmpty()도 이미 동기화됨
     }
 
+
+    // 턴 관리
+    // 주어진 플레이어가 현재 질문자인지 확인
+    public boolean isCurrentQuestioner(Long playerId) {
+        return Objects.equals(currentQuestionerId, playerId);
+    }
+
+    // 현재 턴이 유효한지 확인 (질문자가 존재하고 게임이 진행 중인지)
+    public boolean validateTurn() {
+        return currentQuestionerId != null && !isFinished();
+    }
+
     // 현재 턴 관리 메서드 추가
     public Long getNextQuestioner() {
         if (turnOrder.isEmpty()) return null;
@@ -118,6 +131,7 @@ public class Game {
         return turnOrder.get(nextIndex);
     }
 
+    // 다음 턴으로 넘기기
     public void advanceTurn() {
         if (turnOrder.isEmpty()) return;
 
