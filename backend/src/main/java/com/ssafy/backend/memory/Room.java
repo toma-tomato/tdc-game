@@ -78,7 +78,7 @@ public class Room {
         hostId.set(newHostId);
     }
 
-    public long getHostId() {
+    public Long getHostId() {
         return hostId.get();
     }
 

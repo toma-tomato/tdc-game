@@ -1,12 +1,14 @@
 package com.ssafy.backend.memory;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 @Getter
 @RequiredArgsConstructor
+@Builder
+@AllArgsConstructor
 public class QnA {
     private final Long questionerId; // 질문자 ID
     private final String question; // 질문 내용
-    private final AnswerStatus answer; // 답변 (예/아니오/상관없음/대기중)
+    @Setter
+    private AnswerStatus answer; // 답변 (예/아니오/상관없음/대기중)
 }
