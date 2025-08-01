@@ -327,7 +327,8 @@
         <h3>연결 설정</h3>
         <div class="input-group">
             <label>서버 URL:</label>
-            <input type="text" id="serverUrl" value="http://70.12.247.130:8080/ws" placeholder="웹소켓 서버 URL">
+            <input type="text" id="serverUrl" value="http://localhost:8080/ws" placeholder="웹소켓 서버 URL">
+            <!-- http://70.12.247.130:8080/ws -->
         </div>
         <div class="input-group">
             <label>방 ID:</label>
@@ -548,34 +549,34 @@
             });
 
             // 게임 시작 알림 구독
-            stompClient.subscribe(`/topic/game/${currentRoomId}/game-started`, function(message) {
+            stompClient.subscribe(`/topic/games/${currentRoomId}/game-started`, function(message) {
                 const gameStartMessage = JSON.parse(message.body);
                 addMessage(`🎮 게임 시작! ${gameStartMessage.message || '게임이 시작되었습니다!'}`, 'game');
                 handleGameStart(gameStartMessage);
             });
 
             // 게임 종료 알림 구독
-            stompClient.subscribe(`/topic/game/end/${currentRoomId}`, function(message) {
+            stompClient.subscribe(`/topic/games/end/${currentRoomId}`, function(message) {
                 const gameEndMessage = JSON.parse(message.body);
                 addMessage(`🛑 게임 종료: ${gameEndMessage.message}`, 'game');
                 handleGameEnd(gameEndMessage);
             });
 
             // 질문 전송 성공 알림 구독 (질문자용)
-            stompClient.subscribe(`/user/topic/game/${currentRoomId}/question-send`, function(message) {
+            stompClient.subscribe(`/user/topic/games/${currentRoomId}/question-send`, function(message) {
                 const questionResponse = JSON.parse(message.body);
                 console.log('!!!!!!!질문 관련 내용', questionResponse);
                 addMessage(`✅ 질문이 성공적으로 전송되었습니다!`, 'system');
             });
 
             // 답변 전송 성공 알림 구독 (출제자용)
-            stompClient.subscribe(`/user/topic/game/${currentRoomId}/answer-send`, function(message) {
+            stompClient.subscribe(`/user/topic/games/${currentRoomId}/answer-send`, function(message) {
                 const answerResponse = JSON.parse(message.body);
                 addMessage(`✅ 답변이 성공적으로 전송되었습니다!`, 'system');
             });
 
             // 질문 브로드캐스트 구독 (모든 참여자용)
-            stompClient.subscribe(`/topic/game/${currentRoomId}/chat`, function(message) {
+            stompClient.subscribe(`/topic/games/${currentRoomId}/chat`, function(message) {
                 const gameMessage = JSON.parse(message.body);
 
                 if (gameMessage.type === 'question') {
@@ -636,7 +637,7 @@
 
             try {
                 stompClient.send(
-                    `/app/game/${currentRoomId}/start`
+                    `/app/games/${currentRoomId}/start`
                 );
                 addMessage(`✅ 게임 시작 요청을 서버로 전송했습니다.`, 'system');
             } catch (error) {
@@ -662,7 +663,7 @@
 
         try {
             stompClient.send(
-                `/app/game/${currentRoomId}/question`,
+                `/app/games/${currentRoomId}/question`,
                 {},
                 questionContent // String을 직접 전송
             );
@@ -690,7 +691,7 @@
             };
 
             stompClient.send(
-                `/app/game/${currentRoomId}/answer`,
+                `/app/games/${currentRoomId}/answer`,
                 {},
                 JSON.stringify(answerRequest) // JSON 문자열로 변환
             );
@@ -718,7 +719,7 @@
                 roomId: currentRoomId
             };
 
-            stompClient.send(`/topic/game/end/${currentRoomId}`, {}, JSON.stringify(gameEndMessage));
+            stompClient.send(`/topic/games/end/${currentRoomId}`, {}, JSON.stringify(gameEndMessage));
             addMessage(`🛑 게임 종료를 요청했습니다...`, 'sent');
         }
     }
