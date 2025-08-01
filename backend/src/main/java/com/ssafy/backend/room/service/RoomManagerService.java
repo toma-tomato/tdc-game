@@ -1,77 +1,71 @@
 package com.ssafy.backend.room.service;
 
-import com.ssafy.backend.memory.Player;
 import com.ssafy.backend.memory.Room;
-import com.ssafy.backend.repository.memory.api.RoomRepository;
-import com.ssafy.backend.repository.memory.api.UserRoomRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 @RequiredArgsConstructor
 public class RoomManagerService {
+    // 방 저장소: 방 ID를 키로 Room 객체를 저장
+    private final ConcurrentHashMap<Long, Room> rooms = new ConcurrentHashMap<>();
+    // 사용자-방 매핑 저장소: 사용자가 현재 어느 방에 있는지 추적 (사용자 ID, 방 ID)
+    private final ConcurrentHashMap<Long, Long> userToRoom = new ConcurrentHashMap<>();
+    // 방 번호 생성기: 고유한 방ID를 순차적으로 생성
+    private final AtomicLong roomIdGenerator = new AtomicLong(1000);
 
-    private final RoomRepository roomRepository;
-    private final UserRoomRepository userRepository;
 
-    public Room createRoom(String title, int maxPlayers, int timeLimit, long hostId, String hostNickname) { // String -> long
-        long roomId = roomRepository.getNextRoomId();
+    // title -> 문제 제목으로 수정 예정
+    // 방 생성
+    public Room createRoom(String title, int maxPlayers, int timeLimit) {
+        Long roomId = roomIdGenerator.getAndIncrement();
         Room room = new Room(roomId, title, maxPlayers, timeLimit);
-        Player host = new Player(hostId, hostNickname); // long 타입의 hostId 사용
-        room.addPlayer(host);
-
-        roomRepository.save(room);
-        userRepository.mapUserToRoom(hostId, roomId);
-
+        rooms.put(roomId, room);
         return room;
     }
 
-    public Optional<Room> joinRoom(long roomId, long userId, String nickname) { // String -> long
-        Optional<Room> roomOpt = roomRepository.findById(roomId);
-        if (roomOpt.isEmpty()) {
-            return Optional.empty();
-        }
-
-        Room room = roomOpt.get();
-        if (room.getPlayers().size() >= room.getMaxPlayers()) {
-            // TODO: 방이 가득 찼을 때를 위한 커스텀 예외를 던지는 것이 더 좋음
-            return Optional.empty();
-        }
-
-        Player player = new Player(userId, nickname); // long 타입의 userId 사용
-        room.addPlayer(player);
-        userRepository.mapUserToRoom(userId, roomId);
-
-        return Optional.of(room);
+    // 방ID로 특정 방 조회
+    public Room getRoom(Long roomId) {
+        return rooms.get(roomId);
     }
 
-    public void leaveRoom(long userId) { // String -> long
-        Optional<Long> roomIdOpt = userRepository.findRoomByUserId(userId);
-        if (roomIdOpt.isEmpty()) {
-            return;
+    // 방 삭제
+    public void removeRoom(Long roomId) {
+        // 방 저장소에서 방ID 삭제
+        Room room = rooms.remove(roomId);
+        if(room != null) {
+            room.getPlayers().keySet().forEach(userToRoom::remove);
+            // room.getPlayers() : 방ID를 가진 플레이어
+            // keySet() : Map에서 모든 키를 뽑아 내는 메서드
+            // userToRoom::remove : 사용자-방 저장소에서 삭제
         }
-
-        long roomId = roomIdOpt.get();
-        Optional<Room> roomOpt = roomRepository.findById(roomId);
-        if (roomOpt.isEmpty()) {
-            // 데이터 불일치 상태. 유저는 방에 매핑되어 있으나 실제 방은 없음.
-            // 이 경우 매핑을 제거해주는 것이 좋음.
-            userRepository.removeUserMapping(userId);
-            return;
-        }
-
-        Room room = roomOpt.get();
-        room.removePlayer(userId);
-        userRepository.removeUserMapping(userId);
-
-        if (room.getPlayers().isEmpty()) {
-            roomRepository.delete(roomId);
-        }
+        // Room 객체 자체는 GC가 삭제
     }
 
-    public Optional<Room> findRoomById(long roomId) {
-        return roomRepository.findById(roomId);
+    // 방 전체 목록 조회
+    public List<Room> getAllRooms() {
+        // 방 저장소 복사해서 반환
+        return new ArrayList<>(rooms.values());
     }
+
+    // 사용자가 방에 들어오기
+    public void setUserRoom(Long userId, Long roomId) {
+        userToRoom.put(userId, roomId);
+    }
+
+    // 사용자가 방에서 나가기
+    public void removeUserRoom(Long userId) {
+        userToRoom.remove(userId);
+    }
+
+    // 사용자가 있는 방 찾기
+    public Long getCurrentRoom(Long userId) {
+        return userToRoom.get(userId);
+    }
+
 }
