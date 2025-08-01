@@ -1,7 +1,6 @@
 package com.ssafy.backend.room.controller;
 
 import com.ssafy.backend.room.dto.request.RoomCreateRequest;
-import com.ssafy.backend.room.service.RoomService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import com.ssafy.backend.websocket.util.WebSocketUtils;
 import jakarta.validation.Valid;
@@ -14,7 +13,6 @@ import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 @Slf4j
 @RequiredArgsConstructor
 public class RoomController {
-    private final RoomService roomService;
     private final WebSocketNotificationService webSocketNotificationService;
     private final WebSocketUtils webSocketUtils;
 

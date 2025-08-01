@@ -90,6 +90,7 @@ public class Room {
         return new ArrayList<>(playerOrder);
     }
 
+    // 사용자 정보 맵 복사
     public Map<Long, Player> getPlayers() {
         return new HashMap<>(players);
     }
@@ -241,6 +242,7 @@ public class Room {
         return players.containsKey(userId);
     }
 
+    // Map에 사용자 찾기
     public Optional<Player> getPlayer(long userId) {
         return Optional.ofNullable(players.get(userId));
     }
