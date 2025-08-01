@@ -271,6 +271,7 @@ public class GameService {
         }
 
         // todo; requestDto field 유효성 검사 -> @NotNull
+        // todo; throw 질문이 유효하지 않습니다.
 
         // 답변 처리 로직
         try {
