@@ -5,7 +5,7 @@ import { useEffect, type ReactNode } from "react";
 import type { User } from "@/types/user";
 import type { RoomDetail } from "@/types/roomDetail";
 import { useParams } from "react-router-dom";
-import { openConnect } from "@/utils/webSocketConnection";
+import { closeConnect, openConnect } from "@/utils/webSocketConnection";
 
 const RoomPage = () => {
   // 현재 Player 또는 Room State에 기반하여 렌더링되는 Template가 달라집니다.
@@ -44,6 +44,7 @@ const RoomPage = () => {
 
   useEffect(() => {
     openConnect(params.id);
+    return () => closeConnect();
   });
 
   const templateStatus = (): ReactNode => {
