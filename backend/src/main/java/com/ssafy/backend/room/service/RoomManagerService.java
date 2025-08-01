@@ -11,12 +11,12 @@ import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 @RequiredArgsConstructor
-public class RoomManagerService {
+public class RoomManagerService { // 데이터 관리
     // 방 저장소: 방 ID를 키로 Room 객체를 저장
     private final ConcurrentHashMap<Long, Room> rooms = new ConcurrentHashMap<>();
     // 사용자-방 매핑 저장소: 사용자가 현재 어느 방에 있는지 추적 (사용자 ID, 방 ID)
     private final ConcurrentHashMap<Long, Long> userToRoom = new ConcurrentHashMap<>();
-    // 방 번호 생성기: 고유한 방ID를 순차적으로 생성
+    // 방 번호 생성기: 고유한 방ID를 순차적으로 생성 -> 수정 필요
     private final AtomicLong roomIdGenerator = new AtomicLong(1000);
 
 
