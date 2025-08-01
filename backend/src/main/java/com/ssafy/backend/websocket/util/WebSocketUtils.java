@@ -14,10 +14,10 @@ public class WebSocketUtils {
         }
         return 0L;
     }
-    public static String getUsernameFromSession(SimpMessageHeaderAccessor headerAccessor) {
+    public static String getNicknameFromSession(SimpMessageHeaderAccessor headerAccessor) {
         Map<String, Object> sessionAttributes = headerAccessor.getSessionAttributes();
-        if(sessionAttributes != null && sessionAttributes.containsKey("username")) {
-            return (String) sessionAttributes.get("username");
+        if(sessionAttributes != null && sessionAttributes.containsKey("nickname")) {
+            return (String) sessionAttributes.get("nickname");
         }
         return "";
     }
