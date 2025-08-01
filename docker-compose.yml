@@ -9,6 +9,7 @@ services:
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_DRIVER=${DB_DRIVER}
+      - SPRING_JWT_SECRET=${SPRING_JWT_SECRET}
     restart: unless-stopped # 서버 재부팅시 자동 재시작
     networks:
       - app-network
