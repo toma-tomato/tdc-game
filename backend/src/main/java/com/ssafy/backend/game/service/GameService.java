@@ -13,7 +13,7 @@ import com.ssafy.backend.memory.Problem;
 import com.ssafy.backend.memory.QnA;
 import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.type.RoomState;
-import com.ssafy.backend.repository.memory.api.RoomRepository;
+import com.ssafy.backend.memory.repository.RoomRepository;
 import jakarta.transaction.Transactional;
 import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
@@ -35,14 +35,16 @@ public class GameService {
     public GameStartResponseDto startGame(Long roomId, Long userId) {
         // todo 삭제 예정 -> 임시 방생성
         Long testRoomNum = roomRepository.getNextRoomId();
-        Room testRoom = new Room(testRoomNum, "1번방", 6, 15);
-        testRoom.setHostId(1);
+        Room testRoom = new Room(testRoomNum, 6, 15);
+        testRoom.setHostId(1L);
         Player p1 = new Player(1L, "1번");
         p1.setState(PlayerState.READY);
         Player p2 = new Player(2L, "2번");
         p2.setState(PlayerState.READY);
-        testRoom.addPlayer(p1);
-        testRoom.addPlayer(p2);
+        testRoom.getPlayers().put(1L, p1);
+        testRoom.getPlayers().put(2L, p2);
+        testRoom.getPlayerOrder().add(1L);
+        testRoom.getPlayerOrder().add(2L);
         testRoom.setSelectedProblem(Problem.builder().title("문제 테스트").build());
         roomRepository.save(testRoom);
 
@@ -50,8 +52,7 @@ public class GameService {
         // todo throw로 변경예정;
 
         // 방 조회
-        Room room = roomRepository.findById(roomId)
-                .orElseThrow();
+        Room room = roomRepository.findById(roomId);
         if (room == null) {
             return GameStartResponseDto.failure("방을 찾을 수 없습니다.");
         }
@@ -63,16 +64,18 @@ public class GameService {
         }
 
         // 방 상태 변경
-        if (!room.compareAndSetState(RoomState.WAITING, RoomState.STARTING)) {
-            // 이미 다른 요청이 게임을 시작했음
-            RoomState currentState = room.getState();
-            if (currentState == RoomState.STARTING) {
-                return GameStartResponseDto.failure("게임 시작 처리 중입니다.");
-            } else if (currentState == RoomState.PLAYING) {
-                return GameStartResponseDto.failure("이미 게임이 진행 중입니다.");
-            } else {
-                return GameStartResponseDto.failure("게임을 시작할 수 없는 상태입니다.");
+        synchronized (room) {
+            if (room.getState() != RoomState.WAITING) {
+                RoomState currentState = room.getState();
+                if (currentState == RoomState.STARTING) {
+                    return GameStartResponseDto.failure("게임 시작 처리 중입니다.");
+                } else if (currentState == RoomState.PLAYING) {
+                    return GameStartResponseDto.failure("이미 게임이 진행 중입니다.");
+                } else {
+                    return GameStartResponseDto.failure("게임을 시작할 수 없는 상태입니다.");
+                }
             }
+            room.setState(RoomState.STARTING);
         }
 
         try {
@@ -223,8 +226,10 @@ public class GameService {
 
     public QuestionResponseDto sendQuestion(Long roomId, String message, Long userId) {
         // 방 조회 //todo;util로 뺴기
-        Room room = roomRepository.findById(roomId)
-                .orElseThrow(() -> new RuntimeException("방을 찾을 수 없습니다."));
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
 
         Game game = room.getCurrentGame();
         if (game == null) {

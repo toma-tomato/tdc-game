@@ -2,111 +2,115 @@ package com.ssafy.backend.room.service;
 
 import com.ssafy.backend.memory.Player;
 import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.PlayerState;
-import com.ssafy.backend.room.dto.request.RoomCreateRequest;
-import com.ssafy.backend.room.dto.request.RoomJoinRequest;
-import com.ssafy.backend.room.dto.request.RoomLeaveRequest;
-import com.ssafy.backend.room.dto.response.RoomInfoResponse;
-import com.ssafy.backend.room.dto.response.RoomListResponse;
-import com.ssafy.backend.room.dto.response.RoomSummaryResponse;
-import com.ssafy.backend.websocket.util.WebSocketUtils;
+import com.ssafy.backend.memory.type.RoomState;
 import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class RoomService { // 비즈니스 로직 처리
-    private final RoomManagerService roomManagerService;
+public class RoomService { 
+    private final RoomRepository roomRepository;
 
-    // 방 생성 및 방장으로 입장
-    public RoomInfoResponse createRoom(SimpMessageHeaderAccessor headerAccessor, RoomCreateRequest roomCreateRequest) {
-        Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-        String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+    // 방 생성
+    public Room createRoom(String title, int maxPlayers, int timeLimit, Long userId, String nickname) {
+        // 방 생성
+        Long roomId = roomRepository.getNextRoomId();
+        Room room = new Room(roomId, maxPlayers, timeLimit);
+        room.setTitle(title);
+        room.setState(RoomState.WAITING);
 
-        if (userId == null || nickname.isEmpty()) {
-            throw new RuntimeException("로그인이 필요합니다.");
-        }
-
-        Room room = roomManagerService.createRoom(roomCreateRequest.getTitle(), roomCreateRequest.getMaxPlayers(),
-                roomCreateRequest.getTimeLimit());
-
-        // 방장 추가
+        // 방장으로 입장
         Player host = new Player(userId, nickname);
         host.setRole(PlayerRole.HOST);
-        host.setState(PlayerState.READY); // 방장 상태를 ready로 두면 되나
+        host.setState(PlayerState.READY);
 
-        roomManagerService.setUserRoom(userId, room.getRoomId());
-        room.addPlayer(host);
-        return RoomInfoResponse.from(room);
+        room.getPlayers().put(userId, host);
+        room.getPlayerOrder().add(userId);
+        room.setHostId(userId);
+
+        // 저장
+        roomRepository.save(room);
+        roomRepository.setUserRoom(userId, roomId);
+
+        return room;
     }
 
     // 방 입장
-    public RoomInfoResponse joinRoom(SimpMessageHeaderAccessor headerAccessor, RoomJoinRequest roomJoinRequest) {
-        Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-        String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
-
-        if (userId == null || nickname.isEmpty()) {
-            throw new RuntimeException("로그인이 필요합니다.");
-        }
-
-        Room room = roomManagerService.getRoom(roomJoinRequest.getRoomId());
-
+    public Room joinRoom(Long roomId, Long userId, String nickname) {
+        Room room = roomRepository.findById(roomId);
         if (room == null) {
             throw new RuntimeException("방을 찾을 수 없습니다.");
         }
-        if (room.getCurrentPlayerCount() >= room.getMaxPlayers()) {
-            throw new RuntimeException("방이 가득 찼습니다.");
+        if (!room.canJoin()) {
+            throw new RuntimeException("입장할 수 없는 방입니다.");
+        }
+        if (room.hasPlayer(userId)) {
+            throw new RuntimeException("이미 참가한 방입니다.");
+        }
+
+        // 이미 다른 방에 있다면 퇴장
+        Long currentRoomId = roomRepository.getCurrentRoom(userId);
+        if (currentRoomId != null && !currentRoomId.equals(roomId)) {
+            leaveRoom(currentRoomId, userId);
         }
 
         // 플레이어 추가
         Player player = new Player(userId, nickname);
         player.setRole(PlayerRole.PARTICIPANT);
-        player.setState(PlayerState.DISCONNECTED);
-        room.addPlayer(player);
-        roomManagerService.setUserRoom(userId, room.getRoomId());
+        player.setState(PlayerState.READY);
 
-        return RoomInfoResponse.from(room);
+        room.getPlayers().put(userId, player);
+        room.getPlayerOrder().add(userId);
+
+        roomRepository.save(room);
+        roomRepository.setUserRoom(userId, roomId);
+
+        return room;
     }
 
     // 방 퇴장
-    public void leaveRoom(SimpMessageHeaderAccessor headerAccessor, RoomLeaveRequest roomLeaveReqeust) {
-        Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-        String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
-
-        if (userId == null || nickname.isEmpty()) {
-            throw new RuntimeException("로그인이 필요합니다.");
-        }
-
-        Room room = roomManagerService.getRoom(roomLeaveReqeust.getRoomId());
-        if (room == null) {
-            throw new RuntimeException("방을 찾을 수 없습니다.");
+    public void leaveRoom(Long roomId, Long userId) {
+        Room room = roomRepository.findById(roomId);
+        if (room == null || !room.hasPlayer(userId)) {
+            return; // 이미 없으면 성공으로 처리
         }
 
         // 플레이어 제거
-        room.removePlayer(userId);
-        roomManagerService.removeUserRoom(userId);
+        room.getPlayers().remove(userId);
+        room.getPlayerOrder().remove(userId);
+        roomRepository.removeUserRoom(userId);
 
-        if (room.isEmpty()) {
-            roomManagerService.removeRoom(room.getRoomId());
+        // 방장이 나갔으면 방장 이양
+        if (userId.equals(room.getHostId())) {
+            if (room.isEmpty()) {
+                room.setHostId(null);
+            } else {
+                // 첫 번째 남은 플레이어를 방장으로
+                Long newHostId = room.getPlayerOrder().get(0);
+                Player newHost = room.getPlayer(newHostId);
+                newHost.setRole(PlayerRole.HOST);
+                room.setHostId(newHostId);
+            }
         }
+
+        // 방이 비었으면 삭제
+        if (room.isEmpty()) {
+            roomRepository.delete(roomId);
+        } else {
+            roomRepository.save(room);
+        }
+
+        log.info("방 퇴장 완료: roomId={}, userId={}", roomId, userId);
     }
 
-    // 방 조회
-    public RoomListResponse getAllRooms() {
-        List<RoomSummaryResponse> rooms = roomManagerService.getAllRooms()
-                .stream()
-                .map(RoomSummaryResponse::from)
-                .collect(Collectors.toList());
-
-        return RoomListResponse.builder()
-                .rooms(rooms)
-                .totalCount(rooms.size())
-                .build();
+    // 방 목록 조회
+    public List<Room> getAllRooms() {
+        return roomRepository.findAll();
     }
 }

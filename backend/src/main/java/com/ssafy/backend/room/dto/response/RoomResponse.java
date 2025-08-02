@@ -5,20 +5,22 @@ import com.ssafy.backend.memory.type.RoomState;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.Builder;
+import lombok.Getter;
 
 @Builder
-public class RoomInfoResponse {
+@Getter
+public class RoomResponse {
     private Long roomId;
-    private String title; // 문제 제목
+    private String title;
     private int maxPlayers;
-    private int currentPlayers; // 현재 방에 입장한 플레이어 수
+    private int currentPlayers;
     private int timeLimit;
     private RoomState state;
     private Long hostId;
     private List<PlayerResponse> players;
 
-    public static RoomInfoResponse from(Room room) {
-        return RoomInfoResponse.builder()
+    public static RoomResponse from(Room room) {
+        return RoomResponse.builder()
                 .roomId(room.getRoomId())
                 .title(room.getTitle())
                 .maxPlayers(room.getMaxPlayers())
