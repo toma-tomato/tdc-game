@@ -1,7 +1,12 @@
+import type { ProblemBrief } from "./problem";
 import type { User } from "./user";
 
-export type RoomDetail = {
-  id: number;
-  players: User[];
-  gameState: "waiting" | "in_game";
+export interface RoomDetailResponse {
+  RoomId: number;
+  title: string;
+  status: "waiting" | "in_game";
+  maxPlayers: number;
+  hostId: number;
+  problemInfo: ProblemBrief;
+  participants: User[];
 }

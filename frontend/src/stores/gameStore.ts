@@ -2,10 +2,14 @@
 import { create } from "zustand";
 import { combine } from "zustand/middleware";
 
-const useGameState = create(
-  combine({}, (set) => ({
+interface GameStoreType {
 
-  })),
-);
+}
 
-export default useGameState;
+const useGameStore = create<GameStoreType>()((set) => ({
+  
+
+}));
+
+
+export default useGameStore;
