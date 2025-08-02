@@ -1,12 +1,15 @@
 package com.ssafy.backend.room.dto.response;
 
+import com.ssafy.backend.memory.Player;
+import java.util.ArrayList;
+import java.util.Optional;
 import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.type.RoomState;
-import lombok.Builder;
-
 import java.util.List;
-import java.util.Objects;
+import lombok.Builder;
+import lombok.Getter;
 
+@Getter
 @Builder
 public class RoomInfoResponse {
     private Long roomId;
@@ -15,15 +18,10 @@ public class RoomInfoResponse {
     private int currentPlayers; // 현재 방에 입장한 플레이어 수
     private int timeLimit;
     private RoomState state;
-    private List<PlayerResponse> players;
+    private Long hostId;
+    private List<Player> players;
 
-   /* public static RoomInfoResponse from (Room room) {
-        List<PlayerResponse> players = room.getPlayerOrder().stream()
-                .map(userId -> room.getPlayer(userId).orElse(null))
-                .filter(Objects::nonNull)
-                .map(PlayerResponse::from)  // PlayerResponse도 from() 사용
-                .toList();
-
+    public static RoomInfoResponse from(Room room) {
         return RoomInfoResponse.builder()
                 .roomId(room.getRoomId())
                 .title(room.getTitle())
@@ -32,7 +30,7 @@ public class RoomInfoResponse {
                 .timeLimit(room.getTimeLimit())
                 .state(room.getState())
                 .hostId(room.getHostId())
-                .players(players)
+                .players(new ArrayList<>(room.getPlayers().values()))
                 .build();
-    }*/
+    }
 }

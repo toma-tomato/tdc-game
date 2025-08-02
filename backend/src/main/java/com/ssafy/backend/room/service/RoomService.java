@@ -36,7 +36,7 @@ public class RoomService { // 비즈니스 로직 처리
 
         roomManagerService.setUserRoom(userId, room.getRoomId());
 
-
+        return null;
     }
 
     // 방 입장
