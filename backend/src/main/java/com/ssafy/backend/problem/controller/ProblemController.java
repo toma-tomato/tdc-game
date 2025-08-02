@@ -1,25 +1,34 @@
 package com.ssafy.backend.problem.controller;
 
 import com.ssafy.backend.common.response.ApiResponse;
+import com.ssafy.backend.common.response.ResponseWrapper;
 import com.ssafy.backend.entity.Problem;
+import com.ssafy.backend.exception.ErrorCode;
 import com.ssafy.backend.problem.dto.ProblemCreateDto;
 import com.ssafy.backend.problem.dto.ProblemCreateResponseDto;
+import com.ssafy.backend.problem.dto.Request.ProblemEvaluateRequestDto;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
 import com.ssafy.backend.problem.dto.Response.ProblemListResponseDto;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
+import com.ssafy.backend.problem.service.ProblemEvaluateService;
 import com.ssafy.backend.problem.service.ProblemService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
 
 @RestController
 @RequestMapping("/api/problems")
 @RequiredArgsConstructor
+@Slf4j
 public class ProblemController {
 
     private final ProblemService problemService;
+    private final ProblemEvaluateService problemEvaluateService;
 
     @GetMapping("/search")
     public ProblemListResponseDto searchProblems(@ModelAttribute ProblemSearchRequestDto requestDto) {
@@ -56,4 +65,41 @@ public class ProblemController {
                 response
         );
     }
+
+    @PostMapping("/evaluate")
+    public ResponseEntity<ResponseWrapper<Void>> evaluateProblem(
+            @RequestBody ProblemEvaluateRequestDto request,
+            @AuthenticationPrincipal(expression = "id") Long userId
+    ) {
+        log.info("문제 평가 요청: userId={}, problemId={}, isLike={}", userId, request.getProblemId(), request.isLike());
+
+        try {
+            problemEvaluateService.evaluateProblem(userId, request);
+            return ApiResponse.success(HttpStatus.OK, "문제 평가 성공");
+        } catch (IllegalArgumentException e) {
+            return ApiResponse.error(ErrorCode.INVALID_REQUEST_BODY, e.getMessage());
+        } catch (Exception e) {
+            log.error("서버 오류", e);
+            return ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // 테스트
+//    @PostMapping("/evaluate")
+//    public ResponseEntity<ResponseWrapper<Void>> evaluateProblem(
+//            @RequestBody ProblemEvaluateRequestDto request
+//    ) {
+//        Long userId = 1L;
+//        log.info("문제 평가 요청: userId={}, problemId={}, isLike={}", userId, request.getProblemId(), request.isLike());
+//
+//        try {
+//            problemEvaluateService.evaluateProblem(userId, request);
+//            return ApiResponse.success(HttpStatus.OK, "문제 평가 성공");
+//        } catch (IllegalArgumentException e) {
+//            return ApiResponse.error(ErrorCode.INVALID_REQUEST_BODY, e.getMessage());
+//        } catch (Exception e) {
+//            log.error("서버 오류", e);
+//            return ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR);
+//        }
+//    }
 }
