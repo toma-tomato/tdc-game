@@ -1,11 +1,3 @@
-import type { User } from "./user";
-
-export interface RoomDetail {
-  id: number;
-  players: User[];
-  gameState: "waiting" | "in_game";
-}
-
 export type RoomSummary = {
   id: number;
   title: string;
