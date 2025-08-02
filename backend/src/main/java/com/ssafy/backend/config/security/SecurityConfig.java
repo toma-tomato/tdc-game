@@ -41,6 +41,14 @@ public class SecurityConfig {
     }
 
     /**
+     * AuthenticationManager Bean 등록
+     */
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    /**
      * Spring Security 메인 설정
      * OAuth + JWT 기반 인증 시스템 구성
      */

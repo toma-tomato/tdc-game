@@ -71,7 +71,7 @@ public class JWTUtil {
     }
 
     // 토큰 생성
-    public String createJwt(String category, Long userId, String socialId, String nickname, String role, Long expiredMs) {
+    public String createJwt(String category, Long userId, String nickname, String role, Long expiredMs) {
         return Jwts.builder()
                 .claim("category", category)
                 .claim("userId", userId)
