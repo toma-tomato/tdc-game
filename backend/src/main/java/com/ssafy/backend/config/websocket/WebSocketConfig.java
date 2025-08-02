@@ -13,7 +13,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     // 클라이언트가 메시지를 보낼 때 사용할 endpoint 설정 (즉, /app)
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
-        config.enableSimpleBroker("/topic"); // 브로드캐스트 - 메시지 송신용
+        config.enableSimpleBroker("/topic","/queue"); // 서버 -> 클라 (브로드캐스트, 개별 메시지)
         config.setApplicationDestinationPrefixes("/app"); // 클라 -> 서버
     }
 
