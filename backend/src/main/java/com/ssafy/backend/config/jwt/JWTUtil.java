@@ -29,16 +29,6 @@ public class JWTUtil {
                 .get("userId", Long.class);
     }
 
-    // social_id 추출
-    public String getSocialId(String token) {
-        return Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .get("socialId", String.class);
-    }
-
     // nickname 추출
     public String getNickname(String token) {
         return Jwts.parser()
@@ -85,7 +75,6 @@ public class JWTUtil {
         return Jwts.builder()
                 .claim("category", category)
                 .claim("userId", userId)
-                .claim("socialId", socialId)
                 .claim("nickname", nickname)
                 .claim("role", role)
                 .issuedAt(new Date(System.currentTimeMillis()))
