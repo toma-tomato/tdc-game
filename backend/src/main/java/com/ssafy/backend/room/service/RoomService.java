@@ -106,7 +106,6 @@ public class RoomService {
             roomRepository.save(room);
         }
 
-        log.info("방 퇴장 완료: roomId={}, userId={}", roomId, userId);
     }
 
     // 방 목록 조회
