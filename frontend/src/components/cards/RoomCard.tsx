@@ -2,6 +2,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -64,15 +65,14 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
         <CardDescription className="flex flex-wrap gap-1 text-xs text-muted-foreground right-2">
           사건번호 #{room.id}
           {/* 방 상태 : 대기 중, 게임 중 */}
-        <Badge
-          variant="secondary"
-          className={gameStateConfig[room.gameState].color}
-        >
-          {gameStateConfig[room.gameState].label}
-        </Badge>
+          {/* 이후 뱃지 -> 테두리 색상으로 변경 */}
+          <Badge
+            variant="secondary"
+            className={gameStateConfig[room.gameState].color}
+          >
+            {gameStateConfig[room.gameState].label}
+          </Badge>
         </CardDescription>
-
-        
 
         {/* 인원수, 제한시간 표시 */}
         <div className="flex justify-between items-center w-full text-xs text-muted-foreground">
@@ -93,7 +93,6 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
             {difficultyConfig[room.difficulty].label}
           </Badge>
 
-          {/* 장르 표기 -> 배지로 변경 예정 */}
           <Badge variant="secondary">
             {room.problemType === "existing" ? "기존 사건" : "새로운 사건"}
           </Badge>
@@ -101,14 +100,13 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
       </CardHeader>
 
       <CardContent>
-        {/* 방제(사건제목) - 나중에 목록에서 가져올 예정 */}
         <div className="bg-muted rounded-md p-3 text-sm font-semibold truncate">
           {room.title}
         </div>
 
         {/* 장르태그 1~3개 */}
         {room.genres.length > 0 && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1 pt-2 border-t">
             {room.genres.slice(0, 3).map((genre, index) => (
               <Badge key={index} variant="outline" className="text-xs">
                 {genre}
@@ -121,12 +119,13 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
             )}
           </div>
         )}
-
+      </CardContent>
+      <CardFooter>
         {/* 호스트 정보 */}
         <div className="text-xs text-muted-foreground pt-1">
           시니어 탐정: {room.hostName}
-        </div>
-      </CardContent>
+        </div>s
+      </CardFooter>
     </Card>
   );
 };
