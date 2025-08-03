@@ -5,9 +5,11 @@ import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.PlayerState;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.ToString;
 
 @Builder
 @Getter
+@ToString
 public class PlayerResponse {
     private Long userId;
     private String nickname;

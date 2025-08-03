@@ -1,7 +1,6 @@
 package com.ssafy.backend.room.controller;
 
 import com.ssafy.backend.memory.Room;
-import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.room.dto.request.RoomCreateRequest;
 import com.ssafy.backend.room.dto.request.RoomJoinRequest;
 import com.ssafy.backend.room.dto.request.RoomLeaveRequest;
@@ -23,7 +22,6 @@ import org.springframework.stereotype.Controller;
 public class RoomController {
     private final RoomService roomService;
     private final WebSocketNotificationService webSocketNotificationService;
-    private final RoomRepository roomRepository;
 
     // 방 생성
     @MessageMapping("/room/create")

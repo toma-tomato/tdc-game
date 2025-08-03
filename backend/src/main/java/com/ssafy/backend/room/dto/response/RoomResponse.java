@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.ToString;
 
 @Builder
 @Getter
+@ToString
 public class RoomResponse {
     private Long roomId;
     private String title;
