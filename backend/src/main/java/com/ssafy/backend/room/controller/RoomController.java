@@ -4,6 +4,7 @@ import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.room.dto.request.RoomCreateRequest;
 import com.ssafy.backend.room.dto.request.RoomJoinRequest;
 import com.ssafy.backend.room.dto.request.RoomLeaveRequest;
+import com.ssafy.backend.room.dto.request.RoomListRequest;
 import com.ssafy.backend.room.dto.response.RoomListResponse;
 import com.ssafy.backend.room.dto.response.RoomResponse;
 import com.ssafy.backend.room.service.RoomService;
@@ -96,11 +97,16 @@ public class RoomController {
 
     // 방 목록 조회
     @MessageMapping("/room/list")
-    public void getRoomList(SimpMessageHeaderAccessor headerAccessor) {
+    public void getRoomList(@Payload RoomListRequest roomListRequest, SimpMessageHeaderAccessor headerAccessor) {
         Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
 
         try {
-            RoomListResponse response = RoomListResponse.from(roomService.getAllRooms());
+            // 요청이 null인 경우 기본값 사용
+            if (roomListRequest == null) {
+                roomListRequest = new RoomListRequest();
+            }
+
+            RoomListResponse response = roomService.getRooms(roomListRequest);
             webSocketNotificationService.sendToUser(userId, "/queue/room", "ROOM_LIST", response);
 
         } catch (Exception e) {

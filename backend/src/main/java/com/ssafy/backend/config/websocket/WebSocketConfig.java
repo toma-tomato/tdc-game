@@ -28,6 +28,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void configureMessageBroker(MessageBrokerRegistry config) {
         config.enableSimpleBroker("/topic","/queue"); // 서버 -> 클라 (브로드캐스트, 개별 메시지)
         config.setApplicationDestinationPrefixes("/app"); // 클라 -> 서버
+        config.setUserDestinationPrefix("/user");
     }
 
     // WebSocket 연결을 위한 엔드포인트 등록
