@@ -36,7 +36,7 @@ const RoomPage = () => {
     },
   ];
 
-  const gameState: string = "in_game";
+  const gameState: string = "waiting";
   const currentPlayer: User = mockPlayers[2];
   const isQuestion: boolean = true;
 
