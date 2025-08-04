@@ -278,6 +278,7 @@ public class GameService {
             // 응답 생성
             return AnswerResponseDto.builder()
                     .qnA(QnA.builder()
+                            .historyType(HistoryType.QUESTION)
                             .questionerId(answerRequestDto.getQuestionerId())
                             .question(answerRequestDto.getQuestion())
                             .answer(answerRequestDto.getAnswerStatus()).build())
