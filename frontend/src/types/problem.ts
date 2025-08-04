@@ -7,5 +7,5 @@ export type Problem = {
   genres: string[]; // 1~3개
   createdBy: string;
   likes: number;    // 좋아요 수
-  isCustom: boolean;    // 추후 기존/창작/AI 로 분리 예정
+  problemType: "existing" | "custom"; // 추후 AI 추가 예정
 }
