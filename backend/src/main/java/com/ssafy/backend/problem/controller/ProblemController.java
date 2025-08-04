@@ -1,7 +1,6 @@
 package com.ssafy.backend.problem.controller;
 
 import com.ssafy.backend.common.response.ApiResponse;
-import com.ssafy.backend.common.response.ResponseWrapper;
 import com.ssafy.backend.entity.Problem;
 import com.ssafy.backend.exception.ErrorCode;
 import com.ssafy.backend.problem.dto.ProblemCreateDto;
@@ -67,7 +66,7 @@ public class ProblemController {
     }
 
     @PostMapping("/evaluate")
-    public ResponseEntity<ResponseWrapper<Void>> evaluateProblem(
+    public ResponseEntity<?> evaluateProblem(
             @RequestBody ProblemEvaluateRequestDto request,
             @AuthenticationPrincipal(expression = "id") Long userId
     ) {
