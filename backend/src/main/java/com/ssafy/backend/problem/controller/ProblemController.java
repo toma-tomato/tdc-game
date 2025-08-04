@@ -2,6 +2,7 @@ package com.ssafy.backend.problem.controller;
 
 import com.ssafy.backend.common.response.ApiResponse;
 import com.ssafy.backend.common.response.ResponseWrapper;
+import com.ssafy.backend.config.security.CustomUserDetails;
 import com.ssafy.backend.entity.Problem;
 import com.ssafy.backend.exception.ErrorCode;
 import com.ssafy.backend.exception.SuccessCode;
@@ -40,7 +41,9 @@ public class ProblemController {
     @PostMapping("/memory")
     public ResponseEntity<ResponseWrapper<ProblemCreateResponseDto>> createMemoryProblem(
             @Valid @RequestBody ProblemSubmitRequestDto dto,
-            @AuthenticationPrincipal(expression = "id") Long userId) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        Long userId = userDetails.getUserId();
 
         ProblemCreateResponseDto response = memoryProblemService.saveToMemory(dto);
 
@@ -55,7 +58,9 @@ public class ProblemController {
     @PostMapping("/evaluate")
     public ResponseEntity<ResponseWrapper<Void>> evaluate(
             @Valid @RequestBody ProblemEvaluateRequestDto request,
-            @AuthenticationPrincipal(expression = "id") Long userId) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        Long userId = userDetails.getUserId();
 
         if (!request.isValidRequest()) {
             return ApiResponse.error(ErrorCode.INVALID_REQUEST_BODY);
@@ -94,7 +99,9 @@ public class ProblemController {
     @PostMapping("/custom")
     public ResponseEntity<?> createProblem(
             @Valid @RequestBody ProblemCreateDto dto,
-            @AuthenticationPrincipal(expression = "id") Long userId) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        Long userId = userDetails.getUserId();
 
         Problem saved = problemService.create(dto);
 
