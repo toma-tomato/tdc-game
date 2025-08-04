@@ -1,7 +1,6 @@
 package com.ssafy.backend.game.service;
 
 import com.ssafy.backend.game.dto.*;
-import com.ssafy.backend.game.dto.QuestionResponseDto.QnAData;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.PlayerState;
@@ -206,7 +205,7 @@ public class GameService {
                 ).build();
     }
 
-    public QuestionResponseDto sendQuestion(Long roomId, String message, Long userId) {
+    public QuestionResponseDto sendQuestion(Long roomId, QuestionRequestDto questionRequestDto, Long userId) {
         // 방 조회 //todo;util로 뺴기
         Room room = roomRepository.findById(roomId);
         if (room == null) {
@@ -234,14 +233,11 @@ public class GameService {
 
             // 3. 응답 생성
             return QuestionResponseDto.builder()
-                    .data(
-                            QnAData.builder()
-                                    .hostId(room.getHostId())
-                                    .questionRequestDto(
-                                            QuestionResponseDto.QuestionRequestDto.builder()
-                                                    .message(message)
-                                                    .senderId(userId).build()
-                                    ).build()
+                    .hostId(room.getHostId())
+                    .questionRequestDto(
+                            QuestionResponseDto.QuestionRequestDto.builder()
+                                    .question(questionRequestDto.getQuestion())
+                                    .senderId(userId).build()
                     ).build();
 
         } catch (Exception e) {

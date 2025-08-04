@@ -1,9 +1,6 @@
 package com.ssafy.backend.game.controller;
 
-import com.ssafy.backend.game.dto.AnswerRequestDto;
-import com.ssafy.backend.game.dto.AnswerResponseDto;
-import com.ssafy.backend.game.dto.GameInfoResponseDto;
-import com.ssafy.backend.game.dto.QuestionResponseDto;
+import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import com.ssafy.backend.websocket.util.WebSocketUtils;
@@ -63,35 +60,23 @@ public class GameController {
      */
     @Operation(description = "질문 제출")
     @MessageMapping("/games/{roomId}/question")
-    public void sendQuestion(@DestinationVariable Long roomId, @Payload String message, SimpMessageHeaderAccessor headerAccessor) {
+    public void sendQuestion(@DestinationVariable Long roomId, @Payload QuestionRequestDto questionRequestDto, SimpMessageHeaderAccessor headerAccessor) {
         log.info("질문 제출: {}", roomId);
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            QuestionResponseDto result = gameService.sendQuestion(roomId, message, userId);
-            log.info("질문 제출 성공 hostId={}", result.getData().getHostId());
+            QuestionResponseDto result = gameService.sendQuestion(roomId, questionRequestDto, userId);
+            log.info("질문 제출 성공 hostId={}", result.getHostId());
 
             // 출제자에게 "질문이 잘 도착함" 알림
-            webSocketNotificationService.sendToUser(
-                    result.getData().getHostId(),
-                    "/topic/games/" + roomId + "/question-send",
-                    "question-send", result);
+            webSocketNotificationService.sendToUser(result.getHostId(), "/queue/game", "QUESTION_SEND", result);
 
             // 질문 정보를 모든 사용자 채팅에 broadcast todo; 채팅/질문 구분 필드 포함 추천)
-            webSocketNotificationService.sendToTopic(
-                    "/topic/games/" + roomId + "/chat",
-                    "question", result);
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "QUESTION", result);
         } catch (
                 Exception e) {
-            log.warn("질문 제출 실패: userId={}, roomId={}, reason={}",
-                    userId, roomId, e.getMessage());
-            // 실패 시 요청자에게만 에러 전송
-            webSocketNotificationService.sendToUser(
-                    userId, // todo; token 관련으로 update 예정
-                    "/error",
-                    "question",
-                    e.getMessage()
-            );
+            log.warn("질문 제출 실패: userId={}, roomId={}, reason={}", userId, roomId, e.getMessage());
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }
     }
 
