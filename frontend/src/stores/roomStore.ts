@@ -33,7 +33,7 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
   hostId: -1,
   players: mockDataPlayerList,
   chattings: mockDataChatLogs,
-  nextChatlogId: 0,
+  nextChatlogId: 21,
 
   // 방 입장 State Logic
   setRoom: (roomData: RoomDetailResponse) =>

@@ -4,8 +4,10 @@ import { useState } from "react";
 import { Send } from "lucide-react";
 import useUserStore from "@/stores/userStore";
 import useRoomStore from "@/stores/roomStore";
+import { sendChat } from "@/lib/gameWebSocket";
 
 const ChatInputBar = () => {
+  const roomId = useRoomStore(state => state.roomId);
   const [chatInput, setChatInput] = useState("");
   const username = useUserStore((state) => state.userName);
   const addChatting = useRoomStore((state) => state.addChatting);
@@ -18,6 +20,9 @@ const ChatInputBar = () => {
   const onAddChat = () => {
     const chatContent = chatInput.trim();
     if (chatContent !== "") {
+      console.log(chatContent);
+      
+      sendChat(roomId, username, chatContent);
       addChatting(username, chatContent);
       setChatInput("");
     }

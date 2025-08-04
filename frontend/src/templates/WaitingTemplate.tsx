@@ -6,11 +6,11 @@ import HostButtonSet from "@/components/buttons/HostButtonSet";
 import PlayerButtonSet from "@/components/buttons/PlayerButtonSet";
 import type { User } from "@/types/user";
 
-interface WaitingTemplatelProps {
+interface WaitingTemplateProps {
   players: User[];
 }
 
-function WaitingTemplate({ players }: WaitingTemplatelProps) {
+function WaitingTemplate({ players }: WaitingTemplateProps) {
   const currentPlayer: User = players[0];
   return (
     <div className="grid gap-4">
