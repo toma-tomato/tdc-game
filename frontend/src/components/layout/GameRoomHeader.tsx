@@ -3,10 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import useRoomStore from "@/stores/roomStore";
 import { leaveRoomAPI } from "@/lib/roomAPI"
+import useProblemStore from "@/stores/problemStore";
 
 const GameRoomHeader = () => {
   const roomId = useRoomStore(state => state.roomId);
-  const roomTitle = useRoomStore(state => state.title);
+  const roomTitle = useProblemStore(state => state.title);
   const leaveRoom = useRoomStore(state => state.resetRoom);
   const navigate = useNavigate();
 
@@ -31,6 +32,7 @@ const GameRoomHeader = () => {
         role="button"
         size={20}
         onClick={onLeaveRoom}
+        className="cursor-pointer"
       />
     </Card>
   );

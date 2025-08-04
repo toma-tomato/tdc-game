@@ -4,18 +4,21 @@ import { create } from "zustand";
 interface userStoreType {
   userId: number;
   userName: string;
+  
   setUser: (id: number, name: string) => void;
 }
 
-const usePlayerStore = create<userStoreType>()((set) => ({
+const useUserStore = create<userStoreType>()((set) => ({
   userId: -1,
   userName: "",
+  userReady: false,
   
   // Login 후 본인 User 정보 설정
   setUser: (id: number, name: string) => set(() => ({
     userId: id,
     userName: name,
   }))
+
 }));
 
-export default usePlayerStore;
+export default useUserStore;
