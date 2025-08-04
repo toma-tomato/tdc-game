@@ -63,7 +63,7 @@ public class SecurityConfig {
                                 "/api/auth/login",           // 로그인
                                 "/api/auth/refresh",         // JWT 토큰 갱신
                                 "/api/auth/nickname",          // 닉네임 설정(회원가입)
-                                "/api/users/check-nickname"      // 닉네임 중복 확인
+                                "/api/auth/check-nickname"      // 닉네임 중복 확인
                         ).permitAll()
                         // 나머지는 모두 인증 필요
                         .anyRequest().authenticated()

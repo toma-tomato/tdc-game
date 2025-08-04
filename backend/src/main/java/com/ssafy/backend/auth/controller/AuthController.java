@@ -4,7 +4,7 @@ import com.ssafy.backend.auth.dto.LoginRequest;
 import com.ssafy.backend.auth.dto.NicknameRequest;
 import com.ssafy.backend.auth.service.AuthService;
 import com.ssafy.backend.common.response.ApiResponse;
-import com.ssafy.backend.common.response.ResponseWrapper;
+import com.ssafy.backend.common.response.SuccessResponse;
 import com.ssafy.backend.config.security.CustomUserDetails;
 import com.ssafy.backend.entity.User;
 import com.ssafy.backend.exception.ErrorCode;
@@ -69,7 +69,7 @@ public class AuthController {
      * 닉네임 중복 확인
      */
     @GetMapping("/check-nickname")
-    public ResponseEntity<ResponseWrapper<Void>> checkNickname(@RequestParam String nickname) {
+    public ResponseEntity<SuccessResponse<Void>> checkNickname(@RequestParam String nickname) {
         authService.checkNickname(nickname);
         return ApiResponse.success(HttpStatus.OK, "사용 가능한 닉네임입니다.");
     }
@@ -78,7 +78,7 @@ public class AuthController {
      * 회원가입 + 자동 로그인
      */
     @PostMapping("/nickname") // = signup 단계
-    public ResponseEntity<ResponseWrapper<User>> signup(
+    public ResponseEntity<SuccessResponse<User>> signup(
             @Valid @RequestBody NicknameRequest nicknameRequest,
             HttpServletResponse response) {
 
@@ -92,7 +92,7 @@ public class AuthController {
      * Access Token 재발급
      */
     @PostMapping("/refresh")
-    public ResponseEntity<ResponseWrapper<Void>> refresh(
+    public ResponseEntity<SuccessResponse<Void>> refresh(
             HttpServletRequest request,
             HttpServletResponse response) {
 
@@ -125,7 +125,7 @@ public class AuthController {
      * 로그아웃
      */
     @PostMapping("/logout")
-    public ResponseEntity<ResponseWrapper<Void>> logout(
+    public ResponseEntity<SuccessResponse<Void>> logout(
             HttpServletResponse response,
             Authentication authentication) {
 
