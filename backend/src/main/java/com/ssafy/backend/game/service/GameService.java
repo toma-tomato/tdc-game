@@ -3,9 +3,9 @@ package com.ssafy.backend.game.service;
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.dto.QuestionResponseDto.QnAData;
 import com.ssafy.backend.memory.*;
+import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.PlayerState;
 import com.ssafy.backend.memory.type.RoomState;
-import com.ssafy.backend.memory.repository.RoomRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,10 +25,11 @@ public class GameService {
      * 게임 시작
      */
     @Transactional
-    public GameStartResponseDto startGame(Long roomId, Long userId) {
+    public GameInfoResponseDto startGame(Long roomId, Long userId) {
         // todo 삭제 예정 -> 임시 방생성
         Long testRoomNum = roomRepository.getNextRoomId();
         Room testRoom = new Room(testRoomNum, 6, 15);
+        testRoom.setState(RoomState.WAITING);
         testRoom.setHostId(1L);
         Player p1 = new Player(1L, "1번");
         p1.setState(PlayerState.READY);
@@ -47,13 +48,13 @@ public class GameService {
         // 방 조회
         Room room = roomRepository.findById(roomId);
         if (room == null) {
-            return GameStartResponseDto.failure("방을 찾을 수 없습니다.");
+            throw new RuntimeException("방을 찾을 수 없습니다.");
         }
 
         // 유효성 검사
         ValidationResultDto validation = validateGameStart(room, userId);
         if (!validation.isValid()) {
-            return GameStartResponseDto.failure(validation.getErrorMessage());
+            throw new RuntimeException(validation.getErrorMessage());
         }
 
         // 방 상태 변경
@@ -61,11 +62,11 @@ public class GameService {
             if (room.getState() != RoomState.WAITING) {
                 RoomState currentState = room.getState();
                 if (currentState == RoomState.STARTING) {
-                    return GameStartResponseDto.failure("게임 시작 처리 중입니다.");
+                    throw new RuntimeException("게임 시작 처리 중입니다.");
                 } else if (currentState == RoomState.PLAYING) {
-                    return GameStartResponseDto.failure("이미 게임이 진행 중입니다.");
+                    throw new RuntimeException("이미 게임이 진행 중입니다.");
                 } else {
-                    return GameStartResponseDto.failure("게임을 시작할 수 없는 상태입니다.");
+                    throw new RuntimeException("게임을 시작할 수 없는 상태입니다.");
                 }
             }
             room.setState(RoomState.STARTING);
@@ -82,19 +83,14 @@ public class GameService {
             // 저장 (인메모리에서는 이미 반영됨)
             roomRepository.save(room);
 
-            log.info("게임 시작 완료: roomId={}, players={}",
-                    room.getRoomId(), game.getTurnOrder().size());
-
             // 게임 정보 반환 (웹소켓 전송용)
-            return GameStartResponseDto.success(createGameInfoDto(room, game));
-
+            return createGameInfoDto(room, game);
         } catch (Exception e) {
             // 실패 시 상태 롤백
             room.setState(RoomState.WAITING);
             room.setCurrentGame(null);
-            log.error("게임 시작 실패, 상태 롤백: roomId={}", room.getRoomId(), e);
 
-            return GameStartResponseDto.failure("게임 시작 중 오류가 발생했습니다.");
+            throw new RuntimeException("게임 시작 중 오류가 발생했습니다.");
         }
     }
 
@@ -173,11 +169,6 @@ public class GameService {
             return ValidationResultDto.invalid("게임에 사용할 문제가 선택되지 않았습니다.");
         }
 
-        // 방 상태 확인
-        if (room.getState() != RoomState.WAITING) {
-            return ValidationResultDto.invalid("대기 중인 방에서만 게임을 시작할 수 있습니다.");
-        }
-
         // 최소 인원 확인
         if (room.getPlayers().size() < 2) {
             return ValidationResultDto.invalid("최소 2명 이상이어야 게임을 시작할 수 있습니다.");
@@ -196,25 +187,23 @@ public class GameService {
 
     private GameInfoResponseDto createGameInfoDto(Room room, Game game) { // todo; 문제 정보도 보내야 하는지?
         return GameInfoResponseDto.builder()
-                .data(
-                        GameInfoResponseDto.GameStartedData.builder()
-                                .roomId(room.getRoomId())
-                                .roomState(room.getState())
-                                .gameStatus(
-                                        GameInfoResponseDto.GameStatus.builder()
-                                                .remainingQuestions(room.getCurrentGame().getRemainingQuestions())
-                                                .totalQuestions(30).build()) //todo; 직접 넣는게 맞나?
-                                .currentTurn(
-                                        GameInfoResponseDto.CurrentTurn.builder()
-                                                .questionerId(game.getCurrentQuestionerId())
-                                                .nickname("????????") //todo; 이걸 넣어야 하는지?
-                                                .turnIndex(game.getCurrentTurnIndex()).build())
-                                .players(
-                                        new ArrayList<>(room.getPlayers().values())
-                                ) //todo; 게임에 있어야 하나?
-                                .build()
-                )
-                .build();
+                .data(GameInfoResponseDto.GameStartedData.builder()
+                        .roomId(room.getRoomId())
+                        .roomState(room.getState())
+                        .gameStatus(
+                                GameInfoResponseDto.GameStatus.builder()
+                                        .remainingQuestions(room.getCurrentGame().getRemainingQuestions())
+                                        .totalQuestions(30).build()) //todo; 직접 넣는게 맞나?
+                        .currentTurn(
+                                GameInfoResponseDto.CurrentTurn.builder()
+                                        .questionerId(game.getCurrentQuestionerId())
+                                        .nickname("????????") //todo; 이걸 넣어야 하는지?
+                                        .turnIndex(game.getCurrentTurnIndex()).build())
+                        .players(
+                                new ArrayList<>(room.getPlayers().values())
+                        ) //todo; 게임에 있어야 하나?
+                        .build()
+                ).build();
     }
 
     public QuestionResponseDto sendQuestion(Long roomId, String message, Long userId) {

@@ -2,7 +2,7 @@ package com.ssafy.backend.game.controller;
 
 import com.ssafy.backend.game.dto.AnswerRequestDto;
 import com.ssafy.backend.game.dto.AnswerResponseDto;
-import com.ssafy.backend.game.dto.GameStartResponseDto;
+import com.ssafy.backend.game.dto.GameInfoResponseDto;
 import com.ssafy.backend.game.dto.QuestionResponseDto;
 import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
@@ -38,46 +38,23 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            GameStartResponseDto result = gameService.startGame(roomId, userId);
-            if (result.isSuccess()) {
-                log.info("게임 시작 성공: roomId={}", roomId);
+            GameInfoResponseDto result = gameService.startGame(roomId, userId);
+            log.info("게임 시작 성공: roomId={}", roomId);
 
-                // 방에 있는 모든 사용자에게 게임 시작 알림
-                webSocketNotificationService.sendToTopic(
-                        "/topic/games/" + roomId + "/game-started",
-                        "game-started", result.getGameInfo())
-                ;
-
-                log.info("게임 시작 성공 response {}", result.getGameInfo().getData());
-                // todo; 로비에 방 상태 변경 알림 (게임 중으로 표시)
-/*                List<RoomInfoDto> updatedRooms = lobbyService.getAllRooms();
+            // 방에 있는 모든 사용자에게 게임 시작 알림
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/game-started", "GAME_STARTED", result);
+            // todo; 로비에 방 상태 변경 알림 (게임 중으로 표시)
+            /*                List<RoomInfoDto> updatedRooms = lobbyService.getAllRooms();
                 messagingTemplate.convertAndSend(
                         "/sub/lobby/rooms-updated",
                         updatedRooms
                 );*/
-            } else {
-                log.warn("게임 시작 실패: userId={}, roomId={}, reason={}",
-                        userId, roomId, result.getErrorMessage());
-
-                // 실패 시 요청자에게만 에러 전송
-                webSocketNotificationService.sendToUser(
-                        userId, // todo; token 관련으로 update 예정
-                        "/error",
-                        "game-started",
-                        "게임 시작 실패: " + result.getErrorMessage()
-                );
-            }
         } catch (
                 Exception e) {
             log.error("게임 시작 처리 중 예외: userId={}, roomId={}, error={}",
                     userId, roomId, e.getMessage());
 
-            webSocketNotificationService.sendToUser(
-                    userId, //todo; token
-                    "/error",
-                    "game-started",
-                    "게임 시작 중 오류가 발생했습니다."
-            );
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", "게임 시작 중 오류가 발생했습니다.");
         }
     }
 
