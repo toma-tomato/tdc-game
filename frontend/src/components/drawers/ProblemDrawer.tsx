@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import {
   Drawer,
   DrawerTrigger,
@@ -5,101 +7,391 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-
-import GenreSelect from "@/components/selects/GenreSelect";
-import DifficultySelect from "@/components/selects/DifficultySelect";
+import { Badge } from "../ui/badge";
 
 import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
-// import SearchFilter from "@/components/filters/SearchFilter";
+import SearchFilter from "@/components/filters/SearchFilter";
+
+import GenreSelect from "../selects/GenreSelect";
+import DifficultySelect from "@/components/selects/DifficultySelect";
+
+import type { Problem } from "@/types/problem";
+
+// 문제 필터 훅 (방 필터와 유사한 구조)
+import { useFilter } from "@/hooks/useFilter";
+import type { FilterState } from "@/types/filter";
+import { ScrollArea } from "../ui/scroll-area";
+
+const problemFilterFunction = (
+  problem: Problem,
+  filters: FilterState
+): boolean => {
+  // 난이도 필터
+  if (
+    filters.difficulties.length > 0 &&
+    !filters.difficulties.includes(problem.difficulty)
+  ) {
+    return false;
+  }
+
+  // 장르 필터
+  if (filters.genres.length > 0) {
+    const hasMatchingGenre = problem.genres.some((tag) =>
+      filters.genres.includes(tag)
+    );
+    if (!hasMatchingGenre) return false;
+  }
+
+  // 검색어 필터
+  if (filters.searchQuery.trim() !== "") {
+    const query = filters.searchQuery.toLowerCase();
+    const searchableText = [problem.title, problem.content, ...problem.genres]
+      .join(" ")
+      .toLowerCase();
+
+    if (!searchableText.includes(query)) return false;
+  }
+
+  return true;
+};
+
+// 예시 문제
+const mockProblems: Problem[] = [
+  {
+    problemId: 1,
+    title: "도서관의 비밀",
+    content:
+      "한 대학교 도서관에서 매일 밤 이상한 소리가 들린다. 경비원은 아무것도 보지 못했다고 하는데...",
+    answer:
+      "도서관 지하에 숨겨진 비밀 통로가 있었고, 그곳을 이용하는 학생이 있었다.",
+    difficulty: "normal",
+    genres: ["공포", "괴담"],
+    createdBy: "관리자",
+    likes: 25,
+    problemType: "existing",
+  },
+  {
+    problemId: 2,
+    title: "사라진 반지",
+    content:
+      "결혼식 전날, 신부의 할머니 반지가 갑자기 사라졌다. 집에는 가족들만 있었는데...",
+    answer: "강아지가 반지를 물고 정원에 묻어놓았다.",
+    difficulty: "easy",
+    genres: ["일상", "미스터리"],
+    createdBy: "관리자",
+    likes: 42,
+    problemType: "existing",
+  },
+  {
+    problemId: 3,
+    title: "밤의 카페",
+    content:
+      "24시간 카페에서 일하는 직원이 매일 새벽 3시마다 이상한 손님을 본다고 한다...",
+    answer: "그 손님은 실제로는 옆 건물에서 일하는 야간 근무자였다.",
+    difficulty: "hard",
+    genres: ["공포", "추리"],
+    createdBy: "관리자",
+    likes: 18,
+    problemType: "existing",
+  },
+  {
+    problemId: 4,
+    title: "학교 괴담의 진실",
+    content:
+      "한 고등학교에서 밤마다 3층 화장실에서 이상한 소리가 들린다는 소문이 돌고 있다...",
+    answer:
+      "화장실 환풍기가 고장나서 바람에 의해 문이 저절로 열리고 닫히고 있었다.",
+    difficulty: "easy",
+    genres: ["공포", "학교"],
+    createdBy: "사용자A",
+    likes: 33,
+    problemType: "custom",
+  },
+  {
+    problemId: 5,
+    title: "회사의 수상한 사건",
+    content:
+      "매주 금요일마다 사무실에서 누군가의 도시락이 사라진다. CCTV에는 아무것도 찍히지 않았는데...",
+    answer:
+      "청소부 아주머니가 퇴근 시간 이후에 남은 도시락을 치우면서 실수로 가져가고 있었다.",
+    difficulty: "normal",
+    genres: ["일상", "추리"],
+    createdBy: "사용자B",
+    likes: 15,
+    problemType: "custom",
+  },
+  {
+    problemId: 6,
+    title: "사라진 고양이의 수수께끼",
+    content:
+      "아파트 단지에서 길고양이들이 하나둘씩 사라지고 있다. 주민들은 걱정이 태산같다...",
+    answer:
+      "동물보호소에서 중성화 수술을 위해 포획 후 방사하고 있었지만, 공지가 제대로 되지 않았다.",
+    difficulty: "hard",
+    genres: ["동물", "미스터리"],
+    createdBy: "사용자C",
+    likes: 67,
+    problemType: "existing",
+  },
+];
 
 const ProblemDrawer = () => {
+  const {
+    filters,
+    filteredData: filteredProblems,
+    updateFilter,
+    clearFilters,
+    hasActiveFilters,
+  } = useFilter({
+    data: mockProblems,
+    filterFunction: problemFilterFunction,
+  });
+
+  const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
+
+  // 난이도 설정
+  const difficultyConfig = {
+    easy: { icon: "🌱", label: "쉬움" },
+    normal: { icon: "⚡", label: "보통" },
+    hard: { icon: "🔥", label: "어려움" },
+  };
+
+  const handleProblemSelect = (problem: Problem) => {
+    setSelectedProblem(problem);
+  };
+
+  const handleConfirmSelection = () => {
+    if (selectedProblem) {
+      console.log("선택된 문제:", selectedProblem);
+      alert(`"${selectedProblem.title}" 사건을 선택했습니다.`);
+      // 실제로는 부모 컴포넌트로 선택된 문제 전달
+    }
+  };
+
   return (
-    <>
-      <Drawer>
-        <DrawerTrigger asChild>
-          <Button variant="outline">사건 고르기</Button>
-        </DrawerTrigger>
+    <Drawer>
+      <DrawerTrigger asChild>
+        <Button variant="outline">사건 고르기</Button>
+      </DrawerTrigger>
 
-        <DrawerContent className="h-[90%] px-6 py-4">
-          <DrawerHeader>
-            <DrawerTitle>사건 고르기</DrawerTitle>
-          </DrawerHeader>
+      <DrawerContent className="h-[90%] px-6 py-4">
+        <DrawerHeader>
+          <DrawerTitle>사건 고르기</DrawerTitle>
+        </DrawerHeader>
 
-          <Tabs defaultValue="existing" className="mt-4 w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="existing">기존 사건</TabsTrigger>
-              <TabsTrigger value="custom">새로운 사건</TabsTrigger>
-            </TabsList>
+        <Tabs defaultValue="existing" className="mt-4 w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="existing">기존 사건</TabsTrigger>
+            <TabsTrigger value="custom">새로운 사건</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="existing" className="h-full">
-              <div className="flex h-full gap-4">
-                {/* 왼쪽: 문제 리스트 + 필터 */}
-                <div className="w-1/2 border-r pr-4 overflow-y-auto space-y-4">
-                  <Input placeholder="사건 검색" />
-                  <div className="flex gap-2 items-center flex-wrap text-sm">
-                    <DifficultyFilter />
-                    <GenreFilter />
+          {/* 기존 사건 탭 */}
+          <TabsContent value="existing" className="h-full mt-4">
+            <div className="flex h-full gap-4">
+              {/* Left: 검색, 필터, 문제 목록 */}
+              <div className="w-1/2 border-r pr-4 overflow-y-auto space-y-4">
+                {/* 검색 칸 */}
+                <SearchFilter
+                  searchQuery={filters.searchQuery}
+                  onSearchChange={(query) => updateFilter("searchQuery", query)}
+                  placeholder="사건 검색"
+                />
+                <div className="flex gap-2 items-center flex-wrap">
+                  <div className="flex gap-2">
+                    <DifficultyFilter
+                      selectedDifficulties={filters.difficulties}
+                      onDifficultyChange={(difficulties) =>
+                        updateFilter("difficulties", difficulties)
+                      }
+                    />
+                    <GenreFilter
+                      selectedGenres={filters.genres}
+                      onGenreChange={(genres) => updateFilter("genres", genres)}
+                    />
+                  </div>
 
-                    {/* 전체 해제 */}
-                    <Button variant="ghost" className="text-xs">
+                  {hasActiveFilters && (
+                    <Button
+                      variant="ghost"
+                      className="text-xs h-8"
+                      onClick={clearFilters}
+                    >
                       전체 해제
                     </Button>
-                  </div>
+                  )}
+                </div>
 
-                  {/* 문제 리스트 (예시 1개, 이후 함수로 처리해서 쭉 가져올 예정*/}
-                  <div className="space-y-2 mt-2">
-                    <div className="p-3 border rounded cursor-pointer hover:bg-muted">
-                      <p className="font-semibold">제목제목</p>
-                      <p className="text-xs text-muted-foreground">
-                        ⭐⭐⭐ / 공포, 범죄
-                      </p>
+                {/* 문제 리스트: 스크롤 안 되는 이슈 해결 필요 */}
+                <ScrollArea className="space-y-2">
+                  {filteredProblems.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500">
+                      <div className="text-4xl mb-2">🔍</div>
+                      <p className="text-sm">조건에 맞는 사건이 없습니다</p>
+                    </div>
+                  ) : (
+                    filteredProblems.map((problem) => (
+                      <div
+                        key={problem.problemId}
+                        className={`p-3 border rounded cursor-pointer transition-colors ${
+                          selectedProblem?.problemId === problem.problemId
+                            ? "bg-blue-50 border-blue-300"
+                            : "hover:bg-muted"
+                        }`}
+                        onClick={() => handleProblemSelect(problem)}
+                      >
+                        <div className="flex justify-between items-start mb-1">
+                          <p className="font-semibold text-sm">
+                            {problem.title}
+                          </p>
+                          <div className="flex items-center gap-1 text-xs text-gray-500">
+                            <span>👍 {problem.likes}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span>
+                            {difficultyConfig[problem.difficulty].icon}{" "}
+                            {difficultyConfig[problem.difficulty].label}
+                          </span>
+                          <span>/</span>
+                          <span>{problem.genres.join(", ")}</span>
+                        </div>
+
+                        <div className="flex justify-between items-center mt-2">
+                          <div className="flex gap-1">
+                            {problem.genres.slice(0, 2).map((genre, index) => (
+                              <Badge
+                                key={index}
+                                variant="outline"
+                                className="text-xs px-1 py-0"
+                              >
+                                {genre}
+                              </Badge>
+                            ))}
+                            {problem.genres.length > 2 && (
+                              <Badge
+                                variant="outline"
+                                className="text-xs px-1 py-0"
+                              >
+                                +{problem.genres.length - 2}
+                              </Badge>
+                            )}
+                          </div>
+                          <Badge variant="secondary" className="text-xs">
+                            {problem.problemType === "existing"
+                              ? "기존"
+                              : "창작"}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </ScrollArea>
+              </div>
+
+              {/* Right: 문제 상세 */}
+              <div className="w-1/2 overflow-y-auto">
+                {selectedProblem ? (
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-start">
+                      <h2 className="text-xl font-bold">
+                        {selectedProblem.title}
+                      </h2>
+                      <div className="flex items-center gap-2 text-sm text-gray-500">
+                        <span>👍 {selectedProblem.likes}</span>
+                        <Badge variant="outline">
+                          {selectedProblem.problemType === "existing"
+                            ? "기존 사건"
+                            : "창작 사건"}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      {selectedProblem.genres.map((genre, index) => (
+                        <Badge
+                          key={index}
+                          variant="outline"
+                          className="text-xs"
+                        >
+                          {genre}
+                        </Badge>
+                      ))}
+                    </div>
+
+                    <div className="space-y-3">
+                      <div>
+                        <h3 className="font-medium text-gray-700 mb-2">
+                          사건 내용
+                        </h3>
+                        <p className="text-sm leading-relaxed bg-gray-50 p-3 rounded">
+                          {selectedProblem.content}
+                        </p>
+                      </div>
+
+                      <div>
+                        <h3 className="font-medium text-gray-700 mb-2">정답</h3>
+                        <p className="text-sm leading-relaxed bg-green-50 p-3 rounded border border-green-200">
+                          {selectedProblem.answer}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between items-center text-sm text-muted-foreground pt-4 border-t">
+                      <span>
+                        난이도:{" "}
+                        {difficultyConfig[selectedProblem.difficulty].icon}{" "}
+                        {difficultyConfig[selectedProblem.difficulty].label}
+                      </span>
+                      <span>작성자: {selectedProblem.createdBy}</span>
+                    </div>
+
+                    <Button
+                      className="w-full mt-6"
+                      size="lg"
+                      onClick={handleConfirmSelection}
+                    >
+                      이 사건 선택
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-gray-500">
+                    <div className="text-center">
+                      <div className="text-4xl mb-4">사건을 선택하세요</div>
                     </div>
                   </div>
-                </div>
-
-                {/* Right: 문제 상세 */}
-                <div className="w-1/2 overflow-y-auto">
-                  <div className="space-y-3">
-                    <h2 className="text-lg font-bold">제목제목</h2>
-                    <p>내용내용내용내용</p>
-                    <p>정답정답정답정답</p>
-                    <p className="text-sm text-muted-foreground">
-                      난이도: ⭐⭐⭐
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      장르: 공포, 범죄
-                    </p>
-                    <Button className="mt-2 center">이 사건 선택</Button>
-                  </div>
-                </div>
+                )}
               </div>
-            </TabsContent>
+            </div>
+          </TabsContent>
 
-            <TabsContent
-              value="custom"
-              className="pt-4 space-y-4 peer-invalid:visible"
+          {/* 창작문제 */}
+          <TabsContent value="custom" className="pt-4 space-y-4">
+            <Input placeholder="사건 제목" />
+            <Textarea placeholder="사건 내용" className="min-h-32" />
+            <Textarea placeholder="정답" className="min-h-24" />
+            <div className="flex items-center gap-2">
+              <DifficultySelect />
+              <GenreSelect />
+              <GenreSelect />
+              <GenreSelect />
+            </div>
+            <Button
+              className="w-full mt-6"
+              size="lg"
+              onClick={handleConfirmSelection}
             >
-              <Input placeholder="사건 제목" />
-              <Textarea placeholder="문제 내용" />
-              <Textarea placeholder="정답" />
-              <div className="flex items-center gap-2">
-                <DifficultySelect></DifficultySelect>
-                <GenreSelect></GenreSelect>
-                <GenreSelect></GenreSelect>
-                <GenreSelect></GenreSelect>
-              </div>
-              <Button>작성 완료</Button>
-            </TabsContent>
-          </Tabs>
-        </DrawerContent>
-      </Drawer>
-    </>
+              사건 작성 완료
+            </Button>
+          </TabsContent>
+        </Tabs>
+      </DrawerContent>
+    </Drawer>
   );
 };
 
