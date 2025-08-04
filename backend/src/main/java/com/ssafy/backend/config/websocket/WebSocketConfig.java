@@ -104,18 +104,16 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
             // JWT에서 사용자 정보 추출
             Long userId = jwtUtil.getUserId(token);
-            String socialId = jwtUtil.getSocialId(token);
             String nickname = jwtUtil.getNickname(token);
             String role = jwtUtil.getRole(token);
 
             // Principal 설정 및 세션에 정보 저장
-            UserPrincipal principal = new UserPrincipal(userId, socialId, nickname, role);
+            UserPrincipal principal = new UserPrincipal(userId, nickname, role);
             accessor.setUser(principal);
 
             // 세션 속성에도 저장 (기존 코드 호환성)
             accessor.getSessionAttributes().put("userId", userId);
             accessor.getSessionAttributes().put("nickname", nickname);
-            accessor.getSessionAttributes().put("socialId", socialId);
             accessor.getSessionAttributes().put("role", role);
 
             log.info("JWT 기반 WebSocket 인증 성공 - userId: {}, nickname: {}", userId, nickname);
@@ -135,7 +133,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 Long userId = Long.valueOf(userIdStr);
 
                 // 기본 Principal 생성
-                UserPrincipal principal = new UserPrincipal(userId, null, nickname, "USER");
+                UserPrincipal principal = new UserPrincipal(userId, nickname, "USER");
                 accessor.setUser(principal);
 
                 // 세션 속성에 저장
