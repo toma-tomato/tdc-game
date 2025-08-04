@@ -8,7 +8,6 @@ import lombok.Getter;
 @AllArgsConstructor
 public class UserPrincipal implements Principal {
     private final Long userId;
-    private final String socialId;
     private final String nickname;
     private final String role;
 
