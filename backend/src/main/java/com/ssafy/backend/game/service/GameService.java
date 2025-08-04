@@ -282,7 +282,7 @@ public class GameService {
                             .questionerId(answerRequestDto.getQuestionerId())
                             .question(answerRequestDto.getQuestion())
                             .answer(answerRequestDto.getAnswerStatus()).build())
-                    .nextGuessDto(AnswerResponseDto.NextGuessDto.builder()
+                    .nextGuessDto(AnswerResponseDto.GuessDto.builder()
                             .senderId(nextGuessDto.getUserId())
                             .guess(nextGuessDto.getAnswerText())
                             .build())

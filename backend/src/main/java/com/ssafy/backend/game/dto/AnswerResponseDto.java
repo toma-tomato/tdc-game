@@ -12,13 +12,13 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AnswerResponseDto {
     private QnA qnA;
-    private NextGuessDto nextGuessDto; // 가장 오래된 정답 시도
+    private GuessDto nextGuessDto; // 가장 오래된 정답 시도
 
     @Getter
     @AllArgsConstructor
     @NoArgsConstructor
     @Builder
-    public static class NextGuessDto {
+    public static class GuessDto {
         private Long senderId; // 정답 시도자 ID
         private String guess; // 정답 시도 내용
     }
