@@ -26,3 +26,10 @@ export interface SelectedProblem {
   createdBy?: string;
   likes?: number;
 }
+
+export type ProblemBrief = {
+  problemId: number;
+  title: string;
+  genres: string[]; // 1~3개
+  problemType: 'existing' | 'custom';
+}

@@ -9,6 +9,7 @@ import SearchFilter from "@/components/filters/SearchFilter";
 import logo from "@/assets/logo.png";
 import type { RoomSummary } from "@/types/roomSummary";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
+import { useNavigate } from "react-router-dom";
 
 // 테스트용 방 정보
 const mockRooms: RoomSummary[] = [
@@ -95,10 +96,11 @@ const LobbyTemplate = () => {
     hasActiveFilters,
   } = useRoomFilter(mockRooms);
 
+  const navigate = useNavigate();
+
   const handleRoomClick = (roomId: number) => {
-    // 실제 방 입장 로직으로 교체 필요
     console.log(`방 ${roomId}번에 입장 시도`);
-    alert(`${roomId}번 방에 입장합니다.`);
+    navigate(`/room/${roomId}`);
   };
 
   return (
