@@ -1,6 +1,8 @@
 package com.ssafy.backend.problem.controller;
 
 import com.ssafy.backend.common.response.ApiResponse;
+import com.ssafy.backend.common.response.SuccessResponse;
+import com.ssafy.backend.config.security.CustomUserDetails;
 import com.ssafy.backend.entity.Problem;
 import com.ssafy.backend.exception.ErrorCode;
 import com.ssafy.backend.exception.SuccessCode;
@@ -37,7 +39,7 @@ public class ProblemController {
 
      // 메모리에 문제 임시 저장
     @PostMapping("/memory")
-    public ResponseEntity<ResponseWrapper<ProblemCreateResponseDto>> createMemoryProblem(
+    public ResponseEntity<SuccessResponse<ProblemCreateResponseDto>> createMemoryProblem(
             @Valid @RequestBody ProblemSubmitRequestDto dto,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
@@ -54,7 +56,7 @@ public class ProblemController {
 
     // 문제 평가
     @PostMapping("/evaluate")
-    public ResponseEntity<ResponseWrapper<Void>> evaluate(
+    public ResponseEntity<?> evaluate(
             @Valid @RequestBody ProblemEvaluateRequestDto request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
@@ -128,13 +130,6 @@ public class ProblemController {
                 response
         );
     }
-
-    @PostMapping("/evaluate")
-    public ResponseEntity<?> evaluateProblem(
-            @RequestBody ProblemEvaluateRequestDto request,
-            @AuthenticationPrincipal(expression = "id") Long userId
-    ) {
-        log.info("문제 평가 요청: userId={}, problemId={}, isLike={}", userId, request.getProblemId(), request.isLike());
 
     //
 //    @PostMapping("/memory")
