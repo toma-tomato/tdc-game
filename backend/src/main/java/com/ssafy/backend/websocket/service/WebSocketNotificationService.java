@@ -15,6 +15,7 @@ public class WebSocketNotificationService {
         return new WebSocketResponse<>(eventType, payload);
     }
 
+    // 특정 사용자 한 명에게 메시지 전송 (/queue)
     public void sendToUser(Long userId, String destination, String eventType, Object payload) {
         messagingTemplate.convertAndSendToUser(
                 String.valueOf(userId),
@@ -23,6 +24,7 @@ public class WebSocketNotificationService {
         );
     }
 
+    // 해당 destination을 구독한 모든 클라이언트에게 메시지 전송 (/topic)
     public void sendToTopic(String destination, String eventType, Object payload) {
         messagingTemplate.convertAndSend(
                 destination,
