@@ -1,8 +1,6 @@
 package com.ssafy.backend.problem.controller;
 
 import com.ssafy.backend.common.response.ApiResponse;
-import com.ssafy.backend.common.response.ResponseWrapper;
-import com.ssafy.backend.config.security.CustomUserDetails;
 import com.ssafy.backend.entity.Problem;
 import com.ssafy.backend.exception.ErrorCode;
 import com.ssafy.backend.exception.SuccessCode;
@@ -131,6 +129,12 @@ public class ProblemController {
         );
     }
 
+    @PostMapping("/evaluate")
+    public ResponseEntity<?> evaluateProblem(
+            @RequestBody ProblemEvaluateRequestDto request,
+            @AuthenticationPrincipal(expression = "id") Long userId
+    ) {
+        log.info("문제 평가 요청: userId={}, problemId={}, isLike={}", userId, request.getProblemId(), request.isLike());
 
     //
 //    @PostMapping("/memory")

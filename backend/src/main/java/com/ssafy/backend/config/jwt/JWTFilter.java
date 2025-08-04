@@ -105,8 +105,9 @@ public class JWTFilter extends OncePerRequestFilter {
         Set<String> publicPaths = Set.of(
                 "/api/auth/login",
                 "/api/auth/signup",
-                "/api/auth/check-name",
-                "/api/auth/refresh" // TODO: 추후 refresh 토큰 API 작업 필요
+                "/api/auth/check-nickname",
+                "/api/auth/refresh",
+                "/api/auth/logout"
         );
         return publicPaths.contains(requestURI);
     }
