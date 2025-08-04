@@ -25,15 +25,6 @@ services:
     restart: unless-stopped
     networks:
       - app-network
-      
-  redis:
-    image: redis:7-alpine
-    container_name: tdc-redis
-    ports:
-      - "6379:6379"
-    restart: unless-stopped
-    networks:
-      - app-network
 
 networks:
   app-network: # 컨테이너들이 서로 통신할 내부 네트워크
