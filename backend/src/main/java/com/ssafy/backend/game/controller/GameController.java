@@ -96,6 +96,9 @@ public class GameController {
             // 답변 정보를 모든 사용자 채팅에 broadcast
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_QUESTION", result);
 
+            // 질문 - 답변 QnAHistory broadcast
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/history", "RESPOND_QUESTION", result.getQnA());
+
             // 출제자에게 "답변이 잘 갔음" 알림
             webSocketNotificationService.sendToUser(
                     userId, // 출제자 본인
