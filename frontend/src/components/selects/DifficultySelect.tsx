@@ -8,6 +8,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { FILTER_OPTIONS } from "@/constants/filterOptions";
+
 // 창작문제 - 난이도 선택
 const DifficultySelect = () => {
   return (
@@ -16,9 +18,15 @@ const DifficultySelect = () => {
         <SelectValue placeholder="난이도" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="easy">쉬움 ⭐</SelectItem>
-        <SelectItem value="normal">보통 ⭐⭐</SelectItem>
-        <SelectItem value="hard">어려움 ⭐⭐⭐</SelectItem>
+        {FILTER_OPTIONS.difficulties.map((difficulty, index) => (
+          <SelectItem key={index} value={difficulty.value}>
+            {difficulty.icon} {difficulty.value}
+          </SelectItem>
+        ))}
+
+        {/* <SelectItem value="easy">🌱 쉬움</SelectItem>
+        <SelectItem value="normal">⚡ 보통</SelectItem>
+        <SelectItem value="hard">🔥 어려움</SelectItem> */}
       </SelectContent>
     </Select>
   );
