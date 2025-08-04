@@ -55,6 +55,7 @@ deploy:
         DB_USERNAME='${DB_USERNAME}' \
         DB_PASSWORD='${DB_PASSWORD}' \
         DB_DRIVER='${DB_DRIVER}' \
+        SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
         docker compose up -d --build
       "
 

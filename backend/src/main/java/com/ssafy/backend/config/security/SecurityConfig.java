@@ -41,6 +41,14 @@ public class SecurityConfig {
     }
 
     /**
+     * AuthenticationManager Bean 등록
+     */
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    /**
      * Spring Security 메인 설정
      * OAuth + JWT 기반 인증 시스템 구성
      */
@@ -54,6 +62,9 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/login",           // 로그인
                                 "/api/auth/refresh",         // JWT 토큰 갱신
+                                "/api/auth/nickname",          // 닉네임 설정(회원가입)
+                                "/api/auth/check-nickname",      // 닉네임 중복 확인
+                                "/api/auth/logout"              // 로그아웃
                                 "/api/auth/nickname",        // 닉네임 설정(회원가입)
                                 "/api/users/check-nickname", // 닉네임 중복 확인
                                 "/ws/**",                    // WebSocket 연결 엔드포인트
