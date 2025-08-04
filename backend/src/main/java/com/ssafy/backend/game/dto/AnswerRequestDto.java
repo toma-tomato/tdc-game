@@ -12,5 +12,5 @@ import lombok.NoArgsConstructor;
 public class AnswerRequestDto {
     private Long questionerId;
     private String question;
-    private AnswerStatus answer;
+    private AnswerStatus answerStatus;
 }

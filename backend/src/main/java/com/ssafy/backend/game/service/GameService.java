@@ -245,10 +245,12 @@ public class GameService {
         }
     }
 
-    public AnswerResponseDto sendAnswer(Long roomId, AnswerRequestDto answerRequestDto, Long userId) {
+    public AnswerResponseDto respondToQuestion(Long roomId, AnswerRequestDto answerRequestDto, Long userId) {
         // 방 조회
         Room room = roomRepository.findById(roomId);
-//                .orElseThrow(() -> new RuntimeException("방을 찾을 수 없습니다."));
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
 
         Game game = room.getCurrentGame();
         if (game == null) {
@@ -260,29 +262,30 @@ public class GameService {
             throw new RuntimeException("출제자만 답변할 수 있습니다.");
         }
 
-        // todo; requestDto field 유효성 검사 -> @NotNull
-        // todo; throw 질문이 유효하지 않습니다.
+        if (answerRequestDto.getQuestionerId() == null || answerRequestDto.getQuestion() == null || answerRequestDto.getAnswerStatus() == null) {
+            throw new RuntimeException("질문이 유효하지 않습니다.");
+        }
 
         // 답변 처리 로직
         try {
             // QnA 질문-답변 저장
-            QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(), answerRequestDto.getAnswer());
+            QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(), answerRequestDto.getAnswerStatus());
             game.addQnA(qna);
 
             // 정답 시도 큐 확인
-            boolean hasGuessAttempts = game.hasGuessAttempts();
+            AnswerAttempt nextGuessDto = game.peekOptionalAnswer().orElse(new AnswerAttempt(null, null));
 
             // 응답 생성
             return AnswerResponseDto.builder()
-                    .data(
-                            AnswerResponseDto.AnswerData.builder()
-                                    .qnA(QnA.builder()
-                                            .questionerId(answerRequestDto.getQuestionerId())
-                                            .question(answerRequestDto.getQuestion())
-                                            .answer(answerRequestDto.getAnswer()).build())
-                                    .hasGuessAttempts(hasGuessAttempts)
-                                    .build()
-                    ).build();
+                    .qnA(QnA.builder()
+                            .questionerId(answerRequestDto.getQuestionerId())
+                            .question(answerRequestDto.getQuestion())
+                            .answer(answerRequestDto.getAnswerStatus()).build())
+                    .nextGuessDto(AnswerResponseDto.NextGuessDto.builder()
+                            .senderId(nextGuessDto.getUserId())
+                            .guess(nextGuessDto.getAnswerText())
+                            .build())
+                    .build();
 
         } catch (Exception e) {
             throw new RuntimeException("답변 처리 중 오류가 발생했습니다.");

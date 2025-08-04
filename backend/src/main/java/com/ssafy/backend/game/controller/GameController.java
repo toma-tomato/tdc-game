@@ -84,36 +84,27 @@ public class GameController {
      * 답변 제출
      */
     @Operation(description = "답변 제출")
-    @MessageMapping("/games/{roomId}/answer")
-    public void sendAnswer(@DestinationVariable Long roomId, @Payload AnswerRequestDto answerRequestDto, SimpMessageHeaderAccessor headerAccessor) {
+    @MessageMapping("/games/{roomId}/respond-question")
+    public void respondToQuestion(@DestinationVariable Long roomId, @Payload AnswerRequestDto answerRequestDto, SimpMessageHeaderAccessor headerAccessor) {
         log.info("답변 제출: {}", roomId);
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            AnswerResponseDto result = gameService.sendAnswer(roomId, answerRequestDto, userId);
+            AnswerResponseDto result = gameService.respondToQuestion(roomId, answerRequestDto, userId);
             log.info("답변 제출 성공");
 
             // 답변 정보를 모든 사용자 채팅에 broadcast
-            webSocketNotificationService.sendToTopic(
-                    "/topic/games/" + roomId + "/chat",
-                    "answer", result);
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_QUESTION", result);
 
             // 출제자에게 "답변이 잘 갔음" 알림
             webSocketNotificationService.sendToUser(
                     userId, // 출제자 본인
-                    "/topic/games/" + roomId + "/answer-send",
-                    "answer-send", result);
-            log.info("답변에 대하여 질문={}, 답={}, 정답시도 여부={}", result.getData().getQnA().getQuestion(), result.getData().getQnA().getAnswer(), result.getData().isHasGuessAttempts());
+                    "/queue/game",
+                    "RESPOND_QUESTION", result);
+            log.info("답변에 대하여 질문={}, 답={}, 정답시도 리스트={}", result.getQnA().getQuestion(), result.getQnA().getAnswer(), result.getNextGuessDto().getGuess());
         } catch (Exception e) {
-            log.warn("답변 제출 실패: userId={}, roomId={}, reason={}",
-                    userId, roomId, e.getMessage());
-            // 실패 시 요청자에게만 에러 전송
-            webSocketNotificationService.sendToUser(
-                    userId,
-                    "/error",
-                    "answer",
-                    e.getMessage()
-            );
+            log.warn("답변 제출 실패: userId={}, roomId={}, reason={}", userId, roomId, e.getMessage());
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }
     }
 

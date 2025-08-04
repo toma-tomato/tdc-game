@@ -176,8 +176,12 @@ public class Game {
         answerQueue.offer(attempt);
     }
 
-    // 정답 시도가 큐에 있는지 확인
-    public boolean hasGuessAttempts() {
-        return !answerQueue.isEmpty();
+    // 정답 시도 큐
+    public Optional<AnswerAttempt> peekOptionalAnswer() {
+        return Optional.ofNullable(answerQueue.peek());
+    }
+
+    public AnswerAttempt popAnswer() {
+        return answerQueue.poll();
     }
 }

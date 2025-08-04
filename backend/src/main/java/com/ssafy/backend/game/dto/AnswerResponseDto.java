@@ -11,17 +11,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AnswerResponseDto {
-    @Builder.Default
-    private String event = "answer_send";
-    private AnswerData data;
+    private QnA qnA;
+    private NextGuessDto nextGuessDto; // 가장 오래된 정답 시도
 
     @Getter
-    @Builder
-    @NoArgsConstructor
     @AllArgsConstructor
-    public static class AnswerData {
-        private QnA qnA;
-        private boolean hasGuessAttempts; // 정답 시도 큐에 시도가 있는지 여부
+    @NoArgsConstructor
+    @Builder
+    public static class NextGuessDto {
+        private Long senderId; // 정답 시도자 ID
+        private String guess; // 정답 시도 내용
     }
 }
 
