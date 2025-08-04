@@ -7,6 +7,7 @@ import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
 import ProblemFilter from "@/components/filters/ProblemFilter";
 import type { RoomSummary } from "@/types/roomSummary";
+import { useNavigate } from "react-router-dom";
 
 // 테스트용 방 정보
 const mockRooms: RoomSummary[] = [
@@ -85,10 +86,11 @@ const mockRooms: RoomSummary[] = [
 ];
 
 const LobbyTemplate = () => {
+  const navigate = useNavigate();
+
   const handleRoomClick = (roomId: number) => {
     console.log(`방 ${roomId}번에 입장 시도`);
-    // 실제 방 입장 로직으로 교체 필요
-    alert(`${roomId}번 방에 입장합니다.`);
+    navigate(`/room/${roomId}`);
   };
 
   return (

@@ -7,5 +7,12 @@ export type Problem = {
   genres: string[]; // 1~3개
   createdBy: string;
   likes: number;    // 좋아요 수
-  isCustom: boolean;    // 추후 기존/창작/AI 로 분리 예정
+  source: string;    // 기존/창작/AI 로 분리 예정
+}
+
+export type ProblemBrief = {
+  problemId: number;
+  title: string;
+  genres: string[]; // 1~3개
+  source: string;    // 기존/창작/AI 로 분리 예정
 }

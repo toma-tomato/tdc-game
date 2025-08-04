@@ -9,9 +9,3 @@ export type User = {
 }
 
 export type CurrentPlayer = User;
-
-export type Log = {
-  id: number;
-  user: string;
-  content: string;
-};

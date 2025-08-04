@@ -2,15 +2,15 @@
 // 실제 타입은 BE API 응답에 따라 결정됩니다.
 
 // 사용자의 질문 및 응답에 대한 구조입니다. type으로 분류됩니다.
-export type Interaction = {
+export interface Interaction {
   id: number;
   type: "question" | "answer";
   player: string;
   content: string;
-  reply: string | null;
+  status: string;
 };
 
-export type Reply = {
+export interface Reply {
   id: number;
   type: string;
   player_id: number;
