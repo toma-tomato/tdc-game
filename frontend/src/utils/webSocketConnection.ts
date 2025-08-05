@@ -3,30 +3,31 @@ import SockJS from "sockjs-client";
 import useWebsocket from "@/stores/useWebSocketStore";
 
 // 시스템 메시지를 출력하는 유틸 함수
-function addMessage(message: string, type: "system" | "user" = "system") {
+function addSystemMessage(message: string, type: "system" | "user" = "system") {
   console.log(`[${type.toUpperCase()}] ${message}`);
 }
 
-export function openConnect(roomId: string | undefined): void {
+export function openConnect(): void {
   // 라이브러리 로딩 확인
   if (typeof SockJS === "undefined") {
-    addMessage("SockJS 라이브러리가 로드되지 않았습니다.", "system");
+    addSystemMessage("SockJS 라이브러리가 로드되지 않았습니다.", "system");
     return;
   }
 
   // Client가 제대로 import되었는지 체크
   if (typeof Client === "undefined") {
-    addMessage("Client 라이브러리가 로드되지 않았습니다.", "system");
+    addSystemMessage("Client 라이브러리가 로드되지 않았습니다.", "system");
     return;
   }
 
   const { setClient, setConnected } = useWebsocket.getState();
 
   try {
-    addMessage(`연결 시도 중...`, "system");
+    addSystemMessage(`연결 시도 중...`, "system");
 
     // SockJS endpoint로 등록한 주소를 포함하여 기입
     const socket = new SockJS("http://70.12.247.130:8080/ws");
+    // const socket = new SockJS("http://i13a607.p.ssafy.io/ws");
 
     // Client 정의
     const stompClient = new Client({
@@ -35,7 +36,9 @@ export function openConnect(roomId: string | undefined): void {
       },
       // ✅ userId를 헤더에 담아 서버로 전달
       connectHeaders: {
-        userId: "1",
+        socialId: "social1111",
+        nickname: "test1111",
+        Authorization: "Bearer eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6MSwibmlja25hbWUiOiJ0ZXN0MTExMSIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mjk1ODAyLCJleHAiOjE3NTY4ODc4MDJ9.qe5oXJuK9JRLs7DVe7QJ-NJwrvfHqjV85Eo6k-Vzp1E",
       },
 
       // // 디버그 Logging 설정
@@ -46,29 +49,26 @@ export function openConnect(roomId: string | undefined): void {
       // 연결 성공
       onConnect: () => {
         setConnected(true);
-        addMessage(`방 ${roomId}에 연결 성공`, "system");
-
-        stompClient.subscribe("/room/" + roomId, (message) => {
-          console.log(message);
-        });
+        addSystemMessage(`Websocket 연결 성공`, "system");
+        setClient(stompClient);
       },
 
       // Stomp 에러
       onStompError: (frame) => {
         setConnected(false);
-        addMessage(`STOMP 에러: ${frame.headers["message"]}`, "system");
+        addSystemMessage(`STOMP 에러: ${frame.headers["message"]}`, "system");
       },
 
       // webSocket 에러
       onWebSocketError: (event) => {
         setConnected(false);
-        addMessage(`WebSocket 연결 오류: ${event}`, "system");
+        addSystemMessage(`WebSocket 연결 오류: ${event}`, "system");
       },
 
       // 연결 끊어짐
       onDisconnect: () => {
         setConnected(false);
-        addMessage("연결이 끊어졌습니다.", "system");
+        addSystemMessage("연결이 끊어졌습니다.", "system");
         setClient(null);
       },
 
@@ -80,9 +80,8 @@ export function openConnect(roomId: string | undefined): void {
 
     // 연결 시작
     stompClient.activate();
-    setClient(stompClient);
   } catch (error) {
-    addMessage("연결 중 에러: " + error.message, "system");
+    addSystemMessage("연결 중 에러: " + error.message, "system");
     setConnected(false);
   }
 }

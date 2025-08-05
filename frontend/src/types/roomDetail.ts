@@ -2,9 +2,9 @@ import type { SelectedProblem } from "./problem";
 import type { User } from "./user";
 
 export interface RoomDetailResponse {
-  RoomId: number;
+  roomId: number;
   title: string;
-  status: "waiting" | "in_game";
+  gameState: "waiting" | "in_game";
   maxPlayers: number;
   hostId: number;
   problemInfo: SelectedProblem;

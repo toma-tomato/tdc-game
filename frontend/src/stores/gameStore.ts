@@ -1,11 +1,11 @@
 // 게임방의 룸 상태 관리
 import type { Interaction } from "@/types/game";
-import type { ProblemBrief } from "@/types/problem";
+import type { Problem } from "@/types/problem";
 import type { User } from "@/types/user";
 import { create } from "zustand";
 
 interface GameStoreType {
-  problemInfo: ProblemBrief | null;
+  problemId: number;
   currentPlayers: User[];
   isHost: boolean;
   currentTurnPlayerId: number | null;
@@ -14,7 +14,7 @@ interface GameStoreType {
   currentTimer: number;
   nextInteractionId: number;
 
-  gameStart: (problem: ProblemBrief, playerList: User[], userId: number) => void;
+  gameStart: (problem: Problem, playerList: User[], userId: number) => void;
   addInteraction: (type: "question" | "answer", player: string, content: string,) => void;
   putReply: (targetId: number, replyContent: string) => void;
   turnOver: () => void;
@@ -24,7 +24,7 @@ interface GameStoreType {
 
 const useGameStore = create<GameStoreType>()((set) => ({
   // Initial State
-  problemInfo: null,
+  problemId: -1,
   currentPlayers: [],
   isHost: false,
   currentTurnPlayerId: null,
@@ -34,7 +34,8 @@ const useGameStore = create<GameStoreType>()((set) => ({
   nextInteractionId: 0,
 
   // 게임 시작 State Logic
-  gameStart: (problem: ProblemBrief, playerList: User[], userId: number) => set(() => ({
+  gameStart: (problem: Problem, playerList: User[], userId: number) => set(() => ({
+    problemId: problem.problemId,
     problemInfo: problem,
     currentPlayers: playerList,
     isHost: playerList.find((player) => player.id === userId)?.isHost ?? false,
@@ -74,7 +75,6 @@ const useGameStore = create<GameStoreType>()((set) => ({
 
   // 게임 종료 State Logic
   gameOver: () => set(() => ({
-    problemInfo: null,
     currentPlayers: [],
     currentTurnPlayerId: null,
     currentQuestion: null,
