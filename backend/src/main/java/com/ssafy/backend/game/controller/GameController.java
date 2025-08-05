@@ -90,20 +90,35 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            AnswerResponseDto result = gameService.respondToQuestion(roomId, answerRequestDto, userId);
+            AnswerResultDto result = gameService.respondToQuestion(roomId, answerRequestDto, userId);
             log.info("답변 제출 성공");
 
             // 답변 정보를 모든 사용자 채팅에 broadcast
-            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_QUESTION", result);
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_QUESTION",
+                    AnswerResponseDto.builder().qnA(result.getQnA()).nextGuessDto(result.getNextGuessDto()).build());
 
             // 질문 - 답변 QnAHistory broadcast
-            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/history", "QUESTION", result.getQnA());
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/history", "QUESTION",
+                    result.getQnA());
 
             // 출제자에게 "답변이 잘 갔음" 알림
             webSocketNotificationService.sendToUser(
                     userId, // 출제자 본인
                     "/queue/game",
-                    "RESPOND_QUESTION", result);
+                    "RESPOND_QUESTION",
+                    AnswerResponseDto.builder().qnA(result.getQnA()).nextGuessDto(result.getNextGuessDto()).build());
+
+            // todo; turn 넘기기 동작
+            // 남은 정답 시도가 없으면 turn pass
+            if (!result.getHasRemainGuess()) {
+                // 현재 유저에게 다음 턴 알림
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
+                        result.getNextTurnDto()); // 남은 정답 시도
+                // 다음 턴 유저에게 다음 턴 알림
+                webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN",
+                        result.getNextTurnDto()); // 남은 정답 시도
+            }
+
             log.info("답변에 대하여 질문={}, 답={}, 정답시도 리스트={}", result.getQnA().getQuestion(), result.getQnA().getAnswer(), result.getNextGuessDto().getGuess());
         } catch (Exception e) {
             log.warn("답변 제출 실패: userId={}, roomId={}, reason={}", userId, roomId, e.getMessage());
@@ -167,7 +182,7 @@ public class GameController {
                     // 출제자에게 남은 정답 시도 알림
                     webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND",
                             result.getGuessDto()); // 남은 정답 시도
-                    log.debug("남은 정답 시도: guess={}", result.getGuessDto().getGuess());
+                    log.debug("남은 정답 시도: guess={}", result.getGuessDto());
                 } else {
                     // 현재 유저에게 다음 턴 알림
                     webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",

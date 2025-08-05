@@ -15,6 +15,6 @@ public class JudgeResultDto {
     private Boolean hasRemainGuess;
     private EndResponseDto endResponseDto;
     private QnA qnA;
-    private AnswerResponseDto.GuessDto guessDto;
+    private AnswerResultDto.GuessDto guessDto;
     private NextTurnDto nextTurnDto;
 }

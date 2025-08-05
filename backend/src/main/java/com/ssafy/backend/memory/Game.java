@@ -38,21 +38,22 @@ public class Game {
     private LocalDateTime gameStartTime; // 게임 시작 시간
 //    private long turnStartTime; // 현재 턴 시작 시간
 
-    public Game(List<Long> playerIds, Map<Long, Player> roomPlayers) {
+    public Game(List<Long> playerIds, Map<Long, Player> roomPlayers, Long hostId) {
         // 턴 설정
-        initGameInitialInfo(playerIds);
+        initGameInitialInfo(playerIds, hostId);
 
         // 플레이어 상태 초기화
-        initializePlayersFrom(roomPlayers);
+        initializePlayersFrom(roomPlayers, hostId);
 
         // 첫 턴 설정
         setFirstTurn();
     }
 
-    private void initGameInitialInfo(List<Long> playerIds) {
+    private void initGameInitialInfo(List<Long> playerIds, Long hostId) {
         if (playerIds == null || playerIds.isEmpty()) {
             throw new IllegalArgumentException("플레이어 정보가 없습니다.");
         }
+        playerIds.remove(hostId);
         turnOrder = new ArrayList<>(playerIds);
         Collections.shuffle(turnOrder);
         remainingQuestions = 30;
@@ -72,13 +73,13 @@ public class Game {
     }
 
 
-    public void initializePlayersFrom(Map<Long, Player> roomPlayers) {
+    public void initializePlayersFrom(Map<Long, Player> roomPlayers, Long hostId) {
+        roomPlayers.remove(hostId);
         players = (ConcurrentHashMap<Long, Player>) roomPlayers.values().stream()
-                .map(gamePlayer -> {
+                .peek(gamePlayer -> {
                     // 복사 생성자로 게임용 Player 생성
                     // Player gamePlayer = Player.forGame(roomPlayer);
                     // todo; 얕은 복사 상태임
-                    // todo; 방장(출제자)는 제외
 
                     // 역할 설정
                     if (gamePlayer.getUserId().equals(currentQuestionerId)) {
@@ -87,7 +88,6 @@ public class Game {
                         gamePlayer.setRole(PlayerRole.PARTICIPANT);
                     }
 
-                    return gamePlayer;
                 })
                 .collect(Collectors.toConcurrentMap(
                         Player::getUserId,
