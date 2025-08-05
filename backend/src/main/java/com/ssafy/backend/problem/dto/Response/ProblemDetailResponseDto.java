@@ -33,7 +33,7 @@ public class ProblemDetailResponseDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class CreatorInfo {
-        private String id;
+        private String userId;
         private String nickname;
     }
 }

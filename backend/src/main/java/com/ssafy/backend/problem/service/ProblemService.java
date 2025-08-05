@@ -141,7 +141,7 @@ public class ProblemService {
                 .genres(genres)
                 .difficulty(problemInfo.getDifficulty().name())
                 .creator(ProblemDetailResponseDto.CreatorInfo.builder()
-                        .id(creator.getSocialId())
+                        .userId(creator.getSocialId())
                         .nickname(creator.getNickname())
                         .build())
                 .likes(problemInfo.getLikes())
