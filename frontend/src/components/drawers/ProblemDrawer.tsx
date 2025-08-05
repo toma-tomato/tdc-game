@@ -22,10 +22,13 @@ import DifficultySelect from "@/components/selects/DifficultySelect";
 
 import type { Problem } from "@/types/problem";
 
-// 문제 필터 훅 (방 필터와 유사한 구조)
 import { useFilter } from "@/hooks/useFilter";
 import type { FilterState } from "@/types/filter";
-import { ScrollArea } from "../ui/scroll-area";
+
+
+interface ProblemDrawerProps {
+  onProblemSelect: (problem: SelectedProblem) => void;
+}
 
 const problemFilterFunction = (
   problem: Problem,
@@ -107,7 +110,7 @@ const mockProblems: Problem[] = [
     answer:
       "화장실 환풍기가 고장나서 바람에 의해 문이 저절로 열리고 닫히고 있었다.",
     difficulty: "easy",
-    genres: ["공포", "학교"],
+    genres: ["공포", "괴담"],
     createdBy: "사용자A",
     likes: 33,
     problemType: "custom",
@@ -140,7 +143,7 @@ const mockProblems: Problem[] = [
   },
 ];
 
-const ProblemDrawer = () => {
+const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
   const {
     filters,
     filteredData: filteredProblems,
@@ -153,6 +156,17 @@ const ProblemDrawer = () => {
   });
 
   const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  // 창작문제 state
+  const [customProblem, setCustomProblem] = useState({
+    title: "",
+    content: "",
+    answer: "",
+    difficulty: "normal" as "easy" | "normal" | "hard",
+    genres: [] as string[], // 실제 선택된 장르 배열
+    genreSelections: ["", "", ""] as string[], // 3개 Select의 개별 값
+  });
 
   // 난이도 설정
   const difficultyConfig = {
@@ -184,7 +198,7 @@ const ProblemDrawer = () => {
           <DrawerTitle>사건 고르기</DrawerTitle>
         </DrawerHeader>
 
-        <Tabs defaultValue="existing" className="mt-4 w-full">
+        <Tabs defaultValue="existing" className="mt-4 w-full h-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="existing">기존 사건</TabsTrigger>
             <TabsTrigger value="custom">새로운 사건</TabsTrigger>
@@ -226,7 +240,7 @@ const ProblemDrawer = () => {
                   )}
                 </div>
 
-                {/* 문제 리스트: 스크롤 안 되는 이슈 해결 필요 */}
+                {/* 문제 리스트 */}
                 <ScrollArea className="space-y-2">
                   {filteredProblems.length === 0 ? (
                     <div className="text-center py-8 text-gray-500">
@@ -239,7 +253,7 @@ const ProblemDrawer = () => {
                         key={problem.problemId}
                         className={`p-3 border rounded cursor-pointer transition-colors ${
                           selectedProblem?.problemId === problem.problemId
-                            ? "bg-blue-50 border-blue-300"
+                            ? "bg-green-50 border-green-300"
                             : "hover:bg-muted"
                         }`}
                         onClick={() => handleProblemSelect(problem)}
@@ -354,7 +368,7 @@ const ProblemDrawer = () => {
                     <Button
                       className="w-full mt-6"
                       size="lg"
-                      onClick={handleConfirmSelection}
+                      onClick={handleConfirmExistingSelection}
                     >
                       이 사건 선택
                     </Button>

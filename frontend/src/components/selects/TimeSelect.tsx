@@ -6,23 +6,38 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-// 방 만들기 - 제한 시간 선택
-const TimeSelect = () => {
+interface TimeSelectProps {
+  value?: string;
+  onValueChange?: (value: string) => void;
+  placeholder?: string;
+}
+
+const TimeSelect = ({ 
+  value, 
+  onValueChange, 
+  placeholder = "제한 시간" 
+}: TimeSelectProps) => {
+  const timeOptions = [
+    { value: "10", label: "10분" },
+    { value: "15", label: "15분" },
+    { value: "20", label: "20분" },
+    { value: "25", label: "25분" },
+    { value: "30", label: "30분" }
+  ];
+
   return (
-    <>
-      <Select>
-        <SelectTrigger className="w-1/2">
-          <SelectValue placeholder="제한 시간" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="minute-ten">10분</SelectItem>
-          <SelectItem value="minute-fifteen">15분</SelectItem>
-          <SelectItem value="minute-twenty">20분</SelectItem>
-          <SelectItem value="minute-twentyfive">25분</SelectItem>
-          <SelectItem value="minute-thirty">30분</SelectItem>
-        </SelectContent>
-      </Select>
-    </>
+    <Select value={value} onValueChange={onValueChange}>
+      <SelectTrigger className="w-[150px]">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {timeOptions.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 };
 
