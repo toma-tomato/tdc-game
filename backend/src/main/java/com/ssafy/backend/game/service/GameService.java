@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 
 @Service
@@ -291,6 +292,43 @@ public class GameService {
         } catch (Exception e) {
             throw new RuntimeException("답변 처리 중 오류가 발생했습니다.");
         }
+    }
+
+    public ChatResponseDto sendGuess(Long roomId, QuestionRequestDto guessRequestDto, Long userId) {
+        // 방 조회
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        Game game = room.getCurrentGame();
+        if (game == null) {
+            throw new RuntimeException("게임을 찾을 수 없습니다.");
+        }
+
+//        // todo; util -> 유효성: 게임이 끝났는지 확인
+//        if (game.isFinished()) {
+//            throw new RuntimeException("게임이 종료되었습니다.");
+//        }
+//
+//        // 유효성: 플레이어 존재 확인
+        Player player = game.getPlayers().get(userId);
+//        if (player == null) {
+//            throw new RuntimeException("해당 유저는 게임에 참여하고 있지 않습니다.");
+//        }
+
+        //아니면 질문횟수 차감
+        player.decrementAnswerAttempt();
+
+        // 정답 시도 큐에 정답 시도 추가
+        game.addAnswerAttempt(new AnswerAttempt(userId, guessRequestDto.getQuestion()));
+
+        // 응답 생성
+        return ChatResponseDto.builder()
+                .senderId(userId)
+                .message(guessRequestDto.getQuestion())
+                .timestamp(LocalDateTime.now())
+                .build();
     }
 
 //    private boolean validateAnswer(Problem problem, String answer) {

@@ -111,6 +111,32 @@ public class GameController {
         }
     }
 
+    /**
+     * 정답 시도 (추리하기)
+     */
+    @Operation(description = "정답 시도 (추리하기)")
+    @MessageMapping("/games/{roomId}/guess")
+    public void sendGuess(@DestinationVariable Long roomId, @Payload QuestionRequestDto guessRequestDto, SimpMessageHeaderAccessor headerAccessor) {
+        log.info("정답 시도: {}", roomId);
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            ChatResponseDto result = gameService.sendGuess(roomId, guessRequestDto, userId);
+            log.info("정답 시도 제출 성공");
+
+            // 정답 시도자에게 알림
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND", result);
+
+            // 정답 시도를 모든 사용자 채팅에 broadcast
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_GUESS", result);
+
+            log.info("정답 시도 senderId={}, message={}", result.getSenderId(), result.getMessage());
+        } catch (Exception e) {
+            log.warn("정답 시도 실패: userId={}, roomId={}, reason={}", userId, roomId, e.getMessage());
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
+        }
+    }
+
 
 //    /**
 //     * 방 나가기 처리
@@ -144,42 +170,6 @@ public class GameController {
 //        }
 //    }
 //
-//    /**
-//     * 준비 상태 토글
-//     */
-//    @Operation(description = "준비 상태 변경", method = "MESSAGE")
-//    @MessageMapping("/room/ready")
-//    public void toggleReady(ReadyToggleRequestDto requestDto) {
-//        log.debug("준비 상태 변경 요청: {}", requestDto);
-//
-//        try {
-//            // 1. 서비스에서 준비 상태 토글 처리
-//            ReadyToggleResult result = roomService.toggleReady(requestDto);
-//
-//            if (result.isSuccess()) {
-//                // 2. 방에 있는 모든 사용자에게 준비 상태 변경 알림
-//                messagingTemplate.convertAndSend(
-//                        "/sub/room/" + requestDto.getRoomId() + "/ready-changed",
-//                        new ReadyChangedResponseDto(requestDto.getUserId(), result.getPlayers())
-//                );
-//            } else {
-//                // 3. 실패 시 개인에게 에러 전송
-//                messagingTemplate.convertAndSendToUser(
-//                        requestDto.getUserId(),
-//                        "/sub/error",
-//                        new ErrorResponseDto(result.getErrorMessage())
-//                );
-//            }
-//
-//        } catch (Exception e) {
-//            log.error("준비 상태 변경 중 오류: {}", e.getMessage());
-//            messagingTemplate.convertAndSendToUser(
-//                    requestDto.getUserId(),
-//                    "/sub/error",
-//                    new ErrorResponseDto("준비 상태 변경 중 오류가 발생했습니다.")
-//            );
-//        }
-//    }
 
 //    /**
 //     * 게임 중 답변 제출
