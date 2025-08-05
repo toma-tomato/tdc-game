@@ -107,7 +107,13 @@ public class JWTFilter extends OncePerRequestFilter {
                 "/api/auth/signup",
                 "/api/auth/check-nickname",
                 "/api/auth/refresh",
-                "/api/auth/logout"
+                "/api/auth/logout",
+                // WebSocket 관련 경로들 추가
+                "/ws/**",
+                "/app/**",
+                "/topic/**",
+                "/queue/**",
+                "/user/**"
         );
         return publicPaths.contains(requestURI);
     }

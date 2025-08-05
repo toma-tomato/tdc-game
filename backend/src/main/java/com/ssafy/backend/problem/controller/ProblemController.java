@@ -11,6 +11,7 @@ import com.ssafy.backend.problem.dto.Request.ProblemEvaluateRequestDto;
 import com.ssafy.backend.problem.dto.Request.ProblemSubmitRequestDto;
 import com.ssafy.backend.problem.dto.Response.ProblemCreateResponseDto;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
+import com.ssafy.backend.problem.dto.Response.ProblemDetailResponseDto;
 import com.ssafy.backend.problem.dto.Response.ProblemListResponseDto;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
 import com.ssafy.backend.problem.service.MemoryProblemService;
@@ -150,4 +151,25 @@ public class ProblemController {
         );
     }
 
+    @GetMapping("/{problemId}")
+    public ResponseEntity<?> getProblemDetail(
+            @PathVariable("problemId") Long problemId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        try {
+            ProblemDetailResponseDto response = problemService.getProblemDetail(problemId);
+
+            return ApiResponse.success(
+                    SuccessCode.GET_SUCCESS.getStatus(),
+                    SuccessCode.GET_SUCCESS.getMessage(),
+                    response
+            );
+        } catch (IllegalArgumentException e) {
+            log.error("문제 조회 실패: problemId={}, error={}", problemId, e.getMessage());
+            return ApiResponse.error(ErrorCode.INVALID_REQUEST_BODY);
+        } catch (Exception e) {
+            log.error("문제 상세 조회 중 오류 발생: problemId={}", problemId, e);
+            return ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR);
+        }
+    }
 }

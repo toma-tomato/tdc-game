@@ -7,13 +7,20 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 
 @Getter
+@Setter
 @RequiredArgsConstructor
 public class Player {
-    private final Long userId; // String -> long
+    private final Long userId;
     private final String nickname;
-    @Setter
+
     private PlayerRole role; // HOST, PARTICIPANT
-    @Setter
     private PlayerState state; // READY, PLAYING, DISCONNECTED
     private int answerAttempts = 3;  // 남은 정답 시도 횟수
+
+    public synchronized void decrementAnswerAttempt() {
+        if (answerAttempts <= 0) {
+            throw new IllegalStateException("정답 시도 횟수를 초과했습니다.");
+        }
+        answerAttempts--;
+    }
 }

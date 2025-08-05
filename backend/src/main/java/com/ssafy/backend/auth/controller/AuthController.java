@@ -5,12 +5,16 @@ import com.ssafy.backend.auth.dto.NicknameRequest;
 import com.ssafy.backend.auth.service.AuthService;
 import com.ssafy.backend.common.response.ApiResponse;
 import com.ssafy.backend.common.response.SuccessResponse;
+import com.ssafy.backend.common.swagger.AuthApiResponses;
 import com.ssafy.backend.config.security.CustomUserDetails;
 import com.ssafy.backend.entity.User;
 import com.ssafy.backend.exception.ErrorCode;
 import com.ssafy.backend.exception.model.BadRequestException;
 import com.ssafy.backend.exception.model.NotFoundException;
 import com.ssafy.backend.repository.UserRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -30,6 +34,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@Tag(name = "인증 관리", description = "소셜 로그인, 회원가입, 토큰 관리 등 인증 관련 API")
 public class AuthController {
 
     private final AuthService authService;
@@ -40,6 +45,11 @@ public class AuthController {
      * 소셜 로그인
      */
     @PostMapping("/login")
+    @Operation(
+            summary = "소셜 로그인",
+            description = "소셜 계정(구글)을 통해 로그인하고 JWT 토큰을 발급받습니다. 기존 사용자인 경우 즉시 로그인 처리됩니다."
+    )
+    @AuthApiResponses.LoginResponses
     public ResponseEntity<?> login(
             @Valid @RequestBody LoginRequest loginRequest,
             HttpServletResponse response) {
@@ -69,7 +79,15 @@ public class AuthController {
      * 닉네임 중복 확인
      */
     @GetMapping("/check-nickname")
-    public ResponseEntity<SuccessResponse<Void>> checkNickname(@RequestParam String nickname) {
+    @Operation(
+            summary = "닉네임 중복 확인",
+            description = "회원가입 전 닉네임 중복 여부를 확인합니다."
+    )
+    @AuthApiResponses.CheckNicknameResponses
+    public ResponseEntity<SuccessResponse<Void>> checkNickname(
+            @Parameter(description = "확인할 닉네임 (2-8자, 한글/영문/숫자/특수문자(_,-) 허용)",
+                    required = true, example = "바거슾마스터")
+            @RequestParam String nickname) {
         authService.checkNickname(nickname);
         return ApiResponse.success(HttpStatus.OK, "사용 가능한 닉네임입니다.");
     }
@@ -77,7 +95,12 @@ public class AuthController {
     /**
      * 회원가입 + 자동 로그인
      */
-    @PostMapping("/nickname") // = signup 단계
+    @PostMapping("/nickname")
+    @Operation(
+            summary = "닉네임 설정 (회원가입)",
+            description = "신규 사용자 회원가입과 동시에 자동으로 로그인 처리하여 JWT 토큰을 발급합니다."
+    )
+    @AuthApiResponses.SignupResponses
     public ResponseEntity<SuccessResponse<User>> signup(
             @Valid @RequestBody NicknameRequest nicknameRequest,
             HttpServletResponse response) {
@@ -92,6 +115,11 @@ public class AuthController {
      * Access Token 재발급
      */
     @PostMapping("/refresh")
+    @Operation(
+            summary = "토큰 갱신",
+            description = "만료된 Access Token을 Refresh Token을 사용하여 재발급합니다."
+    )
+    @AuthApiResponses.RefreshResponses
     public ResponseEntity<SuccessResponse<Void>> refresh(
             HttpServletRequest request,
             HttpServletResponse response) {
@@ -125,6 +153,11 @@ public class AuthController {
      * 로그아웃
      */
     @PostMapping("/logout")
+    @Operation(
+            summary = "로그아웃",
+            description = "현재 로그인된 사용자를 로그아웃하고 Refresh Token을 무효화합니다."
+    )
+    @AuthApiResponses.LogoutResponses
     public ResponseEntity<SuccessResponse<Void>> logout(
             HttpServletResponse response,
             Authentication authentication) {
