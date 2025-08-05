@@ -59,7 +59,6 @@ public class ProblemEvaluateService {
         // 1. 중복 평가 방지
         if (Boolean.TRUE.equals(redisTemplate.opsForSet().isMember(evaluatedKey, userId))) {
             log.warn("이미 평가한 사용자입니다. memoryProblemId={}, userId={}", memoryProblemId, userId);
-            return false;
         }
 
         // 2. 평가 완료 유저 Set에 추가
@@ -92,13 +91,35 @@ public class ProblemEvaluateService {
         Long problemId = request.getProblemId();
         String likedUsersKey = DB_LIKED_USERS_PREFIX + problemId;
 
-        // Redis에 좋아요 유저 추가
+        // 1. 중복 평가 방지
+        if (Boolean.TRUE.equals(redisTemplate.opsForSet().isMember(likedUsersKey, userId))) {
+            log.warn("이미 평가한 사용자입니다. problemId={}, userId={}", problemId, userId);
+        }
+
+        // 2. Redis에 좋아요 유저 추가
         redisTemplate.opsForSet().add(likedUsersKey, userId);
 
-        // ProblemLike 엔티티에 저장
+        // 3. ProblemLike 엔티티 저장
         saveProblemLike(userId, problemId);
 
         log.info("DB 문제 좋아요 추가: problemId={}, userId={}", problemId, userId);
+    }
+
+    /**
+     * 문제 평가 여부 확인
+     */
+    public boolean isAlreadyEvaluated(ProblemEvaluateRequestDto request, Long userId) {
+        // 메모리 문제 평가 여부 확인
+        if (request.isMemoryProblemEvaluation()) {
+            String evaluatedKey = MEMORY_EVALUATED_PREFIX + request.getMemoryProblemId();
+            return Boolean.TRUE.equals(redisTemplate.opsForSet().isMember(evaluatedKey, userId));
+        }
+        // DB 문제 평가 여부 확인
+        else if (request.isDbProblemEvaluation()) {
+            String likedUsersKey = DB_LIKED_USERS_PREFIX + request.getProblemId();
+            return Boolean.TRUE.equals(redisTemplate.opsForSet().isMember(likedUsersKey, userId));
+        }
+        return false;
     }
 
     /**
@@ -118,7 +139,7 @@ public class ProblemEvaluateService {
             // 3. DB에 문제 저장 (entity.Problem, memory,Problem 이름 수정 필요)
             com.ssafy.backend.entity.Problem savedProblem = problemService.create(createDto);
             Long savedProblemId = savedProblem.getId();
-            log.info("✅ 메모리 문제 DB 저장 완료: memoryId={}, dbId={}", memoryProblemId, savedProblemId);
+            log.info("메모리 문제 DB 저장 완료: memoryId={}, dbId={}", memoryProblemId, savedProblemId);
 
             // 4. 좋아요한 유저들을 ProblemLike 엔티티에 저장
             saveMemoryProblemLikes(memoryProblemId, savedProblemId);
@@ -156,8 +177,6 @@ public class ProblemEvaluateService {
                     log.warn("유효하지 않은 userId 형식: {}", userIdObj, e);
                 }
             }
-
-            log.info("✅ 메모리 문제 좋아요 정보 저장 완료: {}명", likedUsers.size());
         }
     }
 
