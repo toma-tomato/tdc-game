@@ -14,7 +14,80 @@ import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
 import ProblemDrawer from "../drawers/ProblemDrawer";
 
+import type { SelectedProblem } from "@/types/problem";
+import type { CreateRoomRequest } from "@/types/roomRequest";
+
 const CreateRoomDialog = () => {
+  const [selectedProblem, setSelectedProblem] =
+    useState<SelectedProblem | null>(null);
+  const [maxPlayers, setMaxPlayers] = useState<string>("");
+  const [timeLimit, setTimeLimit] = useState<string>("");
+  const [isOpen, setIsOpen] = useState(false);
+
+  // ProblemDrawer에서 선택된 사건 정보를 받는 핸들러
+  const handleProblemSelect = (problem: SelectedProblem) => {
+    setSelectedProblem(problem);
+    console.log("선택된 사건:", problem);
+  };
+
+  // 방 생성 핸들러  
+  const handleCreateRoom = () => {
+    // 입력 다 되었는지 검증
+    if (!selectedProblem || !maxPlayers || !timeLimit) {
+      alert("모든 정보를 입력해주세요.");
+      return;
+    }
+
+    // 방 생성 API 호출
+    const roomData: CreateRoomRequest = {
+      title: selectedProblem.title,
+      maxPlayers: parseInt(maxPlayers),
+      timeLimit: parseInt(timeLimit),
+      problemInfo: selectedProblem,
+    };
+
+    try {
+      console.log("방 생성 데이터:", roomData);
+
+      // 실제 API 호출 로직 필요
+      // await createRoom(roomData);
+
+      // 테스트용 alert
+      alert(`방 생성 완료!\n` + 
+          `사건: ${selectedProblem.title}\n` +
+          `인원: ${maxPlayers}명\n` +
+          `시간: ${timeLimit}분`);
+
+      handleCloseDialog();
+    } catch (error) {
+      console.error("사건 파일 생성 실패:", error);
+      alert("사건 파일 생성에 실패했습니다.");
+    }
+  };
+
+  // 다이얼로그 닫기 및 상태 초기화
+  const handleCloseDialog = () => {
+    setIsOpen(false);
+    setSelectedProblem(null);
+    setMaxPlayers("");
+    setTimeLimit("");
+  };
+
+  // 선택된 사건 초기화
+  const handleClearProblem = () => {
+    setSelectedProblem(null);
+  };
+
+  // 난이도 표기
+  const difficultyConfig = {
+    easy: { icon: "🌱", label: "쉬움" },
+    normal: { icon: "⚡", label: "보통" },
+    hard: { icon: "🔥", label: "어려움" },
+  };
+
+  // 버튼 활성화 조건
+  const isCreateButtonEnabled = selectedProblem && maxPlayers && timeLimit;
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -35,7 +108,63 @@ const CreateRoomDialog = () => {
         </div>
 
         <div className="bg-muted rounded-md p-4 text-sm">
-          선택된 사건 정보가 여기에 표시됩니다.
+          {selectedProblem ? (
+            <div className="space-y-3">
+              <div className="flex justify-between items-start">
+                <h4 className="font-semibold text-base">
+                  {selectedProblem.title}
+                </h4>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleClearProblem}
+                  className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
+                >
+                  ✕
+                </Button>
+              </div>
+
+              <p className="text-xs text-gray-600 line-clamp-2">
+                {selectedProblem.content}
+              </p>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-xs">
+                    {difficultyConfig[selectedProblem.difficulty].icon}{" "}
+                    {difficultyConfig[selectedProblem.difficulty].label}
+                  </Badge>
+                  <Badge variant="outline" className="text-xs">
+                    {selectedProblem.problemType === "existing"
+                      ? "기존 사건"
+                      : "새로운 사건"}
+                  </Badge>
+                </div>
+
+                {selectedProblem.likes && (
+                  <div className="text-xs text-gray-500">
+                    👍 {selectedProblem.likes}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-1 flex-wrap">
+                {selectedProblem.genres.map((genre, index) => (
+                  <Badge
+                    key={index}
+                    variant="outline"
+                    className="text-xs px-1 py-0"
+                  >
+                    {genre}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="text-center text-gray-500 py-4">
+              <p>선택된 사건 정보가 여기에 표시됩니다.</p>
+            </div>
+          )}
         </div>
 
         {/* 사건 고르기 버튼 */}

@@ -12,15 +12,16 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "../ui/badge";
+import { ScrollArea } from "../ui/scroll-area";
 
 import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
 
-import GenreSelect from "../selects/GenreSelect";
 import DifficultySelect from "@/components/selects/DifficultySelect";
+import GenreSelectionGroup from "../selects/GenreSelectGroup";
 
-import type { Problem } from "@/types/problem";
+import type { Problem, SelectedProblem } from "@/types/problem";
 
 import { useFilter } from "@/hooks/useFilter";
 import type { FilterState } from "@/types/filter";
@@ -175,20 +176,104 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
     hard: { icon: "🔥", label: "어려움" },
   };
 
+  // 선택한 문제 설정하기
   const handleProblemSelect = (problem: Problem) => {
     setSelectedProblem(problem);
   };
 
-  const handleConfirmSelection = () => {
+  // 기존 사건 선택 확인
+  const handleConfirmExistingSelection = () => {
     if (selectedProblem) {
-      console.log("선택된 문제:", selectedProblem);
-      alert(`"${selectedProblem.title}" 사건을 선택했습니다.`);
-      // 실제로는 부모 컴포넌트로 선택된 문제 전달
+      const selectedData: SelectedProblem = {
+        problemId: selectedProblem.problemId,
+        title: selectedProblem.title,
+        content: selectedProblem.content,
+        answer: selectedProblem.answer,
+        difficulty: selectedProblem.difficulty,
+        genres: selectedProblem.genres,
+        problemType: "existing",
+        createdBy: selectedProblem.createdBy,
+        likes: selectedProblem.likes,
+      };
+
+      onProblemSelect(selectedData);
+      setIsOpen(false);
+      setSelectedProblem(null);
     }
   };
 
+  // 새로운 사건 작성 완료
+  const handleCustomProblemSubmit = () => {
+    if (
+      !customProblem.title.trim() ||
+      !customProblem.content.trim() ||
+      !customProblem.answer.trim()
+    ) {
+      alert("제목, 내용, 정답을 모두 입력해주세요.");
+      return;
+    }
+
+    if (customProblem.difficulty.length === 0) {
+      alert("난이도를 선택해주세요.");
+      return;
+    }
+
+    if (customProblem.genres.length === 0) {
+      alert("최소 1개의 장르를 선택해주세요.");
+      return;
+    }
+
+    const customData: SelectedProblem = {
+      title: customProblem.title.trim(),
+      content: customProblem.content.trim(),
+      answer: customProblem.answer.trim(),
+      difficulty: customProblem.difficulty,
+      genres: customProblem.genres, // 실제 선택된 장르만 전달
+      problemType: "custom",
+      createdBy: "현재 사용자", // 추후 로그인한 사용자 닉네임으로 변경
+    };
+
+    onProblemSelect(customData);
+    setIsOpen(false);
+
+    // 폼 초기화
+    setCustomProblem({
+      title: "",
+      content: "",
+      answer: "",
+      difficulty: "normal",
+      genres: [],
+      genreSelections: ["", "", ""],
+    });
+  };
+
+  // 새로운 사건 폼 업데이트
+const updateTitle = (title: string) => {
+  setCustomProblem(prev => ({ ...prev, title }));
+};
+
+const updateContent = (content: string) => {
+  setCustomProblem(prev => ({ ...prev, content }));
+};
+
+const updateAnswer = (answer: string) => {
+  setCustomProblem(prev => ({ ...prev, answer }));
+};
+
+const updateDifficulty = (difficulty: 'easy' | 'normal' | 'hard') => {
+  setCustomProblem(prev => ({ ...prev, difficulty }));
+};
+
+const updateGenres = (genres: string[]) => {
+  setCustomProblem(prev => ({ ...prev, genres }));
+};
+
+const updateGenreSelections = (genreSelections: string[]) => {
+  setCustomProblem(prev => ({ ...prev, genreSelections }));
+};
+
   return (
-    <Drawer>
+    <Drawer open={isOpen} onOpenChange={setIsOpen}>
       <DrawerTrigger asChild>
         <Button variant="outline">사건 고르기</Button>
       </DrawerTrigger>
@@ -385,23 +470,73 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
           </TabsContent>
 
           {/* 창작문제 */}
-          <TabsContent value="custom" className="pt-4 space-y-4">
-            <Input placeholder="사건 제목" />
-            <Textarea placeholder="사건 내용" className="min-h-32" />
-            <Textarea placeholder="정답" className="min-h-24" />
-            <div className="flex items-center gap-2">
-              <DifficultySelect />
-              <GenreSelect />
-              <GenreSelect />
-              <GenreSelect />
+          <TabsContent
+            value="custom"
+            className="pt-4 space-y-4 h-full overflow-y-auto"
+          >
+
+            <div className="space-y-4 pb-6">
+              <Input
+                placeholder="사건 제목을 입력하세요."
+                value={customProblem.title}
+                onChange={(e) => updateTitle(e.target.value)}
+              />
+
+              <Textarea
+                placeholder="사건 내용을 입력하세요. (상황 설명)"
+                className="min-h-24"
+                value={customProblem.content}
+                onChange={(e) => updateContent(e.target.value)}
+              />
+
+              <Textarea
+                placeholder="정답을 입력하세요. (사건의 전말)"
+                className="min-h-24"
+                value={customProblem.answer}
+                onChange={(e) => updateAnswer(e.target.value)}
+              />
+
+              <div className="flex items-center gap-2">
+                <DifficultySelect
+                  value={customProblem.difficulty}
+                  onValueChange={updateDifficulty}
+                />
+                {/* 장르 select 3개 중 1개 이상 반드시 선택 */}
+                {/* 3개 장르 Select 그룹 */}
+                <GenreSelectionGroup
+                  selectedGenres={customProblem.genreSelections || ["", "", ""]}
+                  onGenreChange={(genres) => {
+                    // genreSelections는 UI 상태, genres는 실제 선택된 장르 배열
+                    updateGenres(genres);
+
+                    // UI 상태도 별도로 관리 (3개 Select의 개별 값)
+                    const genreSelections = ["", "", ""];
+                    genres.forEach((genre, index) => {
+                      if (index < 3) genreSelections[index] = genre;
+                    });
+                    updateGenreSelections(genreSelections);
+                  }}
+                  required={true}
+                />
+              </div>
+              <Button
+                className="w-full"
+                onClick={handleCustomProblemSubmit}
+                disabled={
+                  !customProblem.title.trim() ||
+                  !customProblem.content.trim() ||
+                  !customProblem.answer.trim() ||
+                  customProblem.genres.length === 0 // 최소 1개 장르 선택 필수
+                }
+              >
+                사건 작성 완료
+                {customProblem.genres.length === 0 && (
+                  <span className="ml-2 text-xs opacity-75">
+                    (장르 선택 필요)
+                  </span>
+                )}
+              </Button>
             </div>
-            <Button
-              className="w-full mt-6"
-              size="lg"
-              onClick={handleConfirmSelection}
-            >
-              사건 작성 완료
-            </Button>
           </TabsContent>
         </Tabs>
       </DrawerContent>

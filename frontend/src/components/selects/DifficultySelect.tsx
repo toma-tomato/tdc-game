@@ -1,32 +1,35 @@
 import {
   Select,
   SelectContent,
-  //   SelectGroup,
   SelectItem,
-  //   SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 
 import { FILTER_OPTIONS } from "@/constants/filterOptions";
 
-// 창작문제 - 난이도 선택
-const DifficultySelect = () => {
+interface DifficultySelectProps {
+  value?: string;
+  onValueChange?: (value: 'easy' | 'normal' | 'hard') => void;
+  placeholder?: string;
+}
+
+const DifficultySelect = ({ 
+  value, 
+  onValueChange, 
+  placeholder = "난이도" 
+}: DifficultySelectProps) => {
   return (
-    <Select>
+    <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger className="w-[120px]">
-        <SelectValue placeholder="난이도" />
+        <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         {FILTER_OPTIONS.difficulties.map((difficulty, index) => (
           <SelectItem key={index} value={difficulty.value}>
-            {difficulty.icon} {difficulty.value}
+            {difficulty.icon} {difficulty.label}
           </SelectItem>
         ))}
-
-        {/* <SelectItem value="easy">🌱 쉬움</SelectItem>
-        <SelectItem value="normal">⚡ 보통</SelectItem>
-        <SelectItem value="hard">🔥 어려움</SelectItem> */}
       </SelectContent>
     </Select>
   );
