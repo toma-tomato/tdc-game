@@ -71,7 +71,7 @@ public class GameController {
             // 출제자에게 "질문이 잘 도착함" 알림
             webSocketNotificationService.sendToUser(result.getHostId(), "/queue/game", "QUESTION_SEND", result);
 
-            // 질문 정보를 모든 사용자 채팅에 broadcast todo; 채팅/질문 구분 필드 포함 추천)
+            // 질문 정보를 모든 사용자 채팅에 broadcast
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "QUESTION", result);
         } catch (
                 Exception e) {
@@ -108,7 +108,7 @@ public class GameController {
                     "RESPOND_QUESTION",
                     AnswerResponseDto.builder().qnA(result.getQnA()).nextGuessDto(result.getNextGuessDto()).build());
 
-            // todo; turn 넘기기 동작
+            // todo; turn 넘기기 동작 -> players 전체 리스트와 현재 턴을 보내야 하는지
             // 남은 정답 시도가 없으면 turn pass
             if (!result.getHasRemainGuess()) {
                 // 현재 유저에게 다음 턴 알림

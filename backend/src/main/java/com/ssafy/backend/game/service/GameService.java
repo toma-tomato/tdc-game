@@ -136,7 +136,7 @@ public class GameService {
 
     // === Private 메서드들 (순수 비즈니스 로직) ===
 
-    private ValidationResultDto validateGameStart(Room room, Long userId) { // todo; 여기서 바로 throw?
+    private ValidationResultDto validateGameStart(Room room, Long userId) {
         // 방장 권한 확인
         if (!userId.equals(room.getHostId())) {
             return ValidationResultDto.invalid("방장만 게임을 시작할 수 있습니다.");
