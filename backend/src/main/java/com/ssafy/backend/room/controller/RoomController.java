@@ -31,8 +31,7 @@ public class RoomController {
         String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
 
         try {
-            Room room = roomService.createRoom(request.getTitle(), request.getMaxPlayers(),
-                    request.getTimeLimit(), userId, nickname);
+            Room room = roomService.createRoom(request.getMaxPlayers(), request.getTimeLimit(), userId, nickname);
 
             RoomResponse response = RoomResponse.from(room);
             webSocketNotificationService.sendToUser(userId, "/queue/room", "ROOM_CREATED", response);

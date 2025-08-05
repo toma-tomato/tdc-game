@@ -13,7 +13,6 @@ import lombok.ToString;
 @ToString
 public class RoomResponse {
     private Long roomId;
-    private String title;
     private int maxPlayers;
     private int currentPlayers;
     private int timeLimit;
@@ -21,10 +20,11 @@ public class RoomResponse {
     private Long hostId;
     private List<PlayerResponse> players;
 
+
     public static RoomResponse from(Room room) {
         return RoomResponse.builder()
                 .roomId(room.getRoomId())
-                .title(room.getTitle())
+                //.title(room.getTitle())
                 .maxPlayers(room.getMaxPlayers())
                 .currentPlayers(room.getCurrentPlayerCount())
                 .timeLimit(room.getTimeLimit())

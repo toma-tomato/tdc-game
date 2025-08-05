@@ -23,7 +23,7 @@ public class RoomService {
     private final WebSocketNotificationService webSocketNotificationService;
 
     // 방 생성
-    public Room createRoom(String title, int maxPlayers, int timeLimit, Long userId, String nickname) {
+    public Room createRoom(int maxPlayers, int timeLimit, Long userId, String nickname) {
         // 이미 다른 방에 참여 중인지 확인
         Long currentRoomId = roomRepository.getCurrentRoom(userId);
         if (currentRoomId != null) {
@@ -33,7 +33,7 @@ public class RoomService {
         // 방 생성
         Long roomId = roomRepository.getNextRoomId();
         Room room = new Room(roomId, maxPlayers, timeLimit);
-        room.setTitle(title);
+        //room.setTitle(title);
         room.setState(RoomState.WAITING);
 
         // 방장으로 입장
