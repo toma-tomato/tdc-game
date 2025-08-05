@@ -6,20 +6,37 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+interface PersonSelectProps {
+  value?: string;
+  onValueChange?: (value: string) => void;
+  placeholder?: string;
+}
+
 // 방 만들기 - 최대 인원 선택
-const PersonSelect = () => {
+const PersonSelect = ({
+  value,
+  onValueChange,
+  placeholder = "최대 인원",
+}: PersonSelectProps) => {
+  const personOptions = [
+    { value: "2", label: "2명" },
+    { value: "3", label: "3명" },
+    { value: "4", label: "4명" },
+    { value: "5", label: "5명" },
+    { value: "6", label: "6명" },
+  ];
   return (
     <>
-      <Select>
-        <SelectTrigger className="w-[230px]">
-          <SelectValue placeholder="최대 인원" />
+      <Select value={value} onValueChange={onValueChange}>
+        <SelectTrigger className="w-[150px]">
+          <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="person-two">2</SelectItem>
-          <SelectItem value="person-three">3</SelectItem>
-          <SelectItem value="person-four">4</SelectItem>
-          <SelectItem value="person-five">5</SelectItem>
-          <SelectItem value="person-six">6</SelectItem>
+          {personOptions.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </>

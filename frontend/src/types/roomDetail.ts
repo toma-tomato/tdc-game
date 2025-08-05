@@ -1,4 +1,4 @@
-import type { ProblemBrief } from "./problem";
+import type { SelectedProblem } from "./problem";
 import type { User } from "./user";
 
 export interface RoomDetailResponse {
@@ -7,6 +7,6 @@ export interface RoomDetailResponse {
   status: "waiting" | "in_game";
   maxPlayers: number;
   hostId: number;
-  problemInfo: ProblemBrief;
+  problemInfo: SelectedProblem;
   participants: User[];
 }
