@@ -53,6 +53,7 @@ public class RoomResponse {
 
     public static RoomResponse from(Room room, boolean includeAnswer) {
         ProblemResponse problemResponse = null;
+
         if (room.getSelectedProblem() != null) {
             Problem problem = room.getSelectedProblem();
             problemResponse = ProblemResponse.builder()
