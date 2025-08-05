@@ -49,6 +49,11 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
             builder.and(info.difficulty.eq(Difficulty.valueOf(requestDto.getDifficulty())));
         }
 
+        // 특정 문제 ID 조회
+        if (requestDto.getProblemId() != null) {
+            builder.and(problem.id.eq(requestDto.getProblemId()));
+        }
+
         if (requestDto.getSource() != null) {
             builder.and(problem.source.eq(Source.valueOf(requestDto.getSource())));
         }
