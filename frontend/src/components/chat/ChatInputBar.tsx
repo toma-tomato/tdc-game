@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Send } from "lucide-react";
 // import useRoomStore from "@/stores/roomStore";
-import { sendChat } from "@/lib/gameWebSocket";
+import { sendChat } from "@/websocket/sender";
 
 const ChatInputBar = () => {
   // const roomId = useRoomStore(state => state.roomId);

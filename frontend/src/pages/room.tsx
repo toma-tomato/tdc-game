@@ -5,7 +5,7 @@ import { useEffect, type ReactNode } from "react";
 import type { User } from "@/types/user";
 // import { useParams } from "react-router-dom";
 import useRoomStore from "@/stores/roomStore";
-import { joinRoom, leaveRoom } from "@/lib/gameWebSocket";
+import { joinRoom, leaveRoom } from "@/websocket/subscription";
 
 const RoomPage = () => {
   const gameState = useRoomStore((state) => state.gameState);
@@ -17,9 +17,11 @@ const RoomPage = () => {
   const currentPlayer: User = players[0];
 
   useEffect(() => {
+    // joinRoom(roomId);
     joinRoom(0);
     return () => {
-      leaveRoom();
+      // leaveRoom(roomId);
+      leaveRoom(0);
     };
   }, []);
 

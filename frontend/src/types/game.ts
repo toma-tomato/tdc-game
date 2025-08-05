@@ -16,3 +16,8 @@ export interface Reply {
   player_id: number;
   button_value: string;
 };
+
+export interface WebsocketResponse {
+  eventType: string;
+  payload: any;
+}

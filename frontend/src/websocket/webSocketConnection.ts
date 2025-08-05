@@ -20,7 +20,7 @@ export function openConnect(): void {
     return;
   }
 
-  const { setClient, setConnected } = useWebsocket.getState();
+  const { setClient, addSubscription } = useWebsocket.getState();
 
   try {
     addSystemMessage(`연결 시도 중...`, "system");
@@ -49,29 +49,34 @@ export function openConnect(): void {
 
       // 연결 성공
       onConnect: () => {
-        setConnected(true);
         addSystemMessage(`Websocket 연결 성공`, "system");
+
+        const subscription = stompClient.subscribe("/user/queue/game", (message) => {
+          const payload = JSON.parse(message.body);
+          console.log("공용 메시지 수신:", payload);
+        });
+
         setClient(stompClient);
+        addSubscription("/user/queue/game", subscription);
       },
 
       // Stomp 에러
       onStompError: (frame) => {
-        setConnected(false);
         addSystemMessage(`STOMP 에러: ${frame.headers["message"]}`, "system");
       },
 
       // webSocket 에러
       onWebSocketError: (event) => {
-        setConnected(false);
         addSystemMessage(`WebSocket 연결 오류: ${event}`, "system");
       },
 
       // 연결 끊어짐
       onDisconnect: () => {
-        setConnected(false);
         addSystemMessage("연결이 끊어졌습니다.", "system");
         setClient(null);
       },
+      // STOMP Protocol 표준: 연결 해제 시 귀속된 모든 구독은
+      // Client/Server 양쪽에서 제거됩니다.
 
       // 하트비트 설정
       reconnectDelay: 2000,
@@ -87,7 +92,6 @@ export function openConnect(): void {
     } else {
       addSystemMessage("알 수 없는 에러 발생", "system");
     }
-    setConnected(false);
   }
 }
 

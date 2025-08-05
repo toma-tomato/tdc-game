@@ -4,7 +4,7 @@ import IndexPage from "./pages";
 import RoomPage from "./pages/room";
 import LobbyPage from "./pages/lobby";
 import { useEffect } from "react";
-import { closeConnect, openConnect } from "./utils/webSocketConnection";
+import { closeConnect, openConnect } from "./websocket/webSocketConnection";
 
 function App() {
   useEffect(() => {

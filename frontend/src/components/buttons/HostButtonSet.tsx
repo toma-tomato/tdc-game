@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import useRoomStore from "@/stores/roomStore";
+import { sendGameStart } from "@/websocket/sender";
 
 const HostButtonSet = () => {
   const pressStart = useRoomStore((state) => state.setStatus);
@@ -11,6 +12,7 @@ const HostButtonSet = () => {
   // // 이 함수에서는 게임 시작 Logic이 들어가며, 방 상태를 바꿉니다.
   const onGameStart = () => {
     // API 요청 및 WS
+    sendGameStart(0);
     pressStart();
   };
 
