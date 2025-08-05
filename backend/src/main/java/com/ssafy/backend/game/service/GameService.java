@@ -48,7 +48,6 @@ public class GameService {
         roomRepository.save(testRoom);
 
         log.info("방 번호 test: {}", testRoomNum);
-        // todo throw로 변경예정;
 
         // 방 조회
         Room room = roomRepository.findById(roomId);
@@ -288,6 +287,10 @@ public class GameService {
 //        if (game.isFinished()) {
 //            throw new RuntimeException("게임이 종료되었습니다.");
 //        }
+
+        if (guessRequestDto.getQuestion() == null) {
+            throw new RuntimeException("정답 시도가 유효하지 않습니다.");
+        }
 //
 //        // 유효성: 플레이어 존재 확인
         Player player = game.getPlayers().get(userId);
@@ -295,7 +298,7 @@ public class GameService {
 //            throw new RuntimeException("해당 유저는 게임에 참여하고 있지 않습니다.");
 //        }
 
-        //아니면 질문횟수 차감 -> todo; 언제 차감??
+        //아니면 정답 시도 횟수 차감
         player.decrementAnswerAttempt();
 
         // 정답 시도 큐에 정답 시도 추가
@@ -364,15 +367,18 @@ public class GameService {
         // 답변 처리 로직
         try {
             // QnA 정답 시도 - 채점 결과 저장
+            game.popAnswer();
             QnA qna = new QnA(HistoryType.GUESS, judgeRequestDto.getSenderId(), judgeRequestDto.getGuess(), judgeRequestDto.getAnswerStatus());
             game.addQnA(qna);
+
+            // 전체 정답 시도 차감
+            game.decrementRemainingGuess();
 
             // 맞았거나
             // 모든 사람의 정답 시도 횟수를 다 소진한 경우
             // 게임 종료
-            if (judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT || game.isAllPlayersExhaustedAttempts()) {
-                Problem problem = game.getCurrentProblem();
-                // todo;게임시작시 problem 세팅
+            if (judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT || game.getRemainingGuess() <= 0) {
+                Problem problem = room.getSelectedProblem();
                 return JudgeResultDto.builder()
                         .isEnd(true)
                         .qnA(qna)
@@ -381,11 +387,11 @@ public class GameService {
                                 .winnerInfo(EndResponseDto.WinnerInfoDto.builder()
                                         .winnerId(judgeRequestDto.getSenderId())
                                         .nickname(user.getNickname()).build())
-//                                .problem(EndResponseDto.ProblemDto.builder()
-//                                        .title(problem.getTitle())
-//                                        .content(problem.getContent())
-//                                        .guess(judgeRequestDto.getGuess())
-//                                        .answer(problem.getAnswer()).build())
+                                .problem(EndResponseDto.ProblemDto.builder()
+                                        .title(problem.getTitle())
+                                        .content(problem.getContent())
+                                        .guess(judgeRequestDto.getGuess())
+                                        .answer(problem.getAnswer()).build())
                                 .totalQuestionCount(30 - game.getRemainingQuestions())
                                 .playTime(game.getFormattedPlayTime())
                                 .build())

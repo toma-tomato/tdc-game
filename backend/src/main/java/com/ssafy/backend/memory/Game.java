@@ -18,6 +18,7 @@ public class Game {
     // 게임 진행 정보
     private Problem currentProblem; // todo; 없앨 수도 있음 -> 이번 게임 문제
     private int remainingQuestions; // 전체 남은 질문 수
+    private int remainingGuess; // 전체 남은 정답 시도 횟수
 
     // 플레이어 정보
     private List<Long> turnOrder; // 턴 순서 (랜덤)
@@ -55,6 +56,7 @@ public class Game {
         turnOrder = new ArrayList<>(playerIds);
         Collections.shuffle(turnOrder);
         remainingQuestions = 30;
+        remainingGuess = playerIds.size() * 3;
     }
 
     public Duration getPlayDuration() {
@@ -187,13 +189,6 @@ public class Game {
         answerQueue.offer(attempt);
     }
 
-    public boolean isAllPlayersExhaustedAttempts() {
-        return players.values().stream()
-                .filter(player -> player.getRole() == PlayerRole.PARTICIPANT) // 출제자 제외
-                .allMatch(player -> player.getAnswerAttempts() <= 0);
-    }
-
-
     // 정답 시도 큐
     public Optional<AnswerAttempt> peekOptionalAnswer() {
         return Optional.ofNullable(answerQueue.peek());
@@ -201,5 +196,12 @@ public class Game {
 
     public AnswerAttempt popAnswer() {
         return answerQueue.poll();
+    }
+
+    public synchronized void decrementRemainingGuess() {
+        if (remainingGuess <= 0) {
+            throw new IllegalStateException("정답 시도 횟수를 초과했습니다.");
+        }
+        remainingGuess--;
     }
 }
