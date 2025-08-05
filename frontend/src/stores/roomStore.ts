@@ -18,7 +18,7 @@ interface RoomStoreType {
 
   setRoom: (roomData: RoomDetailResponse, username: string) => void;
   resetRoom: () => void;
-  addChatting: (username: string, content: string) => void;
+  addChatting: (username: string, content: string, timestamp: string) => void;
   setHost: (newHostId: number) => void;
   toggleReady: (userId: number) => void;
   setStatus: () => void;
@@ -64,18 +64,20 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
     })),
 
   // 채팅 상호작용 State Logic (system message도 포함)
-  addChatting: (username: string, content: string) =>
+  addChatting: (username: string, content: string, timestamp: string) =>
     set((state) => {
       const nowChatId = state.nextChatlogId;
       const newChatLog: ChatLog = {
         id: nowChatId,
         user: username,
         content: content,
-        timestamp: Date(),
+        timestamp: timestamp,
       };
 
       return {
-        chattings: [...state.chattings, newChatLog],
+        chattings: [...state.chattings, newChatLog].sort((a, b) =>
+          a.timestamp.localeCompare(b.timestamp)
+        ),
         nextChatlogId: state.nextChatlogId + 1,
       };
     }),
@@ -114,9 +116,10 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
     })),
 
   // 게임 시작 Logic
-  setStatus: () => set((state) => ({
-    gameState: state.gameState === "waiting" ? "in_game" : "waiting",
-  })),
+  setStatus: () =>
+    set((state) => ({
+      gameState: state.gameState === "waiting" ? "in_game" : "waiting",
+    })),
 }));
 
 export default useRoomStore;

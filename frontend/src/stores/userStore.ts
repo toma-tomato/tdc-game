@@ -9,9 +9,10 @@ interface userStoreType {
 }
 
 const useUserStore = create<userStoreType>()((set) => ({
-  userId: -1,
-  userName: "",
-  userReady: false,
+  // userId: -1,
+  // userName: "",
+  userId: 1,
+  userName: "test1111",
   
   // Login 후 본인 User 정보 설정
   setUser: (id: number, name: string) => set(() => ({

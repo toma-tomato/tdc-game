@@ -5,11 +5,11 @@ import { create } from "zustand";
 type WebsocketStoreType = {
   client: Client | null;
   connected: boolean;
-  subscription: StompSubscription | null;
+  subscriptions: StompSubscription[] | null;
 
   setClient: (client: Client | null) => void;
   setConnected: (connected: boolean) => void;
-  setSubscription: (subscription: StompSubscription | undefined) => void;
+  setSubscription: (subscriptions: StompSubscription[] | undefined) => void;
   clearSubscription: () => void;
 };
 
@@ -17,12 +17,12 @@ type WebsocketStoreType = {
 const useWebsocketStore = create<WebsocketStoreType>((set) => ({
   client: null,
   connected: false,
-  subscription: null,
+  subscriptions: null,
 
   setClient: (client) => set({ client }),
   setConnected: (connected) => set({ connected }),
-  setSubscription: (subscription) => set({ subscription }),
-  clearSubscription: () => set({ subscription: null }),
+  setSubscription: (subscriptions) => set({ subscriptions }),
+  clearSubscription: () => set({ subscriptions: null }),
 }));
 
 export default useWebsocketStore;

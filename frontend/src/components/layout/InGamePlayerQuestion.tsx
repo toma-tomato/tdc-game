@@ -6,17 +6,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import QnAButtonGroup from "../buttons/QnAButtonGroup";
-import type { Interaction } from "@/types/game";
+import { mockDataQuestionInfo } from "@/mockdata";
 
 const InGamePlayerQuestion = () => {
-  // Question에 대한 Sample Data 입니다.
-  const QuestionInfo: Interaction = {
-    type: "question",
-    id: 1,
-    player: "Craftor",
-    content: "남자는 어떤 직업을 가지고 있었나요?",
-    reply: null,
-  };
+  const QuestionInfo = mockDataQuestionInfo;
 
   return (
     <Card className="h-full flex flex-col p-4 gap-4">

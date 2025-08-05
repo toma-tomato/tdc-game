@@ -38,7 +38,8 @@ export function openConnect(): void {
       connectHeaders: {
         socialId: "social1111",
         nickname: "test1111",
-        Authorization: "Bearer eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6MSwibmlja25hbWUiOiJ0ZXN0MTExMSIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mjk1ODAyLCJleHAiOjE3NTY4ODc4MDJ9.qe5oXJuK9JRLs7DVe7QJ-NJwrvfHqjV85Eo6k-Vzp1E",
+        Authorization:
+          "Bearer eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6MSwibmlja25hbWUiOiJ0ZXN0MTExMSIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mjk1ODAyLCJleHAiOjE3NTY4ODc4MDJ9.qe5oXJuK9JRLs7DVe7QJ-NJwrvfHqjV85Eo6k-Vzp1E",
       },
 
       // // 디버그 Logging 설정
@@ -81,7 +82,11 @@ export function openConnect(): void {
     // 연결 시작
     stompClient.activate();
   } catch (error) {
-    addSystemMessage("연결 중 에러: " + error.message, "system");
+    if (error instanceof Error) {
+      addSystemMessage("연결 중 에러: " + error.message, "system");
+    } else {
+      addSystemMessage("알 수 없는 에러 발생", "system");
+    }
     setConnected(false);
   }
 }

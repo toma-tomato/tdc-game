@@ -1,4 +1,5 @@
 import type { ChatLog } from "./types/chat";
+import type { Interaction } from "./types/game";
 import type { Problem } from "./types/problem";
 import type { RoomDetailResponse } from "./types/roomDetail";
 
@@ -167,11 +168,11 @@ export const mockDataDefaultProblem: Problem = {
   모든 국민은 통신의 비밀을 침해받지 아니한다. 대법관의 임기는 6년으로 하며, 법률이 정하는 바에 의하여 연임할 수 있다.
   국회는 정부의 동의없이 정부가 제출한 지출예산 각항의 금액을 증가하거나 새 비목을 설치할 수 없다.
   법관이 중대한 심신상의 장해로 직무를 수행할 수 없을 때에는 법률이 정하는 바에 의하여 퇴직하게 할 수 있다.`,
-  difficulty: 'normal',
-  genres: ['헌법'],
-  createdBy: 'system',
+  difficulty: "normal",
+  genres: ["헌법"],
+  createdBy: "system",
   likes: 0,
-  problemType: "existing"
+  problemType: "existing",
 };
 
 export const mockDataCreatedProblem: Problem = {
@@ -184,9 +185,17 @@ export const mockDataCreatedProblem: Problem = {
   모든 국민은 통신의 비밀을 침해받지 아니한다. 대법관의 임기는 6년으로 하며, 법률이 정하는 바에 의하여 연임할 수 있다.
   국회는 정부의 동의없이 정부가 제출한 지출예산 각항의 금액을 증가하거나 새 비목을 설치할 수 없다.
   법관이 중대한 심신상의 장해로 직무를 수행할 수 없을 때에는 법률이 정하는 바에 의하여 퇴직하게 할 수 있다.`,
-  difficulty: 'normal',
-  genres: ['헌법'],
-  createdBy: 'Craftor',
+  difficulty: "normal",
+  genres: ["헌법"],
+  createdBy: "Craftor",
   likes: 0,
-  problemType: "existing"
+  problemType: "existing",
+};
+
+export const mockDataQuestionInfo: Interaction = {
+  id: 1,
+  type: "question",
+  player: "Craftor",
+  content: "남자는 어떤 직업을 가지고 있었나요?",
+  status: "pending",
 };
