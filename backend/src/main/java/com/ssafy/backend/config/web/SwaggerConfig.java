@@ -7,11 +7,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @OpenAPIDefinition(
-        info = @Info (
+        info = @Info(
                 title = "TDC API",
-                description ="거북탐정과 사건파일 API 명세서",
+                description = "거북탐정과 사건파일 API 명세서",
                 version = "v1"
-        )
+        ),
+        security = @SecurityRequirement(name = "Authorization")
+)
+
+@SecurityScheme(
+        name = "Authorization",
+        type = SecuritySchemeType.HTTP,
+        scheme = "bearer",
+        bearerFormat = "JWT"
 )
 
 @Configuration // 설정 파일
