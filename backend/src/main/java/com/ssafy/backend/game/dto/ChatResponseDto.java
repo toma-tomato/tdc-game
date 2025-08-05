@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class ChatResponseDto {
     private Long senderId;
+    private String nickname;
     private String message;
     private LocalDateTime timestamp;
 }

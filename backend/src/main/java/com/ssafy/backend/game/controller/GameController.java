@@ -138,6 +138,25 @@ public class GameController {
     }
 
 
+    /**
+     * 채팅
+     */
+    @Operation(description = "채팅")
+    @MessageMapping("/games/{roomId}/chat")
+    public void sendChat(@DestinationVariable Long roomId, @Payload ChatRequestDto chatRequestDto, SimpMessageHeaderAccessor headerAccessor) {
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            ChatResponseDto result = gameService.sendChat(roomId, chatRequestDto, userId);
+            // 모든 사용자 채팅에 broadcast
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "CHAT", result);
+            log.info("chat: {}, {}, {}, {}", result.getSenderId(), result.getNickname(), result.getMessage(), result.getTimestamp());
+        } catch (Exception e) {
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
+        }
+    }
+
+
 //    /**
 //     * 방 나가기 처리
 //     */

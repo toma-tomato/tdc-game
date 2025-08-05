@@ -1,10 +1,12 @@
 package com.ssafy.backend.game.service;
 
+import com.ssafy.backend.entity.User;
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.PlayerState;
 import com.ssafy.backend.memory.type.RoomState;
+import com.ssafy.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,7 @@ import java.util.ArrayList;
 public class GameService {
 
     private final RoomRepository roomRepository;
+    private final UserRepository userRepository;
 //    private final ProblemService problemService;
 
     /**
@@ -323,10 +326,32 @@ public class GameService {
         // 정답 시도 큐에 정답 시도 추가
         game.addAnswerAttempt(new AnswerAttempt(userId, guessRequestDto.getQuestion()));
 
+        // 유저 닉네임 조회
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
+
         // 응답 생성
         return ChatResponseDto.builder()
                 .senderId(userId)
+                .nickname(user.getNickname())
                 .message(guessRequestDto.getQuestion())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    public ChatResponseDto sendChat(Long roomId, ChatRequestDto chatRequestDto, Long userId) {
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
+
+        return ChatResponseDto.builder()
+                .senderId(userId)
+                .nickname(user.getNickname())
+                .message(chatRequestDto.getMessage())
                 .timestamp(LocalDateTime.now())
                 .build();
     }
