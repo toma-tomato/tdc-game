@@ -4,6 +4,8 @@ import com.ssafy.backend.memory.type.PlayerRole;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -25,13 +27,14 @@ public class Game {
     private int currentTurnIndex = 0; // 현재 턴 인덱스
     private ConcurrentHashMap<Long, Player> players = new ConcurrentHashMap<>(); // 플레이어 상세 정보
 
+
     // 게임 데이터 (한 판 끝나면 모두 삭제)
     private final Queue<AnswerAttempt> answerQueue = new ConcurrentLinkedQueue<>(); // 정답 시도 대기열
     private final List<QnA> gameHistory = Collections.synchronizedList(new ArrayList<>()); // 질문-답변 기록 (시간 순 저장)
 
     // 타이머
     @Setter
-    private long gameStartTime; // 게임 시작 시간
+    private LocalDateTime gameStartTime; // 게임 시작 시간
 //    private long turnStartTime; // 현재 턴 시작 시간
 
     public Game(List<Long> playerIds, Map<Long, Player> roomPlayers) {
@@ -52,8 +55,20 @@ public class Game {
         turnOrder = new ArrayList<>(playerIds);
         Collections.shuffle(turnOrder);
         remainingQuestions = 30;
-        gameStartTime = System.currentTimeMillis(); // todo; 이걸 여기서 검증하는게 맞나?
     }
+
+    public Duration getPlayDuration() {
+        if (gameStartTime == null) return Duration.ZERO;
+        return Duration.between(gameStartTime, LocalDateTime.now());
+    }
+
+    public String getFormattedPlayTime() {
+        Duration duration = getPlayDuration();
+        long minutes = duration.toMinutes();
+        long seconds = duration.minusMinutes(minutes).getSeconds();
+        return String.format("%02d:%02d", minutes, seconds); // 예: "14:37"
+    }
+
 
     public void initializePlayersFrom(Map<Long, Player> roomPlayers) {
         players = (ConcurrentHashMap<Long, Player>) roomPlayers.values().stream()
@@ -105,14 +120,6 @@ public class Game {
         gameHistory.add(qna); // Collections.synchronizedList의 add()는 이미 동기화됨
     }
 
-    public int getGameHistorySize() {
-        return gameHistory.size(); // Collections.synchronizedList의 size()는 이미 동기화됨
-    }
-
-    public boolean hasGameHistory() {
-        return !gameHistory.isEmpty(); // isEmpty()도 이미 동기화됨
-    }
-
 
     // 턴 관리
     // 주어진 플레이어가 현재 질문자인지 확인
@@ -133,13 +140,17 @@ public class Game {
         return turnOrder.get(nextIndex);
     }
 
+    // 질문 횟수 차감
+    public void minusRemainingQuestions() {
+        remainingQuestions--;
+    }
+
     // 다음 턴으로 넘기기
     public void advanceTurn() {
         if (turnOrder.isEmpty()) return;
 
         currentTurnIndex = (currentTurnIndex + 1) % turnOrder.size();
         currentQuestionerId = turnOrder.get(currentTurnIndex);
-        remainingQuestions--;
     }
 
     // 특정 플레이어가 나갔을 때 턴 순서 조정
@@ -175,6 +186,13 @@ public class Game {
     public void addAnswerAttempt(AnswerAttempt attempt) {
         answerQueue.offer(attempt);
     }
+
+    public boolean isAllPlayersExhaustedAttempts() {
+        return players.values().stream()
+                .filter(player -> player.getRole() == PlayerRole.PARTICIPANT) // 출제자 제외
+                .allMatch(player -> player.getAnswerAttempts() <= 0);
+    }
+
 
     // 정답 시도 큐
     public Optional<AnswerAttempt> peekOptionalAnswer() {

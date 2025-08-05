@@ -137,6 +137,53 @@ public class GameController {
         }
     }
 
+    /**
+     * 정답 판정(채점)
+     */
+    @Operation(description = "정답 판정(채점)")
+    @MessageMapping("/games/{roomId}/respond-guess")
+    public void respondToGuess(@DestinationVariable Long roomId, @Payload JudgeRequestDto judgeRequestDto, SimpMessageHeaderAccessor headerAccessor) {
+        log.info("정답 판정(채점): {}", roomId);
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            JudgeResultDto result = gameService.respondToGuess(roomId, judgeRequestDto, userId);
+            log.info("정답 판정(채점) 성공");
+
+            // 정답 판정(채점) 결과를 모든 사용자 채팅에 broadcast
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_GUESS",
+                    result.getQnA()); // 채팅 - QnA
+
+            if (result.getIsEnd()) {
+                // 게임 종료를 모든 사용자에게 broadcast
+                webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME",
+                        result.getEndResponseDto()); // 게임 종료 response
+                log.debug("게임 종료: reason={}", result.getEndResponseDto().getEndReason());
+            } else {
+                // 정답 시도 - 채점 결과 QnAHistory broadcast
+                webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/history", "GUESS",
+                        result.getQnA()); // QnA
+                if (result.getHasRemainGuess()) {
+                    // 출제자에게 남은 정답 시도 알림
+                    webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND",
+                            result.getGuessDto()); // 남은 정답 시도
+                    log.debug("남은 정답 시도: guess={}", result.getGuessDto().getGuess());
+                } else {
+                    // 현재 유저에게 다음 턴 알림
+                    webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
+                            result.getNextTurnDto()); // 남은 정답 시도
+                    // 다음 턴 유저에게 다음 턴 알림
+                    webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN",
+                            result.getNextTurnDto()); // 남은 정답 시도
+                    log.debug("다음 차례: nextId={}", result.getNextTurnDto().getNextPlayerId());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("정답 판정(채점) 실패: userId={}, roomId={}, reason={}", userId, roomId, e.getMessage());
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
+        }
+    }
+
 
     /**
      * 채팅
@@ -190,56 +237,6 @@ public class GameController {
 //    }
 //
 
-//    /**
-//     * 게임 중 답변 제출
-//     */
-//    @Operation(description = "답변 제출", method = "MESSAGE")
-//    @MessageMapping("/game/answer")
-//    public void submitAnswer(AnswerSubmitRequestDto requestDto) {
-//        log.debug("답변 제출: {}", requestDto);
-//
-//        try {
-//            // 1. 서비스에서 답변 처리
-//            AnswerResult result = gameService.submitAnswer(requestDto);
-//
-//            // 2-1. 답변한 사용자에게 결과 전송 (정답/오답)
-//            messagingTemplate.convertAndSendToUser(
-//                    requestDto.getUserId(),
-//                    "/sub/game/answer-result",
-//                    new AnswerResultResponseDto(result.isCorrect(), result.getMessage())
-//            );
-//
-//            // 2-2. 다른 플레이어들에게는 "답변 제출됨"만 알림 (내용은 숨김)
-//            messagingTemplate.convertAndSend(
-//                    "/sub/room/" + requestDto.getRoomId() + "/player-answered",
-//                    new PlayerAnsweredResponseDto(requestDto.getUserId())
-//            );
-//
-//            // 2-3. 정답인 경우 전체에게 정답 공개 및 다음 턴 진행
-//            if (result.isCorrect()) {
-//                messagingTemplate.convertAndSend(
-//                        "/sub/room/" + requestDto.getRoomId() + "/correct-answer",
-//                        new CorrectAnswerResponseDto(requestDto.getUserId(), requestDto.getAnswer())
-//                );
-//
-//                // 다음 턴 정보 전송
-//                if (result.getNextTurnInfo() != null) {
-//                    messagingTemplate.convertAndSend(
-//                            "/sub/room/" + requestDto.getRoomId() + "/next-turn",
-//                            result.getNextTurnInfo()
-//                    );
-//                }
-//            }
-//
-//        } catch (Exception e) {
-//            log.error("답변 처리 중 오류: {}", e.getMessage());
-//            messagingTemplate.convertAndSendToUser(
-//                    requestDto.getUserId(),
-//                    "/sub/error",
-//                    new ErrorResponseDto("답변 처리 중 오류가 발생했습니다.")
-//            );
-//        }
-//    }
 //
 //    /**
 //     * 연결 해제 시 자동 호출
