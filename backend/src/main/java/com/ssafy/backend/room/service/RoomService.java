@@ -247,6 +247,53 @@ public class RoomService {
         }
     }
 
+    // 방 설정 변경 - 새로 추가된 기능
+    public RoomSettingsUpdateResult updateRoomSettings(Long roomId, Long userId, String nickname, Integer maxPlayers, Integer timeLimit) {
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        synchronized (room) {
+            // 방장 권한 확인
+            if (!room.getHostId().equals(userId)) {
+                throw new RuntimeException("방장만 방 설정을 변경할 수 있습니다.");
+            }
+
+            // 게임 시작 여부 확인
+            if (!room.canUpdateSettings()) {
+                throw new RuntimeException("게임이 시작된 방의 설정은 변경할 수 없습니다.");
+            }
+
+            // 설정 변경 적용
+            Integer updatedMaxPlayers = null;
+            Integer updatedTimeLimit = null;
+
+            if (maxPlayers != null) {
+                room.updateMaxPlayers(maxPlayers);
+                updatedMaxPlayers = maxPlayers;
+            }
+
+            if (timeLimit != null) {
+                room.updateTimeLimit(timeLimit);
+                updatedTimeLimit = timeLimit;
+            }
+
+            // 변경사항이 없는 경우
+            if (updatedMaxPlayers == null && updatedTimeLimit == null) {
+                throw new RuntimeException("변경할 설정이 없습니다.");
+            }
+
+            // 저장
+            roomRepository.save(room);
+
+            log.info("방 설정이 변경되었습니다: roomId={}, hostId={}, maxPlayers={}, timeLimit={}",
+                    roomId, userId, updatedMaxPlayers, updatedTimeLimit);
+
+            return RoomSettingsUpdateResult.success(room, updatedMaxPlayers, updatedTimeLimit, userId, nickname);
+        }
+    }
+
     private Problem validateAndGetProblem(RoomCreateRequest.ProblemInfo problemInfo) {
         if ("CUSTOM".equals(problemInfo.getProblemType())) {
             // 메모리에서 문제 조회

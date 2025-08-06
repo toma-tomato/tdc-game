@@ -16,6 +16,7 @@ import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.stereotype.Controller;
 
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Controller
@@ -103,8 +104,7 @@ public class RoomController {
                 RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
                 webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
 
-                log.info("방장이 변경되었습니다: roomId={}, oldHost={}, newHost={}",
-                        request.getRoomId(), leavingUserId, result.getNewHost().getUserId());
+                log.info("방장이 변경되었습니다: roomId={}, oldHost={}, newHost={}", request.getRoomId(), leavingUserId, result.getNewHost().getUserId());
 
             } else { // 일반 참가자가 나간 경우
                 // 로비 업데이트 (정답 제외)
@@ -138,6 +138,52 @@ public class RoomController {
         }
     }
 
+    // 방 설정 변경
+    @MessageMapping("/room/settings")
+    public void updateRoomSettings(@Payload RoomSettingsRequest request, SimpMessageHeaderAccessor headerAccessor) {
+        Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+        String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+
+        try {
+            RoomSettingsUpdateResult result = roomService.updateRoomSettings(request.getRoomId(), userId, nickname, request.getMaxPlayers(), request.getTimeLimit());
+
+            // 본인(방장)에게 설정 변경 성공 알림
+            Map<String, Object> successResponse = Map.of("success", true, "message", "방 설정이 변경되었습니다.", "updatedSettings", result.getUpdatedSettings());
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "ROOM_SETTINGS_UPDATED", successResponse);
+
+            // 방 전체에 설정 변경 알림 (방장 포함 모든 사람)
+            Room updatedRoom = result.getRoom();
+
+            // 방 전체 브로드캐스트용 응답 데이터
+            Map<String, Object> broadcastResponse = Map.of(
+                    "roomId", updatedRoom.getRoomId(),
+                    "title", "게임방", // 기본 제목 또는 실제 방 제목으로 변경
+                    "maxPlayers", updatedRoom.getMaxPlayers(),
+                    "currentPlayers", updatedRoom.getCurrentPlayerCount(),
+                    "timeLimit", updatedRoom.getTimeLimit(),
+                    "hostId", updatedRoom.getHostId(),
+                    "changedBy", Map.of("userId", result.getChangedBy(), "nickname", result.getChangedByNickname()),
+                    "changedAt", result.getChangedAt(),
+                    "players", updatedRoom.getPlayers().values().stream()
+                            .map(PlayerResponse::from)
+                            .collect(Collectors.toList())
+            );
+
+            webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "ROOM_SETTINGS_CHANGED", broadcastResponse);
+
+            // 로비 업데이트 (정답 제외)
+            RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
+            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
+
+            log.info("방 설정 변경 완료: roomId={}, userId={}, maxPlayers={}, timeLimit={}",
+                    request.getRoomId(), userId, request.getMaxPlayers(), request.getTimeLimit());
+
+        } catch (Exception e) {
+            log.error("방 설정 변경 실패: roomId={}, userId={}, error={}", request.getRoomId(), userId, e.getMessage());
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage());
+        }
+    }
+
     // 방장 권한 넘기기 요청
     @MessageMapping("/room/transfer-host")
     public void transferHost(@Payload TransferHostRequest request, SimpMessageHeaderAccessor headerAccessor) {
@@ -149,25 +195,14 @@ public class RoomController {
 
             // 대상자에게 권한 요청 알림
             webSocketNotificationService.sendToUser(request.getTargetUserId(), "/queue/room", "HOST_TRANSFER_REQUEST",
-                    Map.of(
-                            "requesterId", userId,
-                            "requesterNickname", nickname,
-                            "roomId", request.getRoomId()
-                    )
-            );
+                    Map.of("requesterId", userId, "requesterNickname", nickname, "roomId", request.getRoomId()));
 
             // 방장에게 요청 전송 완료 알림
             webSocketNotificationService.sendToUser(userId, "/queue/room", "HOST_TRANSFER_SENT",
-                    Map.of(
-                            "targetUserId", request.getTargetUserId(),
-                            "targetNickname", result.getTarget().getNickname(),
-                            "message", "권한 넘기기 요청을 전송했습니다."
-                    )
-            );
+                    Map.of("targetUserId", request.getTargetUserId(), "targetNickname", result.getTarget().getNickname(), "message", "권한 넘기기 요청을 전송했습니다."));
 
         } catch (Exception e) {
-            webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage()
-            );
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage());
         }
     }
 
