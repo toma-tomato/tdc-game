@@ -389,7 +389,7 @@ public class GameService {
             game.addQnA(qna);
 
             // 전체 정답 시도 차감
-            game.decrementRemainingGuess();
+            game.decrementRemainingGuess(1);
 
             // 맞았거나
             // 모든 사람의 정답 시도 횟수를 다 소진한 경우
@@ -521,24 +521,53 @@ public class GameService {
 //            throw new RuntimeException("게임을 찾을 수 없습니다."); // todo:???
 //        }
 //
+//        Problem problem = room.getSelectedProblem();
+//
 //        // 출제자인 경우
 //        if (room.getHostId().equals(userId)) {
 //            log.info("출제자 이탈 → 게임 종료");
-//            EndResponseDto endResponseDto = endGame(roomId);
-//            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME", endResponseDto);
+//
+//            EndResponseDto endResponseDto = createEndResponseDto(problem, game.getRemainingQuestions(), "LEAVE_HOST",
+//                null, null, null);
+//
+//            // playTime 설정
+//            endResponseDto.setPlayTime(gameTimerService.getElapsedTimeFormatted(roomId));
+//            // 타이머 삭제
+//            gameTimerService.cancelGameTimer(roomId);
+//
+//            // 게임 종료를 모든 사용자에게 broadcast
+//            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME",
+//                endResponseDto); // 게임 종료 response
+//            log.debug("게임 종료: reason={}", endResponseDto.getEndReason());
 //            return;
 //        }
 //
 //        // 참가자인 경우
-//        removePlayer(userId, roomId);
+//        // 전체 남은 정답 시도에서 참가자의 남은 정답 시도를 뺌
+//        game.decrementRemainingGuess(game.getPlayers().get(userId).getAnswerAttempts());
 //
-//        if (getPlayerCount(roomId) <= 1) {
-//            log.info("마지막 1명 남음 → 게임 종료");
-//            EndResponseDto endResponseDto = endGame(roomId);
-//            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME", endResponseDto);
-//        } else {
-//            log.info("참가자 이탈 → 게임 계속 진행");
-//            updateAttemptCount(roomId);
+//        // 참가자를 리스트에서 제거하고, 턴을 재계산함
+//        game.removePlayerFromTurn(userId);
+//
+//        // 참가지 리스트 다시 broadcast
+//        webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "PLAYERS",
+//            new ArrayList<>(game.getPlayers().values())); // 게임 종료 response
+//
+//        // 참가자가 없으면 게임 종료
+//        if (game.getPlayers().isEmpty()) {
+//            log.info("출제자만 남음 → 게임 종료");
+//            EndResponseDto endResponseDto = createEndResponseDto(problem, game.getRemainingQuestions(), "ONLY_HOST",
+//                null, null, null);
+//            // playTime 설정
+//            endResponseDto.setPlayTime(gameTimerService.getElapsedTimeFormatted(roomId));
+//            // 타이머 삭제
+//            gameTimerService.cancelGameTimer(roomId);
+//
+//            // 게임 종료를 모든 사용자에게 broadcast
+//            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME",
+//                endResponseDto); // 게임 종료 response
+//            log.debug("게임 종료: reason={}", endResponseDto.getEndReason());
 //        }
     }
+
 }

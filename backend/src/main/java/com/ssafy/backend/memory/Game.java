@@ -136,23 +136,41 @@ public class Game {
 
     // 특정 플레이어가 나갔을 때 턴 순서 조정
     public void removePlayerFromTurn(Long playerId) {
-        int removedIndex = turnOrder.indexOf(playerId);
-        if (removedIndex == -1) return;
+        // 1. players Map에서도 제거
+        players.remove(playerId);
 
+        // 2. turnOrder에서 플레이어 위치 찾기
+        int removedIndex = turnOrder.indexOf(playerId);
+        if (removedIndex == -1) {
+            throw new RuntimeException("해당 참가자가 player가 아닙니다."); // 해당 플레이어가 turnOrder에 없음
+        }
+
+        // 3. turnOrder에서 제거
         turnOrder.remove(playerId);
 
+        // 4. 모든 플레이어가 나간 경우
         if (turnOrder.isEmpty()) {
             currentQuestionerId = null;
+            currentTurnIndex = 0;
             return;
         }
 
-        // 현재 턴 인덱스 조정
-        if (removedIndex <= currentTurnIndex && currentTurnIndex > 0) {
+        // 5. 현재 턴 인덱스 조정
+        if (removedIndex < currentTurnIndex) {
+            // 제거된 사람이 현재 질문자보다 앞에 있었던 경우
+            // 인덱스를 하나 감소시켜서 현재 질문자를 유지
             currentTurnIndex--;
+        } else if (removedIndex == currentTurnIndex) {
+            // 제거된 사람이 현재 질문자인 경우
+            // 인덱스는 그대로 두고 (다음 사람이 현재 인덱스가 됨)
+            // 만약 마지막 사람이었다면 처음으로 돌아감
+            if (currentTurnIndex >= turnOrder.size()) {
+                currentTurnIndex = 0;
+            }
         }
+        // removedIndex > currentTurnIndex인 경우는 인덱스 조정 불필요
 
-        // 턴 순서 재조정
-        currentTurnIndex = currentTurnIndex % turnOrder.size();
+        // 6. 현재 질문자 업데이트
         currentQuestionerId = turnOrder.get(currentTurnIndex);
     }
 
@@ -177,10 +195,10 @@ public class Game {
         return answerQueue.poll();
     }
 
-    public synchronized void decrementRemainingGuess() {
+    public synchronized void decrementRemainingGuess(int count) {
         if (remainingGuess <= 0) {
             throw new IllegalStateException("정답 시도 횟수를 초과했습니다.");
         }
-        remainingGuess--;
+        remainingGuess -= count;
     }
 }
