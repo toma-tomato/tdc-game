@@ -218,6 +218,27 @@ public class GameController {
         }
     }
 
+    /**
+     * 턴 패스 혹은 시간 초과
+     */
+    @Operation(description = "턴 패스 혹은 시간 초과")
+    @MessageMapping("/games/{roomId}/pass-turn")
+    public void passTurn(@DestinationVariable Long roomId, SimpMessageHeaderAccessor headerAccessor) {
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            NextTurnDto result = gameService.passTurn(roomId, userId);
+            // 현재 유저에게 다음 턴 알림
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
+                    result); // 남은 정답 시도
+            // 다음 턴 유저에게 다음 턴 알림
+            webSocketNotificationService.sendToUser(result.getNextPlayerId(), "/queue/game", "NEXT_TURN",
+                    result); // 남은 정답 시도
+            log.debug("다음 차례: nextId={}", result.getNextPlayerId());
+        } catch (Exception e) {
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
+        }
+    }
 
 //    /**
 //     * 방 나가기 처리
