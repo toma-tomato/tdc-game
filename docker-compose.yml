@@ -17,9 +17,11 @@ services:
   nginx:
     image: nginx:alpine
     ports:
-      - "80:80" # 외부 80포트를 내부 80포트로 연결
+      - "80:80"   # HTTP 포트
+      - "443:443" # HTTPS 포트 추가
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf # 현재 설정파일을 컨테이너 위치로 복사
+      - /etc/letsencrypt:/etc/letsencrypt:ro # SSL 인증서 마운트 추가
     depends_on:
       - tdc-app # tdc-app이 먼저 실행된 후 실행
     restart: unless-stopped
