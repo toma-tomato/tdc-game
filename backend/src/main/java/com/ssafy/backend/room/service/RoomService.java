@@ -8,6 +8,7 @@ import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.PlayerState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
+import com.ssafy.backend.room.dto.request.RoomProblemUpdateRequest;
 import com.ssafy.backend.room.dto.response.*;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
 import com.ssafy.backend.problem.service.MemoryProblemService;
@@ -247,7 +248,7 @@ public class RoomService {
         }
     }
 
-    // 방 설정 변경 - 새로 추가된 기능
+    // 방 설정 변경
     public RoomSettingsUpdateResult updateRoomSettings(Long roomId, Long userId, String nickname, Integer maxPlayers, Integer timeLimit) {
         Room room = roomRepository.findById(roomId);
         if (room == null) {
@@ -291,6 +292,59 @@ public class RoomService {
                     roomId, userId, updatedMaxPlayers, updatedTimeLimit);
 
             return RoomSettingsUpdateResult.success(room, updatedMaxPlayers, updatedTimeLimit, userId, nickname);
+        }
+    }
+
+    // 문제 설정 변경
+    public ProblemUpdateResult updateRoomProblem(RoomProblemUpdateRequest request, Long userId, String nickname) {
+        // 사용자가 현재 참여 중인 방 ID 조회
+        Long currentRoomId = roomRepository.getCurrentRoom(userId);
+        if (currentRoomId == null) {
+            throw new RuntimeException("현재 참여 중인 방이 없습니다.");
+        }
+
+        // 방 조회
+        Room room = roomRepository.findById(currentRoomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        synchronized (room) {
+            // 권한 확인 - 방장만 문제 변경 가능
+            if (!room.getHostId().equals(userId)) {
+                throw new RuntimeException("방장만 문제를 변경할 수 있습니다.");
+            }
+
+            // 방 상태 확인 - 대기 중일 때만 변경 가능
+            if (room.getState() != RoomState.WAITING) {
+                throw new RuntimeException("게임이 시작된 방의 문제는 변경할 수 없습니다.");
+            }
+
+            try {
+                // 문제 정보 생성 및 검증
+                RoomCreateRequest.ProblemInfo problemInfo = new RoomCreateRequest.ProblemInfo();
+                problemInfo.setProblemId(request.getProblemId());
+                problemInfo.setProblemType(request.getProblemType());
+
+                // 문제 유효성 검증 및 조회
+                Problem selectedProblem = validateAndGetProblem(problemInfo);
+
+                // 방에 문제 설정
+                room.setSelectedProblem(selectedProblem);
+
+                // 저장
+                roomRepository.save(room);
+
+                log.info("방 문제 변경됨: roomId={}, hostId={}, problemId={}, problemType={}",
+                        room.getRoomId(), userId, request.getProblemId(), request.getProblemType());
+
+                return ProblemUpdateResult.success(room, selectedProblem, userId, nickname);
+
+            } catch (Exception e) {
+                log.error("문제 변경 중 오류: roomId={}, userId={}, problemId={}, error={}",
+                        room.getRoomId(), userId, request.getProblemId(), e.getMessage());
+                throw new RuntimeException("문제 변경 중 오류가 발생했습니다: " + e.getMessage());
+            }
         }
     }
 

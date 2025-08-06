@@ -1,8 +1,6 @@
 package com.ssafy.backend.room.controller;
 
-import com.ssafy.backend.memory.Player;
 import com.ssafy.backend.memory.Room;
-import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.room.dto.request.*;
 import com.ssafy.backend.room.dto.response.*;
 import com.ssafy.backend.room.service.RoomService;
@@ -24,7 +22,6 @@ import java.util.stream.Collectors;
 public class RoomController {
     private final RoomService roomService;
     private final WebSocketNotificationService webSocketNotificationService;
-    private final RoomRepository roomRepository;
 
     // 방 생성
     @MessageMapping("/room/create")
@@ -245,4 +242,34 @@ public class RoomController {
             webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage());
         }
     }
+
+    @MessageMapping("/room/problem/update")
+    public void updateRoomProblem(@Payload RoomProblemUpdateRequest request, SimpMessageHeaderAccessor headerAccessor) {
+        Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+        String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+
+        try {
+            // 서비스에서 문제 변경 처리
+            ProblemUpdateResult result = roomService.updateRoomProblem(request, userId, nickname);
+
+            // 방장에게 변경 결과 알림 (정답 포함)
+            ProblemUpdateSuccessResponse hostResponse = ProblemUpdateSuccessResponse.from(result.getUpdatedProblem(), true);
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "PROBLEM_UPDATE_SUCCESS", hostResponse);
+
+            // 방에 있는 다른 참가자들에게 알림 (정답 숨김)
+            ProblemUpdateSuccessResponse participantResponse = ProblemUpdateSuccessResponse.from(result.getUpdatedProblem(), false);
+            webSocketNotificationService.sendToTopic("/topic/room/" + result.getRoom().getRoomId(), "ROOM_PROBLEM_UPDATED", participantResponse);
+
+            // 로비에 있는 모든 사람에게 방 업데이트 알림
+            RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
+            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
+
+            log.info("방 문제 변경 완료: roomId={}, userId={}, problemId={}, problemType={}",
+                    result.getRoom().getRoomId(), userId, request.getProblemId(), request.getProblemType());
+
+        } catch (Exception e) {
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage());
+        }
+    }
+
 }
