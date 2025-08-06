@@ -505,4 +505,40 @@ public class GameService {
                 .totalQuestionCount(30 - remainingQuestions)
                 .build();
     }
+
+    // 참가자 이탈 처리
+    public void handlePlayerDisconnect(Long userId, Long roomId) {
+//        log.info("유저 이탈 처리: userId={}, roomId={}", userId, roomId);
+//
+//        // 방 조회
+//        Room room = roomRepository.findById(roomId);
+//        if (room == null) {
+//            throw new RuntimeException("방을 찾을 수 없습니다."); // todo:???
+//        }
+//
+//        Game game = room.getCurrentGame();
+//        if (game == null) {
+//            throw new RuntimeException("게임을 찾을 수 없습니다."); // todo:???
+//        }
+//
+//        // 출제자인 경우
+//        if (room.getHostId().equals(userId)) {
+//            log.info("출제자 이탈 → 게임 종료");
+//            EndResponseDto endResponseDto = endGame(roomId);
+//            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME", endResponseDto);
+//            return;
+//        }
+//
+//        // 참가자인 경우
+//        removePlayer(userId, roomId);
+//
+//        if (getPlayerCount(roomId) <= 1) {
+//            log.info("마지막 1명 남음 → 게임 종료");
+//            EndResponseDto endResponseDto = endGame(roomId);
+//            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME", endResponseDto);
+//        } else {
+//            log.info("참가자 이탈 → 게임 계속 진행");
+//            updateAttemptCount(roomId);
+//        }
+    }
 }
