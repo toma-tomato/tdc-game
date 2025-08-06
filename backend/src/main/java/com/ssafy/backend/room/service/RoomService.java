@@ -6,6 +6,7 @@ import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.PlayerState;
+import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
 import com.ssafy.backend.room.dto.request.RoomProblemUpdateRequest;
@@ -50,7 +51,8 @@ public class RoomService {
         // 방장으로 입장
         Player host = new Player(userId, nickname);
         host.setRole(PlayerRole.HOST);
-        host.setState(PlayerState.READY);
+        host.setState(PlayerState.READY); // 게임 중 상태 (아직 게임 시작 전이므로 의미없음)
+        host.setReadyState(ReadyState.READY); // 방장의 대기방 준비 상태는 READY로 시작
 
         room.getPlayers().put(userId, host);
         room.getPlayerOrder().add(userId);
@@ -90,8 +92,9 @@ public class RoomService {
 
             // 플레이어 추가
             Player player = new Player(userId, nickname);
-            player.setRole(PlayerRole.PARTICIPANT);
-            player.setState(PlayerState.READY);
+            player.setRole(PlayerRole.HOST);
+            player.setState(PlayerState.READY); // 게임 중 상태 (아직 게임 시작 전이므로 의미없음)
+            player.setReadyState(ReadyState.WAITING); // 참가자의 대기방 준비 상태는 WAITING으로 시작
 
             room.getPlayers().put(userId, player);
             room.getPlayerOrder().add(userId);
@@ -345,6 +348,55 @@ public class RoomService {
                         room.getRoomId(), userId, request.getProblemId(), e.getMessage());
                 throw new RuntimeException("문제 변경 중 오류가 발생했습니다: " + e.getMessage());
             }
+        }
+    }
+
+    // 준비 상태 변경
+    public ReadyStatusChangeResult changeReadyStatus(Long roomId, Long userId, String readyStatusStr) {
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        synchronized (room) {
+            // 사용자가 방에 있는지 확인
+            if (!room.hasPlayer(userId)) {
+                throw new RuntimeException("방에 참가하지 않은 사용자입니다.");
+            }
+
+            // 게임이 시작되지 않은 상태인지 확인 (대기 상태에서만 준비 상태 변경 가능)
+            if (room.getState() != RoomState.WAITING) {
+                throw new RuntimeException("게임이 이미 시작되어 준비 상태를 변경할 수 없습니다.");
+            }
+
+            // 준비 상태 변환
+            ReadyState newReadyState;
+            try {
+                newReadyState = ReadyState.valueOf(readyStatusStr);
+            } catch (IllegalArgumentException e) {
+                throw new RuntimeException("유효하지 않은 준비 상태입니다: " + readyStatusStr);
+            }
+
+            // 플레이어 준비 상태 변경
+            Player player = room.getPlayer(userId);
+            player.setReadyState(newReadyState);
+
+            // 모든 참가자가 준비 완료되었는지 확인
+            boolean allReady = room.getPlayers().values().stream()
+                    .allMatch(Player::isReady);
+
+            // 게임 시작 가능 여부 (최소 2명 + 모든 참가자 준비 완료 + 문제 선택됨)
+            boolean canStartGame = allReady &&
+                    room.getCurrentPlayerCount() >= 2 &&
+                    room.getSelectedProblem() != null;
+
+            // 저장
+            roomRepository.save(room);
+
+            log.info("준비 상태 변경: roomId={}, userId={}, newReadyStatus={}, allReady={}, canStartGame={}",
+                    roomId, userId, newReadyState, allReady, canStartGame);
+
+            return ReadyStatusChangeResult.success(room, userId, newReadyState, allReady, canStartGame);
         }
     }
 
