@@ -453,6 +453,36 @@ public class GameService {
 
     }
 
+    public NextTurnDto passTurn(Long roomId, Long userId) {
+        // 방 조회
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        Game game = room.getCurrentGame();
+        if (game == null) {
+            throw new RuntimeException("게임을 찾을 수 없습니다.");
+        }
+
+        // todo -> 유저 유효성 검사
+        if(!game.getCurrentQuestionerId().equals(userId)){
+            throw new RuntimeException("자신의 차례가 아닙니다.");
+        }
+
+        //   todo -> 함수로 빼기
+        //    다음 차례 계산하기
+        game.advanceTurn();
+
+        Long nextQuestionerId = game.getCurrentQuestionerId();
+        User nextQuestioner = userRepository.findByUserId(nextQuestionerId)
+                .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
+
+        return NextTurnDto.builder()
+                        .nextPlayerId(nextQuestionerId)
+                        .nextPlayerNickname(nextQuestioner.getNickname()).build();
+    }
+
 //    private boolean validateAnswer(Problem problem, String answer) {
 //        // 정답 검증 로직
 //        return problem.getCorrectAnswer().equalsIgnoreCase(answer.trim());
