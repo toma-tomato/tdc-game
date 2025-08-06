@@ -66,7 +66,7 @@ public class SecurityConfig {
                                 "/api/auth/check-nickname",      // 닉네임 중복 확인
                                 "/api/auth/logout",              // 로그아웃
                                 "/api/users/{userId}",      // 사용자 정보 조회
-                                "api/rankings",
+                                "api/rankings/**",
                                 "/ws/**",                    // WebSocket 연결 엔드포인트
                                 "/app/**",                   // STOMP 클라이언트 → 서버 메시지
                                 "/topic/**",                 // STOMP 서버 → 클라이언트 브로드캐스트
