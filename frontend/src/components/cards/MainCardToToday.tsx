@@ -11,7 +11,7 @@ import { Button } from "../ui/button";
 
 const MainCardToToday = () => {
   return (
-    <Card className="w-full h-screen max-w-sm text-center">
+    <Card className="w-full max-w-sm text-center">
       <CardHeader>
         <CardTitle>오늘의 사건 의뢰</CardTitle>
         <CardDescription>

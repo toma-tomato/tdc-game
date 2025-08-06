@@ -5,6 +5,9 @@ import RoomPage from "./pages/room";
 import LobbyPage from "./pages/lobby";
 import { useEffect } from "react";
 import { closeConnect, openConnect } from "./websocket/webSocketConnection";
+import LoginPage from "./pages/login";
+import LogoHeader from "./components/layout/LogoHeader";
+// import NicknameSetupPage from "./pages/nicknameSetup";
 
 function App() {
   useEffect(() => {
@@ -13,11 +16,16 @@ function App() {
   }, []);
 
   return (
-    <Routes>
-      <Route path="/" element={<IndexPage />} />
-      <Route path="/lobby" element={<LobbyPage />} />
-      <Route path="/room/:id" element={<RoomPage />} />
-    </Routes>
+    <>
+      <LogoHeader />
+      <Routes>
+        <Route path="/" element={<IndexPage />} />
+        <Route path="/lobby" element={<LobbyPage />} />
+        <Route path="/room/:id" element={<RoomPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        {/* <Route path="/signup" element={<NicknameSetupPage />} /> */}
+      </Routes>
+    </>
   );
 }
 
