@@ -506,10 +506,8 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
                 <GenreSelectionGroup
                   selectedGenres={customProblem.genreSelections || ["", "", ""]}
                   onGenreChange={(genres) => {
-                    // genreSelections는 UI 상태, genres는 실제 선택된 장르 배열
                     updateGenres(genres);
 
-                    // UI 상태도 별도로 관리 (3개 Select의 개별 값)
                     const genreSelections = ["", "", ""];
                     genres.forEach((genre, index) => {
                       if (index < 3) genreSelections[index] = genre;
