@@ -165,8 +165,8 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
     content: "",
     answer: "",
     difficulty: "normal" as "easy" | "normal" | "hard",
-    genres: [] as string[], // 실제 선택된 장르 배열
-    genreSelections: ["", "", ""] as string[], // 3개 Select의 개별 값
+    genres: [] as string[],
+    genreSelections: ["", "", ""] as string[],
   });
 
   // 난이도 설정
@@ -181,7 +181,7 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
     setSelectedProblem(problem);
   };
 
-  // 기존 사건 선택 확인
+  // 기존문제 선택 확인
   const handleConfirmExistingSelection = () => {
     if (selectedProblem) {
       const selectedData: SelectedProblem = {
@@ -202,7 +202,7 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
     }
   };
 
-  // 새로운 사건 작성 완료
+  // 창작문제 
   const handleCustomProblemSubmit = () => {
     if (
       !customProblem.title.trim() ||
@@ -248,29 +248,29 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
   };
 
   // 새로운 사건 폼 업데이트
-const updateTitle = (title: string) => {
-  setCustomProblem(prev => ({ ...prev, title }));
-};
+  const updateTitle = (title: string) => {
+    setCustomProblem(prev => ({ ...prev, title }));
+  };
 
-const updateContent = (content: string) => {
-  setCustomProblem(prev => ({ ...prev, content }));
-};
+  const updateContent = (content: string) => {
+    setCustomProblem(prev => ({ ...prev, content }));
+  };
 
-const updateAnswer = (answer: string) => {
-  setCustomProblem(prev => ({ ...prev, answer }));
-};
+  const updateAnswer = (answer: string) => {
+    setCustomProblem(prev => ({ ...prev, answer }));
+  };
 
-const updateDifficulty = (difficulty: 'easy' | 'normal' | 'hard') => {
-  setCustomProblem(prev => ({ ...prev, difficulty }));
-};
+  const updateDifficulty = (difficulty: 'easy' | 'normal' | 'hard') => {
+    setCustomProblem(prev => ({ ...prev, difficulty }));
+  };
 
-const updateGenres = (genres: string[]) => {
-  setCustomProblem(prev => ({ ...prev, genres }));
-};
+  const updateGenres = (genres: string[]) => {
+    setCustomProblem(prev => ({ ...prev, genres }));
+  };
 
-const updateGenreSelections = (genreSelections: string[]) => {
-  setCustomProblem(prev => ({ ...prev, genreSelections }));
-};
+  const updateGenreSelections = (genreSelections: string[]) => {
+    setCustomProblem(prev => ({ ...prev, genreSelections }));
+  };
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
@@ -289,7 +289,7 @@ const updateGenreSelections = (genreSelections: string[]) => {
             <TabsTrigger value="custom">새로운 사건</TabsTrigger>
           </TabsList>
 
-          {/* 기존 사건 탭 */}
+          {/* 왼쪽 탭: 기존문제 */}
           <TabsContent value="existing" className="h-full mt-4">
             <div className="flex h-full gap-4">
               {/* Left: 검색, 필터, 문제 목록 */}
@@ -469,7 +469,7 @@ const updateGenreSelections = (genreSelections: string[]) => {
             </div>
           </TabsContent>
 
-          {/* 창작문제 */}
+          {/* 오른쪽 탭: 창작문제 */}
           <TabsContent
             value="custom"
             className="pt-4 space-y-4 h-full overflow-y-auto"
