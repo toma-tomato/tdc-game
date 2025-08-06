@@ -1,23 +1,53 @@
 import { Routes, Route } from "react-router-dom";
+import { Suspense, lazy } from "react";
 import "./styles/App.css";
-import IndexPage from "./pages";
-import RoomPage from "./pages/room";
-import LobbyPage from "./pages/lobby";
-import LoginPage from "./pages/login";
 import LogoHeader from "./components/layout/LogoHeader";
-// import NicknameSetupPage from "./pages/nicknameSetup";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+
+// Lazy-loaded pages
+const IndexPage = lazy(() => import("./pages"));
+const RoomPage = lazy(() => import("./pages/room"));
+const LobbyPage = lazy(() => import("./pages/lobby"));
+const LoginPage = lazy(() => import("./pages/login"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function App() {
   return (
     <>
       <LogoHeader />
-      <Routes>
-        <Route path="/" element={<IndexPage />} />
-        <Route path="/lobby" element={<LobbyPage />} />
-        <Route path="/room/:id" element={<RoomPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        {/* <Route path="/signup" element={<NicknameSetupPage />} /> */}
-      </Routes>
+      <Suspense
+        fallback={
+          <div className="flex justify-center items-center min-h-screen">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900" />
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<IndexPage />} />
+
+          <Route
+            path="/lobby"
+            element={
+              <ProtectedRoute>
+                <LobbyPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/room/:id"
+            element={
+              <ProtectedRoute>
+                <RoomPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="/login" element={<LoginPage />} />
+
+          {/* Fallback */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </>
   );
 }
