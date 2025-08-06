@@ -4,8 +4,6 @@ import com.ssafy.backend.memory.type.PlayerRole;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -16,7 +14,6 @@ import java.util.stream.Collectors;
 @Getter
 public class Game {
     // 게임 진행 정보
-    private Problem currentProblem; // todo; 없앨 수도 있음 -> 이번 게임 문제
     private int remainingQuestions; // 전체 남은 질문 수
     private int remainingGuess; // 전체 남은 정답 시도 횟수
 
@@ -32,11 +29,6 @@ public class Game {
     // 게임 데이터 (한 판 끝나면 모두 삭제)
     private final Queue<AnswerAttempt> answerQueue = new ConcurrentLinkedQueue<>(); // 정답 시도 대기열
     private final List<QnA> gameHistory = Collections.synchronizedList(new ArrayList<>()); // 질문-답변 기록 (시간 순 저장)
-
-    // 타이머
-    @Setter
-    private LocalDateTime gameStartTime; // 게임 시작 시간
-//    private long turnStartTime; // 현재 턴 시작 시간
 
     public Game(List<Long> playerIds, Map<Long, Player> roomPlayers, Long hostId) {
         // 턴 설정
@@ -59,19 +51,6 @@ public class Game {
         remainingQuestions = 30;
         remainingGuess = playerIds.size() * 3;
     }
-
-    public Duration getPlayDuration() {
-        if (gameStartTime == null) return Duration.ZERO;
-        return Duration.between(gameStartTime, LocalDateTime.now());
-    }
-
-    public String getFormattedPlayTime() {
-        Duration duration = getPlayDuration();
-        long minutes = duration.toMinutes();
-        long seconds = duration.minusMinutes(minutes).getSeconds();
-        return String.format("%02d:%02d", minutes, seconds); // 예: "14:37"
-    }
-
 
     public void initializePlayersFrom(Map<Long, Player> roomPlayers, Long hostId) {
         roomPlayers.remove(hostId);

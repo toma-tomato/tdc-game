@@ -30,7 +30,7 @@ public class GameService {
      * 게임 시작
      */
     @Transactional
-    public GameInfoResponseDto startGame(Long roomId, Long userId) {
+    public GameInfoResultDto startGame(Long roomId, Long userId) {
         // todo 삭제 예정 -> 임시 방생성
         Long testRoomNum = roomRepository.getNextRoomId();
         Room testRoom = new Room(testRoomNum, 6, 15);
@@ -91,11 +91,11 @@ public class GameService {
             // 저장 (인메모리에서는 이미 반영됨)
             roomRepository.save(room);
 
-            // 게임 시작 시간 설정
-            room.getCurrentGame().setGameStartTime(LocalDateTime.now());
-
             // 게임 정보 반환 (웹소켓 전송용)
-            return createGameInfoDto(room, game);
+            return GameInfoResultDto.builder()
+                    .TimeLimit(room.getTimeLimit())
+                    .gameInfoResponseDto(createGameInfoDto(room, game))
+                    .build();
         } catch (Exception e) {
             // 실패 시 상태 롤백
             room.setState(RoomState.WAITING);
@@ -396,22 +396,14 @@ public class GameService {
             // 게임 종료
             if (judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT || game.getRemainingGuess() <= 0) {
                 Problem problem = room.getSelectedProblem();
+
+                EndResponseDto endResponseDto = createEndResponseDto(problem, game.getRemainingQuestions(), judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER" : "EXHAUSTED_ATTEMPTS",
+                        judgeRequestDto.getSenderId(), user.getNickname(), judgeRequestDto.getGuess());
+
                 return JudgeResultDto.builder()
                         .isEnd(true)
                         .qnA(qna)
-                        .endResponseDto(EndResponseDto.builder()
-                                .endReason((judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT) ? "CORRECT_ANSWER" : "EXHAUSTED_ATTEMPTS")
-                                .winnerInfo(EndResponseDto.WinnerInfoDto.builder()
-                                        .winnerId(judgeRequestDto.getSenderId())
-                                        .nickname(user.getNickname()).build())
-                                .problem(EndResponseDto.ProblemDto.builder()
-                                        .title(problem.getTitle())
-                                        .content(problem.getContent())
-                                        .guess(judgeRequestDto.getGuess())
-                                        .answer(problem.getAnswer()).build())
-                                .totalQuestionCount(30 - game.getRemainingQuestions())
-                                .playTime(game.getFormattedPlayTime())
-                                .build())
+                        .endResponseDto(endResponseDto)
                         .build();
             }
 
@@ -466,7 +458,7 @@ public class GameService {
         }
 
         // todo -> 유저 유효성 검사
-        if(!game.getCurrentQuestionerId().equals(userId)){
+        if (!game.getCurrentQuestionerId().equals(userId)) {
             throw new RuntimeException("자신의 차례가 아닙니다.");
         }
 
@@ -479,41 +471,38 @@ public class GameService {
                 .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
 
         return NextTurnDto.builder()
-                        .nextPlayerId(nextQuestionerId)
-                        .nextPlayerNickname(nextQuestioner.getNickname()).build();
+                .nextPlayerId(nextQuestionerId)
+                .nextPlayerNickname(nextQuestioner.getNickname()).build();
     }
 
-//    private boolean validateAnswer(Problem problem, String answer) {
-//        // 정답 검증 로직
-//        return problem.getCorrectAnswer().equalsIgnoreCase(answer.trim());
-//    }
-//
-//    private NextTurnInfo proceedToNextTurn(Room room, Game game) {
-//        // 다음 턴으로 진행하는 로직
-//        List<String> turnOrder = game.getTurnOrder();
-//        int currentIndex = game.getCurrentTurnIndex();
-//        int nextIndex = (currentIndex + 1) % turnOrder.size();
-//
-//        game.setCurrentTurnIndex(nextIndex);
-//        game.setCurrentQuestionerId(turnOrder.get(nextIndex));
-//        game.setTurnStartTime(System.currentTimeMillis());
-//
-//        // 새로운 문제 설정
-//        Problem nextProblem = problemService.getRandomProblem();
-//        game.setCurrentProblem(nextProblem);
-//
-//        // 남은 질문 수 감소
-//        game.setRemainingQuestions(game.getRemainingQuestions() - 1);
-//
-//        return NextTurnInfo.builder()
-//                .currentQuestionerId(game.getCurrentQuestionerId())
-//                .currentProblem(convertProblemToDto(nextProblem))
-//                .remainingQuestions(game.getRemainingQuestions())
-//                .build();
-//    }
-//
-//    private void endGame(Room room, String reason) {
-//        room.setState(RoomState.FINISHED);
-//        log.info("게임 종료: roomId={}, reason={}", room.getRoomId(), reason);
-//    }
+    public EndResponseDto endGame(Long roomId) {
+        // 방 조회
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        Game game = room.getCurrentGame();
+        if (game == null) {
+            throw new RuntimeException("게임을 찾을 수 없습니다.");
+        }
+
+        Problem problem = room.getSelectedProblem();
+        return createEndResponseDto(problem, game.getRemainingQuestions(), "TIMEOUT", null, null, null);
+    }
+
+    private EndResponseDto createEndResponseDto(Problem problem, Integer remainingQuestions, String endReason, Long senderId, String senderNickname, String guess) {
+        return EndResponseDto.builder()
+                .endReason(endReason)
+                .winnerInfo(EndResponseDto.WinnerInfoDto.builder()
+                        .winnerId(senderId)
+                        .nickname(senderNickname).build())
+                .problem(EndResponseDto.ProblemDto.builder()
+                        .title(problem.getTitle())
+                        .content(problem.getContent())
+                        .guess(guess)
+                        .answer(problem.getAnswer()).build())
+                .totalQuestionCount(30 - remainingQuestions)
+                .build();
+    }
 }
