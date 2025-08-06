@@ -8,14 +8,12 @@ import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.PlayerState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
-import com.ssafy.backend.room.dto.response.JoinRoomResult;
+import com.ssafy.backend.room.dto.response.*;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
 import com.ssafy.backend.problem.service.MemoryProblemService;
 import com.ssafy.backend.repository.ProblemRepositoryCustom;
 import com.ssafy.backend.room.dto.request.RoomCreateRequest;
 import com.ssafy.backend.room.dto.request.RoomListRequest;
-import com.ssafy.backend.room.dto.response.LeaveRoomResult;
-import com.ssafy.backend.room.dto.response.RoomListResponse;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 
 import java.util.Collections;
@@ -167,6 +165,86 @@ public class RoomService {
         }
 
         return RoomListResponse.of(allRooms, state);
+    }
+
+    // 방장 권한 넘기기 요청
+    public TransferHostRequestResult requestHostTransfer(Long roomId, Long requesterId, Long targetUserId) {
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        // 요청자가 방장인지 확인
+        if (!requesterId.equals(room.getHostId())) {
+            throw new RuntimeException("방장만 권한을 넘길 수 있습니다.");
+        }
+
+        // 대상자가 방에 있는지 확인
+        if (!room.hasPlayer(targetUserId)) {
+            throw new RuntimeException("해당 사용자는 방에 없습니다.");
+        }
+
+        // 이미 진행 중인 권한 넘기기 요청이 있는지 확인
+        if (room.hasPendingHostTransfer()) {
+            throw new RuntimeException("이미 진행 중인 권한 넘기기 요청이 있습니다.");
+        }
+
+        // 권한 넘기기 요청 상태 설정
+        room.setPendingHostTransfer(targetUserId);
+        roomRepository.save(room);
+
+        // 요청자와 대상자 정보 조회
+        Player requester = room.getPlayer(requesterId);
+        Player target = room.getPlayer(targetUserId);
+
+        return TransferHostRequestResult.success(room, requester, target);
+    }
+
+    // 방장 권한 넘기기 응답
+    public TransferHostResponseResult respondToHostTransfer(Long roomId, Long responderId, boolean accept) {
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        // 진행 중인 권한 넘기기 요청이 있는지 확인
+        if (!room.hasPendingHostTransfer()) {
+            throw new RuntimeException("진행 중인 권한 넘기기 요청이 없습니다.");
+        }
+
+        // 응답자가 대상자인지 확인
+        if (!room.isValidHostTransferTarget(responderId)) {
+            throw new RuntimeException("권한 넘기기 요청 대상자가 아닙니다.");
+        }
+
+        Long oldHostId = room.getHostId();
+        Player oldHost = room.getPlayer(oldHostId);
+        Player newHost = room.getPlayer(responderId);
+
+        if (accept) {
+            // 수락한 경우: 권한 변경
+            // 기존 방장의 역할을 참가자로 변경
+            oldHost.setRole(PlayerRole.PARTICIPANT);
+
+            // 새 방장의 역할을 방장으로 변경
+            newHost.setRole(PlayerRole.HOST);
+
+            // 방의 hostId 변경
+            room.setHostId(responderId);
+
+            // 권한 넘기기 요청 상태 초기화
+            room.clearPendingHostTransfer();
+
+            roomRepository.save(room);
+
+            return TransferHostResponseResult.accepted(room, oldHost, newHost);
+        } else {
+            // 거절한 경우: 상태만 초기화
+            room.clearPendingHostTransfer();
+            roomRepository.save(room);
+
+            return TransferHostResponseResult.declined(room, oldHost, newHost);
+        }
     }
 
     private Problem validateAndGetProblem(RoomCreateRequest.ProblemInfo problemInfo) {

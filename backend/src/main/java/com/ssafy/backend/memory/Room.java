@@ -1,8 +1,6 @@
 package com.ssafy.backend.memory;
 
-import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.RoomState;
-import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -15,12 +13,11 @@ public class Room {
     private final Long roomId;
     private final int maxPlayers;
     private final int timeLimit;
-
-    //private String title;
     private RoomState state;
     private Long hostId;
     private Problem selectedProblem; // null이면 문제가 선택되지 않은 상태
     private Game currentGame; // 게임이 종료되면 null이 됨
+    private Long targetUserId; // 방장 권한 요청을 받은 대상자 ID (null이면 요청 없음)
 
     // 플레이어 입장 순서 기록
     private final List<Long> playerOrder = new ArrayList<>();
@@ -55,5 +52,22 @@ public class Room {
     // 현재 방에 새로운 플레이어가 입장할 수 있는지 확인
     public boolean canJoin() {
         return state == RoomState.WAITING && !isFull();
+    }
+
+    // 권한 넘기기 요청 관련 메소드들
+    public boolean hasPendingHostTransfer() {
+        return targetUserId != null;
+    }
+
+    public void setPendingHostTransfer(Long targetId) {
+        this.targetUserId = targetId;
+    }
+
+    public void clearPendingHostTransfer() {
+        this.targetUserId = null;
+    }
+
+    public boolean isValidHostTransferTarget(Long userId) {
+        return targetUserId != null && targetUserId.equals(userId);
     }
 }

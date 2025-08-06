@@ -3,10 +3,7 @@ package com.ssafy.backend.room.controller;
 import com.ssafy.backend.memory.Player;
 import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.repository.RoomRepository;
-import com.ssafy.backend.room.dto.request.RoomCreateRequest;
-import com.ssafy.backend.room.dto.request.RoomJoinRequest;
-import com.ssafy.backend.room.dto.request.RoomLeaveRequest;
-import com.ssafy.backend.room.dto.request.RoomListRequest;
+import com.ssafy.backend.room.dto.request.*;
 import com.ssafy.backend.room.dto.response.*;
 import com.ssafy.backend.room.service.RoomService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
@@ -17,6 +14,8 @@ import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.stereotype.Controller;
+
+import java.util.Map;
 
 @Slf4j
 @Controller
@@ -133,6 +132,79 @@ public class RoomController {
 
             RoomListResponse response = roomService.getRooms(roomListRequest);
             webSocketNotificationService.sendToUser(userId, "/queue/room", "ROOM_LIST", response);
+
+        } catch (Exception e) {
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage());
+        }
+    }
+
+    // 방장 권한 넘기기 요청
+    @MessageMapping("/room/transfer-host")
+    public void transferHost(@Payload TransferHostRequest request, SimpMessageHeaderAccessor headerAccessor) {
+        Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+        String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+
+        try {
+            TransferHostRequestResult result = roomService.requestHostTransfer(request.getRoomId(), userId, request.getTargetUserId());
+
+            // 대상자에게 권한 요청 알림
+            webSocketNotificationService.sendToUser(request.getTargetUserId(), "/queue/room", "HOST_TRANSFER_REQUEST",
+                    Map.of(
+                            "requesterId", userId,
+                            "requesterNickname", nickname,
+                            "roomId", request.getRoomId()
+                    )
+            );
+
+            // 방장에게 요청 전송 완료 알림
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "HOST_TRANSFER_SENT",
+                    Map.of(
+                            "targetUserId", request.getTargetUserId(),
+                            "targetNickname", result.getTarget().getNickname(),
+                            "message", "권한 넘기기 요청을 전송했습니다."
+                    )
+            );
+
+        } catch (Exception e) {
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage()
+            );
+        }
+    }
+
+    // 방장 권한 넘기기 응답
+    @MessageMapping("/room/respond-host-transfer")
+    public void respondHostTransfer(@Payload RespondHostTransferRequest request, SimpMessageHeaderAccessor headerAccessor) {
+        Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+
+        try {
+            TransferHostResponseResult result = roomService.respondToHostTransfer(request.getRoomId(), userId, request.isAccept());
+
+            if (result.isAccepted()) {
+                // 새 방장에게는 정답 포함된 방 정보 개별 전송
+                RoomResponse hostResponse = RoomResponse.from(result.getRoom(), true);
+                webSocketNotificationService.sendToUser(result.getNewHost().getUserId(), "/queue/room", "ROOM_UPDATED", hostResponse);
+
+                // 방 전체에는 정답 제외하고 권한 변경 알림
+                RoomResponse roomResponse = RoomResponse.from(result.getRoom(), false);
+                webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "HOST_CHANGED",
+                        Map.of(
+                                "roomId", request.getRoomId(),
+                                "oldHostId", result.getOldHost().getUserId(),
+                                "newHostId", result.getNewHost().getUserId(),
+                                "newHostNickname", result.getNewHost().getNickname(),
+                                "room", roomResponse
+                        )
+                );
+            } else {
+                // 거절한 경우 - 기존 방장에게만 알림
+                webSocketNotificationService.sendToUser(result.getOldHost().getUserId(), "/queue/room", "HOST_TRANSFER_DECLINED",
+                        Map.of(
+                                "targetUserId", userId,
+                                "targetNickname", result.getNewHost().getNickname(),
+                                "message", "권한 넘기기 요청이 거절되었습니다."
+                        )
+                );
+            }
 
         } catch (Exception e) {
             webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage());
