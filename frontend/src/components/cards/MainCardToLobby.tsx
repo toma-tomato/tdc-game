@@ -9,9 +9,9 @@ import {
 import { Button } from "../ui/button";
 import { Link } from "react-router-dom";
 
-const MainCard = () => {
+const MainCardToLobby = () => {
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full h-screen max-w-sm text-center">
       <CardHeader>
         <CardTitle>사건 파일 목록</CardTitle>
         <CardDescription>다른 탐정들과 함께 사건을 조사합니다.</CardDescription>
@@ -30,4 +30,4 @@ const MainCard = () => {
   );
 };
 
-export default MainCard;
+export default MainCardToLobby;
