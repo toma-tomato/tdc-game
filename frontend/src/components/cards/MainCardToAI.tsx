@@ -11,7 +11,7 @@ import { Button } from "../ui/button";
 
 const MainCardToAI = () => {
   return (
-    <Card className="w-full h-screen max-w-sm text-center">
+    <Card className="w-full max-w-sm text-center">
       <CardHeader>
         <CardTitle>AI 사건 파일</CardTitle>
         <CardDescription>

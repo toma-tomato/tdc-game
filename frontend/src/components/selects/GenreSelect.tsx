@@ -31,7 +31,7 @@ const GenreSelect = ({
       <SelectContent>
         {/* 1번째는 필수 선택, 2번째&3번째는 필수 아님 */}
         {selectIndex > 0 && (
-          <SelectItem value="">선택 안함</SelectItem>
+          <SelectItem value="none">선택 안함</SelectItem>
         )}
         {FILTER_OPTIONS.genres.map((genre, index) => (
           <SelectItem 

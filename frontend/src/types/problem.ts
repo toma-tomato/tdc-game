@@ -10,7 +10,7 @@ export type Problem = {
   genres: string[]; // 1~3개
   createdBy: string;
   likes: number;    // 좋아요 수
-  problemType: 'existing' | 'custom'; // 추후 AI 추가 예정
+  problemType: 'existing' | 'custom' | 'ai';
 }
 
 // 선택된 문제 전용 interface 입니다.
@@ -24,5 +24,5 @@ export interface SelectedProblem {
   genres: string[];
   createdBy?: string;
   likes?: number;
-  problemType: 'existing' | 'custom';
+  problemType: 'existing' | 'custom' | 'ai';
 }
