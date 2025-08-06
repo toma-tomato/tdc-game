@@ -4,7 +4,7 @@ import IndexPage from "./pages";
 import RoomPage from "./pages/room";
 import LobbyPage from "./pages/lobby";
 import { useEffect } from "react";
-import { closeConnect, openConnect } from "./websocket/webSocketConnection";
+import { openConnect } from "./websocket/webSocketConnection";
 import LoginPage from "./pages/login";
 import LogoHeader from "./components/layout/LogoHeader";
 // import NicknameSetupPage from "./pages/nicknameSetup";
@@ -12,7 +12,6 @@ import LogoHeader from "./components/layout/LogoHeader";
 function App() {
   useEffect(() => {
     openConnect();
-    return () => {closeConnect()};
   }, []);
 
   return (

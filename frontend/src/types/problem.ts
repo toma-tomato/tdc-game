@@ -1,16 +1,16 @@
 // 문제와 관련된 기본 type입니다.
 // 전체 문제, 선택된 문제 를 구분합니다.
 
-export type Problem = {
+export interface Problem {
   problemId: number;
   title: string;
   content: string;
   answer: string;
-  difficulty: 'easy' | 'normal' | 'hard';
+  difficulty: 'EASY' | 'NORMAL' | 'HARD';
   genres: string[]; // 1~3개
   createdBy: string;
   likes: number;    // 좋아요 수
-  problemType: 'existing' | 'custom' | 'ai';
+  problemType: 'EXISTING' | 'CUSTOM' | 'AI';
 }
 
 // 선택된 문제 전용 interface 입니다.
@@ -20,9 +20,9 @@ export interface SelectedProblem {
   title: string;
   content: string;
   answer: string;
-  difficulty: 'easy' | 'normal' | 'hard';
+  difficulty: 'EASY' | 'NORMAL' | 'HARD';
   genres: string[];
   createdBy?: string;
   likes?: number;
-  problemType: 'existing' | 'custom' | 'ai';
+  problemType: 'EXISTING' | 'CUSTOM' | 'AI';
 }

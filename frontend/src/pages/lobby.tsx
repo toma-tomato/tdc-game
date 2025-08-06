@@ -1,9 +1,11 @@
 import { joinLobby, leaveLobby } from "@/websocket/subscription";
 import LobbyTemplate from "@/templates/LobbyTemplate";
 import { useEffect } from "react";
+import useWebsocketStore from "@/stores/useWebSocketStore";
 
 const LobbyPage = () => {
   useEffect(() => {
+    useWebsocketStore.getState().setCurrentRoomId(null);
     joinLobby();
     return () => {
       leaveLobby();

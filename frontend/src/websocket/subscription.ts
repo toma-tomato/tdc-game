@@ -1,5 +1,5 @@
 import useWebsocketStore from "@/stores/useWebSocketStore";
-import { onChat, onLobby, onPersonal, onHistory } from "./handler";
+import { onChat, onLobby, onPersonal, onHistory, onGameStart, onRoom } from "./handler";
 
 // Subscription 관리 함수
 const LOBBY_TOPIC = "/topic/lobby";
@@ -67,10 +67,10 @@ export function joinRoom(roomId: number) {
   if (!stompClient) return;
 
   const subsData = [
+    { topic: `/topic/games/${roomId}`, handler: onRoom },
     { topic: `/topic/games/${roomId}/chat`, handler: onChat },
     { topic: `/topic/games/${roomId}/history`, handler: onHistory },
-    // 다른 handler 추가 가능
-    // { topic: `/topic/games/${roomId}/system`, handler: onSystem },
+    { topic: `/topic/games/${roomId}/start`, handler: onGameStart },
   ];
 
   subsData.forEach(({ topic, handler }) => {
@@ -90,10 +90,10 @@ export function leaveRoom(roomId: number) {
     useWebsocketStore.getState();
 
   const topicsToLeave = [
+    `/topic/games/${roomId}`,
     `/topic/games/${roomId}/chat`,
     `/topic/games/${roomId}/history`,
-    // 추가 구독 채널
-    // `/topic/games/${roomId}/system`,
+    `/topic/games/${roomId}/start`,
   ];
 
   topicsToLeave.forEach((topic) => {

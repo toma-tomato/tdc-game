@@ -1,4 +1,5 @@
 import useWebsocketStore from "@/stores/useWebSocketStore";
+import { AnswerStatus } from "@/types/game";
 
 // 방 입장 요청을 WebSocket을 통해 서버에 발신하는 함수
 function publishWS(destination: string, body?: object) {
@@ -19,6 +20,15 @@ function publishWS(destination: string, body?: object) {
         "Bearer eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6MSwibmlja25hbWUiOiJ0ZXN0MTExMSIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mjk1ODAyLCJleHAiOjE3NTY4ODc4MDJ9.qe5oXJuK9JRLs7DVe7QJ-NJwrvfHqjV85Eo6k-Vzp1E",
     },
   });
+}
+
+// 방 생성 발신 WS
+export function sendCreateRoom(
+  maxPlayers: number,
+  timeLimit: number,
+  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" }
+) {
+  publishWS('app/room/create', { maxPlayers, timeLimit, problemInfo });
 }
 
 // 방 입장 발신 WS
@@ -52,17 +62,22 @@ export function sendQuestion(roomId: number, content: string) {
   publishWS(`/app/games/${roomId}/question`, { question: content });
 }
 
-// 답변 발신 WS (작업 중)
-export function sendReply(roomId: number, content: string) {
-  publishWS(`/app/games/${roomId}/respond-question`, { question: content });
+// 답변 발신 WS
+export function sendReply(roomId: number, questionerId: number, question: string, answerStatus: AnswerStatus) {
+  publishWS(`/app/games/${roomId}/respond-question`, { questionerId, question, answerStatus });
 }
 
 // 정답 추리 발신 WS
 export function sendAnswer(roomId: number, content: string) {
-  publishWS(`/app/games/${roomId}/guess`, { guess: content });
+  publishWS(`/app/games/${roomId}/guess`, { question: content });
 }
 
 // 정답 판정 발신 WS (작업 중)
-export function sendJudgement(roomId: number, content: string) {
-  publishWS(`/app/games/${roomId}/respond-guess`, { question: content });
+export function sendJudgement(roomId: number, senderId: number, guess: string, answerStatus: AnswerStatus) {
+  publishWS(`/app/games/${roomId}/respond-guess`, { senderId, guess, answerStatus });
+}
+
+// 턴 넘기기 발신 WS
+export function sendTurnOver(roomId: number) {
+  publishWS(`/app/games/${roomId}/pass-turn`);
 }

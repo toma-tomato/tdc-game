@@ -1,5 +1,5 @@
 // 게임방의 룸 상태 관리
-import { mockDataChatLogs, mockDataPlayerList } from "@/mockdata";
+import { mockDataPlayerList } from "@/mockdata";
 import type { ChatLog } from "@/types/chat";
 import type { RoomDetailResponse } from "@/types/roomDetail";
 import type { User } from "@/types/user";
@@ -8,16 +8,17 @@ import { create } from "zustand";
 // state 값 정의
 interface RoomStoreType {
   roomId: number;
-  title: string;
-  gameState: "waiting" | "in_game";
+  gameState: "WAITING" | "IN_GAME";
+  numPlayers: number;
   maxPlayers: number;
   hostId: number;
   players: User[];
   chattings: ChatLog[];
   nextChatlogId: number;
 
-  setRoom: (roomData: RoomDetailResponse, username: string) => void;
+  setRoom: (roomData: RoomDetailResponse) => void;
   resetRoom: () => void;
+  joinPlayer: (newPlayer: User, currentPlayers: number) => void;
   addChatting: (username: string, content: string, timestamp: string) => void;
   setHost: (newHostId: number) => void;
   toggleReady: (userId: number) => void;
@@ -26,41 +27,42 @@ interface RoomStoreType {
 
 const useRoomStore = create<RoomStoreType>()((set) => ({
   // initial state
-  roomId: -1,
-  title: "",
-  gameState: "waiting",
+  roomId: 0,
+  gameState: "WAITING",
+  numPlayers: 0,
   maxPlayers: 0,
   hostId: -1,
-  players: mockDataPlayerList,
-  chattings: mockDataChatLogs,
-  nextChatlogId: 21,
+  players: [],
+  chattings: [],
+  nextChatlogId: 0,
 
   // 방 입장 State Logic
   setRoom: (roomData: RoomDetailResponse) =>
-    set(() => {
-      const playerlist = roomData.participants;
-
-      return {
-        roomId: roomData.roomId,
-        title: roomData.title,
-        status: roomData.gameState,
-        maxPlayers: roomData.maxPlayers,
-        hostId: roomData.hostId,
-        players: playerlist,
-      };
-    }),
+    set(() => ({
+      roomId: roomData.roomId,
+      gameState: roomData.gameState,
+      maxPlayers: roomData.maxPlayers,
+      numPlayers: roomData.numPlayers,
+      hostId: roomData.hostId,
+      players: roomData.participants,
+    })),
 
   // 방 나가기 및 삭제 State Logic
   resetRoom: () =>
     set(() => ({
       roomId: -1,
-      title: "",
-      status: "waiting",
+      status: "WAITING",
       maxPlayers: 0,
       hostName: "",
       players: [],
       chattings: [],
       nextChatlogId: 0,
+    })),
+
+  joinPlayer: (newPlayer: User, currentPlayers: number) =>
+    set((state) => ({
+      players: [...state.players, newPlayer],
+      numPlayers: currentPlayers,
     })),
 
   // 채팅 상호작용 State Logic (system message도 포함)
@@ -111,14 +113,19 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
   toggleReady: (userId: number) =>
     set((state) => ({
       players: state.players.map((player) =>
-        player.id === userId ? { ...player, isReady: !player.isReady } : player
+        player.id === userId
+          ? {
+              ...player,
+              status: player.status === "STANDBY" ? "READY" : "STANDBY",
+            }
+          : player
       ),
     })),
 
   // 게임 시작 Logic
   setStatus: () =>
     set((state) => ({
-      gameState: state.gameState === "waiting" ? "in_game" : "waiting",
+      gameState: state.gameState === "WAITING" ? "IN_GAME" : "WAITING",
     })),
 }));
 

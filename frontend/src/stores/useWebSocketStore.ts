@@ -1,22 +1,31 @@
 import { Client, StompSubscription } from "@stomp/stompjs";
 import { create } from "zustand";
 
-type WebsocketStoreType = {
+interface WebsocketStoreType {
+  // Stomp Clinet
   client: Client | null;
+  // 구독 채널 리스트
   subscriptions: Record<string, StompSubscription>;
+  // 새로 고침 시 구독 복원을 위한 상태
+  currentRoomId: number | null;
 
+  // WS Client 설정
   setClient: (client: Client | null) => void;
+  // 구독 채널 State 전이 함수
   addSubscription: (topic: string, sub: StompSubscription) => void;
   getSubscription: (topic: string) => StompSubscription | undefined;
   getAllSubscriptions: () => Record<string, StompSubscription>;
   removeSubscription: (topic: string) => void;
   clearAllSubscriptions: () => void;
-};
+  // 방 설정
+  setCurrentRoomId: (roomId: number | null) => void;
+}
 
 // 상태 표현
 const useWebsocketStore = create<WebsocketStoreType>((set, get) => ({
   client: null,
   subscriptions: {},
+  currentRoomId: null,
 
   // WS Client 설정
   setClient: (client) => set({ client }),
@@ -46,6 +55,9 @@ const useWebsocketStore = create<WebsocketStoreType>((set, get) => ({
   clearAllSubscriptions: () => {
     set({ subscriptions: {} });
   },
+
+  // 방 번호 설정
+  setCurrentRoomId: (roomId) => set(() => ({ currentRoomId: roomId })),
 }));
 
 export default useWebsocketStore;

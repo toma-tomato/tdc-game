@@ -1,5 +1,5 @@
 import type { ChatLog } from "./types/chat";
-import type { Interaction } from "./types/game";
+import { AnswerStatus, type Interaction } from "./types/game";
 import type { Problem } from "./types/problem";
 import type { RoomDetailResponse } from "./types/roomDetail";
 
@@ -136,9 +136,9 @@ export const mockDataPlayerList: RoomDetailResponse["participants"] = [
   // 1. 방장
   {
     id: 1,
-    name: "Craftor",
+    name: "test1111",
     isHost: true,
-    isReady: false,
+    status: "READY",
   },
 
   // 2. 참가자 (준비 X)
@@ -146,7 +146,7 @@ export const mockDataPlayerList: RoomDetailResponse["participants"] = [
     id: 2,
     name: "Baek_Kim_Chi",
     isHost: false,
-    isReady: false,
+    status: "READY",
   },
 
   // 3. 참가자 (준비 O)
@@ -154,7 +154,7 @@ export const mockDataPlayerList: RoomDetailResponse["participants"] = [
     id: 3,
     name: "연화설비",
     isHost: false,
-    isReady: true,
+    status: "READY",
   },
 ];
 
@@ -168,11 +168,10 @@ export const mockDataDefaultProblem: Problem = {
   모든 국민은 통신의 비밀을 침해받지 아니한다. 대법관의 임기는 6년으로 하며, 법률이 정하는 바에 의하여 연임할 수 있다.
   국회는 정부의 동의없이 정부가 제출한 지출예산 각항의 금액을 증가하거나 새 비목을 설치할 수 없다.
   법관이 중대한 심신상의 장해로 직무를 수행할 수 없을 때에는 법률이 정하는 바에 의하여 퇴직하게 할 수 있다.`,
-  difficulty: "normal",
+  difficulty: "NORMAL",
   genres: ["헌법"],
   createdBy: "system",
-  likes: 0,
-  problemType: "existing",
+  problemType: "EXISTING",
 };
 
 export const mockDataCreatedProblem: Problem = {
@@ -185,17 +184,40 @@ export const mockDataCreatedProblem: Problem = {
   모든 국민은 통신의 비밀을 침해받지 아니한다. 대법관의 임기는 6년으로 하며, 법률이 정하는 바에 의하여 연임할 수 있다.
   국회는 정부의 동의없이 정부가 제출한 지출예산 각항의 금액을 증가하거나 새 비목을 설치할 수 없다.
   법관이 중대한 심신상의 장해로 직무를 수행할 수 없을 때에는 법률이 정하는 바에 의하여 퇴직하게 할 수 있다.`,
-  difficulty: "normal",
+  difficulty: "NORMAL",
   genres: ["헌법"],
   createdBy: "Craftor",
-  likes: 0,
-  problemType: "existing",
+  problemType: "CUSTOM",
 };
 
 export const mockDataQuestionInfo: Interaction = {
   id: 1,
   type: "question",
-  player: "Craftor",
+  username: "Craftor",
   content: "남자는 어떤 직업을 가지고 있었나요?",
-  status: "pending",
+  status: AnswerStatus.PENDING,
+};
+
+export const testuser1 = {
+  userId: 1,
+  username: "social1111",
+  nickname: "test1111",
+  Authorization:
+    "eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6MSwibmlja25hbWUiOiJ0ZXN0MTExMSIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mjk1ODAyLCJleHAiOjE3NTY4ODc4MDJ9.qe5oXJuK9JRLs7DVe7QJ-NJwrvfHqjV85Eo6k-Vzp1E",
+};
+
+export const testuser2 = {
+  userId: 2,
+  username: "social2222",
+  nickname: "test2222",
+  Authorization:
+    "eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6Miwibmlja25hbWUiOiJ0ZXN0MjIyMiIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mjk1ODQyLCJleHAiOjE3NTY4ODc4NDJ9.ko5C5LWlRZ030VZHEnCX9l26fTl-47tamKWxdy3LU0g",
+};
+
+export const testuser3 = {
+  userId: 3,
+  username: "social3333",
+  nickname: "test3333",
+  Authorization:
+    "eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6Mywibmlja25hbWUiOiJ0ZXN0MzMzMyIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mzk4OTY5LCJleHAiOjE3NTQ0ODUzNjl9.alsYouTQ6KsEPGZXh3S48FOqKvC8Raib-kZw4X41ATk",
 };

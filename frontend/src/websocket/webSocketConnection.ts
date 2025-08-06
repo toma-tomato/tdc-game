@@ -1,6 +1,8 @@
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import useWebsocket from "@/stores/useWebSocketStore";
+import { joinMyMsg, joinRoom } from "./subscription";
+import { testuser1, testuser2, testuser3 } from "@/mockdata";
 
 // 시스템 메시지를 출력하는 유틸 함수
 function addSystemMessage(message: string, type: "system" | "user" = "system") {
@@ -20,14 +22,14 @@ export function openConnect(): void {
     return;
   }
 
-  const { setClient, addSubscription } = useWebsocket.getState();
+  const { setClient } = useWebsocket.getState();
 
   try {
     addSystemMessage(`연결 시도 중...`, "system");
 
     // SockJS endpoint로 등록한 주소를 포함하여 기입
     const socket = new SockJS("http://70.12.247.130:8080/ws");
-    // const socket = new SockJS("http://i13a607.p.ssafy.io/ws");
+    // const socket = new SockJS("https://i13a607.p.ssafy.io/ws");
 
     // Client 정의
     const stompClient = new Client({
@@ -36,10 +38,9 @@ export function openConnect(): void {
       },
       // ✅ userId를 헤더에 담아 서버로 전달
       connectHeaders: {
-        socialId: "social1111",
-        nickname: "test1111",
-        Authorization:
-          "Bearer eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6MSwibmlja25hbWUiOiJ0ZXN0MTExMSIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mjk1ODAyLCJleHAiOjE3NTY4ODc4MDJ9.qe5oXJuK9JRLs7DVe7QJ-NJwrvfHqjV85Eo6k-Vzp1E",
+        socialId: testuser1.username,
+        nickname: testuser1.nickname,
+        Authorization: `Bearer ${testuser1.Authorization}`,
       },
 
       // // 디버그 Logging 설정
@@ -50,14 +51,13 @@ export function openConnect(): void {
       // 연결 성공
       onConnect: () => {
         addSystemMessage(`Websocket 연결 성공`, "system");
-
-        const subscription = stompClient.subscribe("/user/queue/game", (message) => {
-          const payload = JSON.parse(message.body);
-          console.log("공용 메시지 수신:", payload);
-        });
-
         setClient(stompClient);
-        addSubscription("/user/queue/game", subscription);
+        joinMyMsg();
+
+        const { currentRoomId } = useWebsocket.getState();
+        if (currentRoomId !== null) {
+          joinRoom(currentRoomId); // 🔁 새로고침 후 재접속 시 구독 복원
+        }
       },
 
       // Stomp 에러

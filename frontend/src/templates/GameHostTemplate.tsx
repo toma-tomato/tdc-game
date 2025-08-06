@@ -3,9 +3,10 @@ import GameRoomChatSection from "@/components/layout/GameRoomChatSection";
 import InGameProblemInfo from "@/components/layout/InGameProblemInfo";
 import InGamePlayerQuestion from "@/components/layout/InGamePlayerQuestion";
 import InGamePlayerAnswer from "@/components/layout/InGamePlayerAnswer";
+import useGameStore from "@/stores/gameStore";
 
 function GameHostTemplate() {
-  const isQuestion: boolean = true;
+  const currentQuestion = useGameStore((state) => state.currentQuestion);
 
   return (
     <div className="grid gap-4">
@@ -23,7 +24,11 @@ function GameHostTemplate() {
           <InGameProblemInfo />
 
           {/* 질문 응답 영역 */}
-          {isQuestion ? <InGamePlayerQuestion /> : <InGamePlayerAnswer />}
+          {currentQuestion?.type === "answer" ? (
+            <InGamePlayerAnswer />
+          ) : (
+            <InGamePlayerQuestion />
+          )}
         </div>
       </div>
     </div>

@@ -1,31 +1,30 @@
 import type { Problem } from "@/types/problem";
 import { create } from "zustand";
+import { devtools } from "zustand/middleware"
 
 interface problemStoreType {
   problemId: number;
   title: string;
   content: string;
   answer: string;
-  difficulty: "easy" | "normal" | "hard";
+  difficulty: 'EASY' | 'NORMAL' | 'HARD';
   genres: string[]; // 1~3개
   createdBy: string;
-  likes: number; // 좋아요 수
-  problemType: "existing" | "custom"; // 추후 AI 추가 예정
+  problemType: 'EXISTING' | 'CUSTOM'; // 추후 AI 추가 예정
   joinAsHost: (problem: Problem) => void;
   joinAsPlayer: (problem: Problem) => void;
   resetProblem: () => void;
 }
 
-const useProblemStore = create<problemStoreType>()((set) => ({
+const useProblemStore = create<problemStoreType>()(devtools((set) => ({
   problemId: -1,
   title: "",
   content: "",
   answer: "",
-  difficulty: "easy",
+  difficulty: "NORMAL",
   genres: [], // 1~3개
   createdBy: "",
-  likes: 0, // 좋아요 수
-  problemType: "existing", // 추후 AI 추가 예정
+  problemType: "EXISTING", // 추후 AI 추가 예정
 
   // 문제 정보 설정 (방장)
   joinAsHost: (problem: Problem) =>
@@ -37,7 +36,6 @@ const useProblemStore = create<problemStoreType>()((set) => ({
       difficulty: problem.difficulty,
       genres: problem.genres, // 1~3개
       createdBy: problem.createdBy,
-      likes: problem.likes, // 좋아요 수
       problemType: problem.problemType, // 추후 AI 추가 예정
     })),
 
@@ -50,7 +48,6 @@ const useProblemStore = create<problemStoreType>()((set) => ({
       difficulty: problem.difficulty,
       genres: problem.genres, // 1~3개
       createdBy: problem.createdBy,
-      likes: problem.likes, // 좋아요 수
       problemType: problem.problemType, // 추후 AI 추가 예정
     })),
 
@@ -61,12 +58,11 @@ const useProblemStore = create<problemStoreType>()((set) => ({
       title: "",
       content: "",
       answer: "",
-      difficulty: "easy",
+      difficulty: "NORMAL",
       genres: [], // 1~3개
       createdBy: "",
-      likes: 0, // 좋아요 수
-      problemType: "existing", // 추후 AI 추가 예정
+      problemType: "EXISTING", // 추후 AI 추가 예정
     })),
-}));
+})))
 
 export default useProblemStore;
