@@ -2,6 +2,7 @@ package com.ssafy.backend.game.controller;
 
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.service.GameService;
+import com.ssafy.backend.game.service.GameTimerService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import com.ssafy.backend.websocket.util.WebSocketUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +23,7 @@ public class GameController {
 
     private final GameService gameService;
     private final WebSocketNotificationService webSocketNotificationService;
+    private final GameTimerService gameTimerService;
 //    private final RoomService roomService;
 //    private final LobbyService lobbyService;
 
@@ -35,11 +37,19 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            GameInfoResponseDto result = gameService.startGame(roomId, userId);
+            GameInfoResultDto result = gameService.startGame(roomId, userId);
             log.info("게임 시작 성공: roomId={}", roomId);
 
+            // 게임 시작 타이머 설정
+            gameTimerService.startGameTimer(roomId, result.getTimeLimit(), () -> {
+                EndResponseDto endResponseDto = gameService.endGame(roomId);
+                endResponseDto.setPlayTime(gameTimerService.getElapsedTimeFormatted(roomId));
+                webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME", endResponseDto);
+            });
+
+
             // 방에 있는 모든 사용자에게 게임 시작 알림
-            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/game-started", "GAME_STARTED", result);
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/game-started", "GAME_STARTED", result.getGameInfoResponseDto());
             // todo; 로비에 방 상태 변경 알림 (게임 중으로 표시)
             /*                List<RoomInfoDto> updatedRooms = lobbyService.getAllRooms();
                 messagingTemplate.convertAndSend(
@@ -51,7 +61,7 @@ public class GameController {
             log.error("게임 시작 처리 중 예외: userId={}, roomId={}, error={}",
                     userId, roomId, e.getMessage());
 
-            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", "게임 시작 중 오류가 발생했습니다.");
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }
     }
 
@@ -170,6 +180,11 @@ public class GameController {
                     result.getQnA()); // 채팅 - QnA
 
             if (result.getIsEnd()) {
+                // playTime 설정
+                result.getEndResponseDto().setPlayTime(gameTimerService.getElapsedTimeFormatted(roomId));
+                // 타이머 삭제
+                gameTimerService.cancelGameTimer(roomId);
+
                 // 게임 종료를 모든 사용자에게 broadcast
                 webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME",
                         result.getEndResponseDto()); // 게임 종료 response
