@@ -20,10 +20,11 @@ const RoomPage = () => {
   const setProblem = useProblemStore.getState().joinAsHost;
   const players = mockDataPlayerList;
 
-  const params = useParams();
-  const roomId = Number(params.id);
+  // const params = useParams();
+  // const roomId = Number(params.id);
+  const roomId = 0;
 
-  const currentPlayer: User = players[0];
+  const currentPlayer: User = players[2];
 
   useEffect(() => {
     useWebsocketStore.getState().setCurrentRoomId(roomId);
@@ -63,15 +64,7 @@ const RoomPage = () => {
     }
   };
 
-  return (
-    <>
-      <div className="max-w-[1440px] mx-auto p-10">{templateStatus()}</div>
-      {/* 테스트용 HTML */}
-      <div>
-        {roomId} {gameState} {maxPlayers} {numPlayers} {hostId}
-      </div>
-    </>
-  );
+  return <div className="max-w-[1440px] mx-auto p-10">{templateStatus()}</div>;
 };
 
 export default RoomPage;

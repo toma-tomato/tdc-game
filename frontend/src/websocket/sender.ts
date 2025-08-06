@@ -26,9 +26,9 @@ function publishWS(destination: string, body?: object) {
 export function sendCreateRoom(
   maxPlayers: number,
   timeLimit: number,
-  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" }
+  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" | "AI" }
 ) {
-  publishWS('app/room/create', { maxPlayers, timeLimit, problemInfo });
+  publishWS("app/room/create", { maxPlayers, timeLimit, problemInfo });
 }
 
 // 방 입장 발신 WS
@@ -63,8 +63,17 @@ export function sendQuestion(roomId: number, content: string) {
 }
 
 // 답변 발신 WS
-export function sendReply(roomId: number, questionerId: number, question: string, answerStatus: AnswerStatus) {
-  publishWS(`/app/games/${roomId}/respond-question`, { questionerId, question, answerStatus });
+export function sendReply(
+  roomId: number,
+  questionerId: number,
+  question: string,
+  answerStatus: AnswerStatus
+) {
+  publishWS(`/app/games/${roomId}/respond-question`, {
+    questionerId,
+    question,
+    answerStatus,
+  });
 }
 
 // 정답 추리 발신 WS
@@ -73,8 +82,17 @@ export function sendAnswer(roomId: number, content: string) {
 }
 
 // 정답 판정 발신 WS (작업 중)
-export function sendJudgement(roomId: number, senderId: number, guess: string, answerStatus: AnswerStatus) {
-  publishWS(`/app/games/${roomId}/respond-guess`, { senderId, guess, answerStatus });
+export function sendJudgement(
+  roomId: number,
+  senderId: number,
+  guess: string,
+  answerStatus: AnswerStatus
+) {
+  publishWS(`/app/games/${roomId}/respond-guess`, {
+    senderId,
+    guess,
+    answerStatus,
+  });
 }
 
 // 턴 넘기기 발신 WS

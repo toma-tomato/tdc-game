@@ -144,7 +144,7 @@ export const mockDataPlayerList: RoomDetailResponse["participants"] = [
   // 2. 참가자 (준비 X)
   {
     id: 2,
-    name: "Baek_Kim_Chi",
+    name: "test2222",
     isHost: false,
     status: "READY",
   },
@@ -152,7 +152,7 @@ export const mockDataPlayerList: RoomDetailResponse["participants"] = [
   // 3. 참가자 (준비 O)
   {
     id: 3,
-    name: "연화설비",
+    name: "test3333",
     isHost: false,
     status: "READY",
   },

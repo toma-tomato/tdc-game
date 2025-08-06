@@ -33,7 +33,12 @@ interface GameStoreType {
     content: string
   ) => void;
 
-  putReply: (replyContent: AnswerStatus) => void;
+  addHistory: (
+    type: "question" | "answer",
+    playerId: number,
+    content: string,
+    replyContent: AnswerStatus
+  ) => void;
   // turnOver: (targetUserId: number) => void;
   syncTimer: (remainingTime: number) => void;
   gameOver: () => void;
@@ -98,11 +103,11 @@ const useGameStore = create<GameStoreType>()((set, get) => ({
     content: string
   ) =>
     set((state) => {
-      console.log(type, playerId, content);
       const newInteraction: Interaction = {
         id: playerId,
         username:
-          state.players.find((player) => player.id == playerId)?.name ?? "Unknown",
+          state.players.find((player) => player.id == playerId)?.name ??
+          "Unknown",
         type,
         content,
         status: AnswerStatus.PENDING,
@@ -114,16 +119,28 @@ const useGameStore = create<GameStoreType>()((set, get) => ({
     }),
 
   // 방장 (질문 및 답변) 응답 State Logic
-  putReply: (replyContent: AnswerStatus) => {
-    const { currentQuestion } = get();
-    if (!currentQuestion) return;
+  addHistory: (
+    type: "question" | "answer",
+    playerId: number,
+    content: string,
+    replyContent: AnswerStatus
+  ) =>
+    set((state) => {
+      const newInteraction: Interaction = {
+        id: playerId,
+        username:
+          state.players.find((player) => player.id == playerId)?.name ??
+          "Unknown",
+        type,
+        content,
+        status: replyContent,
+      };
 
-    const updatedQuestion = { ...currentQuestion, status: replyContent };
-    set((state) => ({
-      gameHistory: [...state.gameHistory, updatedQuestion],
-      nextInteractionId: state.nextInteractionId + 1,
-    }));
-  },
+      return {
+        gameHistory: [...state.gameHistory, newInteraction],
+        nextInteractionId: state.nextInteractionId + 1,
+      };
+    }),
 
   // 턴 넘기기 State Logic
   // turnOver: (targetUserId: number) =>

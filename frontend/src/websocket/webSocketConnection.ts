@@ -28,8 +28,8 @@ export function openConnect(): void {
     addSystemMessage(`연결 시도 중...`, "system");
 
     // SockJS endpoint로 등록한 주소를 포함하여 기입
-    const socket = new SockJS("http://70.12.247.130:8080/ws");
-    // const socket = new SockJS("https://i13a607.p.ssafy.io/ws");
+    // const socket = new SockJS("http://70.12.247.130:8080/ws");
+    const socket = new SockJS("https://i13a607.p.ssafy.io/ws");
 
     // Client 정의
     const stompClient = new Client({
@@ -38,9 +38,9 @@ export function openConnect(): void {
       },
       // ✅ userId를 헤더에 담아 서버로 전달
       connectHeaders: {
-        socialId: testuser1.username,
-        nickname: testuser1.nickname,
-        Authorization: `Bearer ${testuser1.Authorization}`,
+        socialId: testuser2.username,
+        nickname: testuser2.nickname,
+        Authorization: `Bearer ${testuser2.Authorization}`,
       },
 
       // // 디버그 Logging 설정

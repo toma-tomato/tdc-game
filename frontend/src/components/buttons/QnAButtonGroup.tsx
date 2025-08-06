@@ -59,7 +59,7 @@ const QnAButtonGroup = ({ question }: QnAButtonGroupProps) => {
           last:rounded-l-none
           not-first:border-l-0
           not-first:not-last:rounded-none"
-          onClick={() => keys.onClick()}
+          onClick={keys.onClick}
         >
           {keys.buttonLabel}
         </Button>
