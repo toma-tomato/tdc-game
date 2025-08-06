@@ -71,7 +71,8 @@ public class SecurityConfig {
                                 "/topic/**",                 // STOMP 서버 → 클라이언트 브로드캐스트
                                 "/queue/**",                  // STOMP 서버 → 클라이언트 개인 메시지\
                                 "swagger-ui/**",
-                                "v3/api-docs/**"
+                                "v3/api-docs/**",
+                                "/chat5.html" // todo; 삭제 예정 -> 개발용
 
                         ).permitAll()
                         // 나머지는 모두 인증 필요

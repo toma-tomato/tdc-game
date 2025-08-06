@@ -4,6 +4,7 @@ import com.ssafy.backend.entity.User;
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
+import com.ssafy.backend.memory.type.AnswerStatus;
 import com.ssafy.backend.memory.type.PlayerState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.repository.UserRepository;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -38,15 +40,18 @@ public class GameService {
         p1.setState(PlayerState.READY);
         Player p2 = new Player(2L, "2번");
         p2.setState(PlayerState.READY);
+        Player p3 = new Player(3L, "3번");
+        p3.setState(PlayerState.READY);
         testRoom.getPlayers().put(1L, p1);
         testRoom.getPlayers().put(2L, p2);
+        testRoom.getPlayers().put(3L, p3);
         testRoom.getPlayerOrder().add(1L);
         testRoom.getPlayerOrder().add(2L);
+        testRoom.getPlayerOrder().add(3L);
         testRoom.setSelectedProblem(Problem.builder().title("문제 테스트").build());
         roomRepository.save(testRoom);
 
         log.info("방 번호 test: {}", testRoomNum);
-        // todo throw로 변경예정;
 
         // 방 조회
         Room room = roomRepository.findById(roomId);
@@ -77,7 +82,7 @@ public class GameService {
 
         try {
             // 게임 객체 생성 및 초기화
-            Game game = new Game(room.getPlayerOrder(), room.getPlayers());
+            Game game = new Game(room.getPlayerOrder(), room.getPlayers(), userId);
             room.setCurrentGame(game); // todo; 방장은 어디감요? -> 같이 관리?
 
             // 최종 상태로 변경 (STARTING -> PLAYING)
@@ -85,6 +90,9 @@ public class GameService {
 
             // 저장 (인메모리에서는 이미 반영됨)
             roomRepository.save(room);
+
+            // 게임 시작 시간 설정
+            room.getCurrentGame().setGameStartTime(LocalDateTime.now());
 
             // 게임 정보 반환 (웹소켓 전송용)
             return createGameInfoDto(room, game);
@@ -97,39 +105,6 @@ public class GameService {
         }
     }
 
-//    /**
-//     * 답변 제출 처리
-//     */
-//    public AnswerResult submitAnswer(AnswerSubmitRequestDto requestDto) {
-//        log.debug("답변 처리: userId={}, answer={}", requestDto.getUserId(), requestDto.getAnswer());
-//
-//        Room room = roomRepository.findById(requestDto.getRoomId())
-//                .orElseThrow(() -> new IllegalArgumentException("방을 찾을 수 없습니다."));
-//
-//        Game game = room.getCurrentGame();
-//        if (game == null) {
-//            throw new IllegalStateException("진행 중인 게임이 없습니다.");
-//        }
-//
-//        // 1. 답변 검증
-//        boolean isCorrect = validateAnswer(game.getCurrentProblem(), requestDto.getAnswer());
-//
-//        // 2. 정답인 경우 다음 턴 진행
-//        NextTurnInfo nextTurnInfo = null;
-//        if (isCorrect) {
-//            nextTurnInfo = proceedToNextTurn(room, game);
-//        }
-//
-//        // 3. 게임 히스토리 저장
-//        saveAnswerHistory(game, requestDto.getUserId(), requestDto.getAnswer(), isCorrect);
-//
-//        return AnswerResult.builder()
-//                .correct(isCorrect)
-//                .message(isCorrect ? "정답입니다!" : "틀렸습니다.")
-//                .nextTurnInfo(nextTurnInfo)
-//                .build();
-//    }
-//
 //    /**
 //     * 플레이어 연결 해제 처리
 //     */
@@ -161,7 +136,7 @@ public class GameService {
 
     // === Private 메서드들 (순수 비즈니스 로직) ===
 
-    private ValidationResultDto validateGameStart(Room room, Long userId) { // todo; 여기서 바로 throw?
+    private ValidationResultDto validateGameStart(Room room, Long userId) {
         // 방장 권한 확인
         if (!userId.equals(room.getHostId())) {
             return ValidationResultDto.invalid("방장만 게임을 시작할 수 있습니다.");
@@ -201,10 +176,10 @@ public class GameService {
                                 GameInfoResponseDto.CurrentTurn.builder()
                                         .questionerId(game.getCurrentQuestionerId())
                                         .nickname("????????") //todo; 이걸 넣어야 하는지?
-                                        .turnIndex(game.getCurrentTurnIndex()).build())
+                                        .turnIndex(game.getCurrentTurnIndex()).build()) // todo; host 정보 추가
                         .players(
-                                new ArrayList<>(room.getPlayers().values())
-                        ) //todo; 게임에 있어야 하나?
+                                new ArrayList<>(game.getPlayers().values())
+                        )
                         .build()
                 ).build();
     }
@@ -233,7 +208,7 @@ public class GameService {
         // 질문 처리 로직
         try {
             // 다음 턴으로 이동 + 질문 횟수 차감
-            game.advanceTurn();
+//            game.advanceTurn();
 
             // 3. 응답 생성
             return QuestionResponseDto.builder()
@@ -249,7 +224,7 @@ public class GameService {
         }
     }
 
-    public AnswerResponseDto respondToQuestion(Long roomId, AnswerRequestDto answerRequestDto, Long userId) {
+    public AnswerResultDto respondToQuestion(Long roomId, AnswerRequestDto answerRequestDto, Long userId) {
         // 방 조회
         Room room = roomRepository.findById(roomId);
         if (room == null) {
@@ -270,31 +245,47 @@ public class GameService {
             throw new RuntimeException("질문이 유효하지 않습니다.");
         }
 
+        // todo; 중복 유효성 검사
+
         // 답변 처리 로직
-        try {
-            // QnA 질문-답변 저장
-            QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(), answerRequestDto.getAnswerStatus());
-            game.addQnA(qna);
+        // QnA 질문-답변 저장
+        QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(), answerRequestDto.getAnswerStatus());
+        game.addQnA(qna);
 
-            // 정답 시도 큐 확인
-            AnswerAttempt nextGuessDto = game.peekOptionalAnswer().orElse(new AnswerAttempt(null, null));
+        // 질문 횟수 차감
+        game.minusRemainingQuestions();
 
-            // 응답 생성
-            return AnswerResponseDto.builder()
-                    .qnA(QnA.builder()
-                            .historyType(HistoryType.QUESTION)
-                            .questionerId(answerRequestDto.getQuestionerId())
-                            .question(answerRequestDto.getQuestion())
-                            .answer(answerRequestDto.getAnswerStatus()).build())
-                    .nextGuessDto(AnswerResponseDto.GuessDto.builder()
-                            .senderId(nextGuessDto.getUserId())
-                            .guess(nextGuessDto.getAnswerText())
-                            .build())
+        // 정답 시도 큐 확인
+        Optional<AnswerAttempt> nextGuessDto = game.peekOptionalAnswer();
+
+        // 남은 정답 시도 없으면 -> 다음 차례 요청
+        if (nextGuessDto.isEmpty()) {
+            // 다음 차례 계산하기
+            game.advanceTurn();
+
+            Long nextQuestionerId = game.getCurrentQuestionerId();
+            User nextQuestioner = userRepository.findByUserId(nextQuestionerId)
+                    .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
+
+            return AnswerResultDto.builder()
+                    .hasRemainGuess(false)
+                    .qnA(qna)
+                    .nextTurnDto(NextTurnDto.builder()
+                            .nextPlayerId(nextQuestionerId)
+                            .nextPlayerNickname(nextQuestioner.getNickname()).build())
+                    .nextGuessDto(AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build())
                     .build();
-
-        } catch (Exception e) {
-            throw new RuntimeException("답변 처리 중 오류가 발생했습니다.");
         }
+
+        // 응답 생성
+        return AnswerResultDto.builder()
+                .hasRemainGuess(true)
+                .qnA(qna)
+                .nextGuessDto(AnswerResultDto.GuessDto.builder()
+                        .senderId(nextGuessDto.get().getUserId())
+                        .guess(nextGuessDto.get().getGuess())
+                        .build())
+                .build();
     }
 
     public ChatResponseDto sendGuess(Long roomId, QuestionRequestDto guessRequestDto, Long userId) {
@@ -313,6 +304,10 @@ public class GameService {
 //        if (game.isFinished()) {
 //            throw new RuntimeException("게임이 종료되었습니다.");
 //        }
+
+        if (guessRequestDto.getQuestion() == null) {
+            throw new RuntimeException("정답 시도가 유효하지 않습니다.");
+        }
 //
 //        // 유효성: 플레이어 존재 확인
         Player player = game.getPlayers().get(userId);
@@ -320,7 +315,7 @@ public class GameService {
 //            throw new RuntimeException("해당 유저는 게임에 참여하고 있지 않습니다.");
 //        }
 
-        //아니면 질문횟수 차감
+        //아니면 정답 시도 횟수 차감
         player.decrementAnswerAttempt();
 
         // 정답 시도 큐에 정답 시도 추가
@@ -354,6 +349,108 @@ public class GameService {
                 .message(chatRequestDto.getMessage())
                 .timestamp(LocalDateTime.now())
                 .build();
+    }
+
+    public JudgeResultDto respondToGuess(Long roomId, JudgeRequestDto judgeRequestDto, Long userId) {
+        // 방 조회
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        Game game = room.getCurrentGame();
+        if (game == null) {
+            throw new RuntimeException("게임을 찾을 수 없습니다.");
+        }
+
+        // 유효성 검사
+        if (!room.getHostId().equals(userId)) {
+            throw new RuntimeException("출제자만 답변할 수 있습니다.");
+        }
+
+        if (judgeRequestDto.getSenderId() == null || judgeRequestDto.getGuess() == null || judgeRequestDto.getAnswerStatus() == null) {
+            throw new RuntimeException("정답 판정 값이 유효하지 않습니다.");
+        }
+
+        AnswerAttempt answerAttempt = game.peekOptionalAnswer()
+                .orElseThrow(() -> new RuntimeException("잘못된 정답 시도 입니다."));
+        if (!answerAttempt.getGuess().equals(judgeRequestDto.getGuess()) || !answerAttempt.getUserId().equals(judgeRequestDto.getSenderId())) {
+            throw new RuntimeException("잘못된 정답 시도 입니다.");
+        }
+
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
+
+        // 답변 처리 로직
+        try {
+            // QnA 정답 시도 - 채점 결과 저장
+            game.popAnswer();
+            QnA qna = new QnA(HistoryType.GUESS, judgeRequestDto.getSenderId(), judgeRequestDto.getGuess(), judgeRequestDto.getAnswerStatus());
+            game.addQnA(qna);
+
+            // 전체 정답 시도 차감
+            game.decrementRemainingGuess();
+
+            // 맞았거나
+            // 모든 사람의 정답 시도 횟수를 다 소진한 경우
+            // 게임 종료
+            if (judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT || game.getRemainingGuess() <= 0) {
+                Problem problem = room.getSelectedProblem();
+                return JudgeResultDto.builder()
+                        .isEnd(true)
+                        .qnA(qna)
+                        .endResponseDto(EndResponseDto.builder()
+                                .endReason((judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT) ? "CORRECT_ANSWER" : "EXHAUSTED_ATTEMPTS")
+                                .winnerInfo(EndResponseDto.WinnerInfoDto.builder()
+                                        .winnerId(judgeRequestDto.getSenderId())
+                                        .nickname(user.getNickname()).build())
+                                .problem(EndResponseDto.ProblemDto.builder()
+                                        .title(problem.getTitle())
+                                        .content(problem.getContent())
+                                        .guess(judgeRequestDto.getGuess())
+                                        .answer(problem.getAnswer()).build())
+                                .totalQuestionCount(30 - game.getRemainingQuestions())
+                                .playTime(game.getFormattedPlayTime())
+                                .build())
+                        .build();
+            }
+
+            // 정답 시도 큐 확인
+            Optional<AnswerAttempt> nextGuessDto = game.peekOptionalAnswer();
+
+            // 남은 정답 시도가 없으면 -> 다음 차례 요청
+            if (nextGuessDto.isEmpty()) {
+                // 다음 차례 계산하기
+                game.advanceTurn();
+
+                Long nextQuestionerId = game.getCurrentQuestionerId();
+                User nextQuestioner = userRepository.findByUserId(nextQuestionerId)
+                        .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
+
+                return JudgeResultDto.builder()
+                        .isEnd(false)
+                        .hasRemainGuess(false)
+                        .qnA(qna)
+                        .nextTurnDto(NextTurnDto.builder()
+                                .nextPlayerId(nextQuestionerId)
+                                .nextPlayerNickname(nextQuestioner.getNickname()).build())
+                        .build();
+            }
+
+            //남은 정답 시도가 있으면 가장 오래된 정답 시도 보내기
+            return JudgeResultDto.builder()
+                    .isEnd(false)
+                    .qnA(qna)
+                    .hasRemainGuess(true)
+                    .guessDto(AnswerResultDto.GuessDto.builder()
+                            .senderId(nextGuessDto.get().getUserId())
+                            .guess(nextGuessDto.get().getGuess()).build())
+                    .build();
+
+        } catch (Exception e) {
+            throw new RuntimeException("정답 판정(채점) 중 오류가 발생했습니다.");
+        }
+
     }
 
 //    private boolean validateAnswer(Problem problem, String answer) {
