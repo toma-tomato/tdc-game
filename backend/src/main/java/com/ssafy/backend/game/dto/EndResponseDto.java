@@ -1,5 +1,6 @@
 package com.ssafy.backend.game.dto;
 
+import com.ssafy.backend.memory.Problem;
 import lombok.*;
 
 @Getter
@@ -7,6 +8,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EndResponseDto {
+    private Long roomId;
     private String endReason; // "CORRECT_ANSWER" or "TIMEOUT" or "EXHAUSTED_ATTEMPTS"
     private WinnerInfoDto winnerInfo;
     private ProblemDto problem;
@@ -32,5 +34,35 @@ public class EndResponseDto {
         private String content;
         private String guess;
         private String answer;
+    }
+
+    // 웹소켓 응답용
+    public static EndResponseDto createEndResponseDto(ProblemDto problemDto, Integer totalQuestionCount, String endReason, WinnerInfoDto winnerInfoDto) {
+        return EndResponseDto.builder()
+                .endReason(endReason)
+                .winnerInfo(winnerInfoDto)
+                .problem(problemDto)
+                .totalQuestionCount(totalQuestionCount)
+                .build();
+    }
+
+    // 이벤트용 (roomId 포함)
+    public static EndResponseDto createEvent(Long roomId, Problem problem, Integer remainingQuestions,
+                                             String endReason, Long senderId, String senderNickname, String guess) {
+        return EndResponseDto.builder()
+                .roomId(roomId)
+                .endReason(endReason)
+                .winnerInfo(WinnerInfoDto.builder()
+                        .winnerId(senderId)
+                        .nickname(senderNickname)
+                        .build())
+                .problem(ProblemDto.builder()
+                        .title(problem.getTitle())
+                        .content(problem.getContent())
+                        .guess(guess)
+                        .answer(problem.getAnswer())
+                        .build())
+                .totalQuestionCount(30 - remainingQuestions)
+                .build();
     }
 }

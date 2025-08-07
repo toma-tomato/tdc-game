@@ -2,7 +2,10 @@ package com.ssafy.backend.websocket.listener;
 
 import com.ssafy.backend.config.jwt.JWTUtil;
 import com.ssafy.backend.game.service.GameService;
+import com.ssafy.backend.memory.Game;
+import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.repository.RoomRepository;
+import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.room.dto.response.LeaveRoomResult;
 import com.ssafy.backend.room.dto.response.PlayerResponse;
 import com.ssafy.backend.room.dto.response.RoomResponse;
@@ -80,7 +83,16 @@ public class WebSocketEventListener {
         if (userId != null) {
             Long currentRoomId = roomRepository.getCurrentRoom(userId);
             if (currentRoomId != null) {
-                gameService.handlePlayerDisconnect(userId, currentRoomId);
+                // 게임 중인 사용자이면
+                Room room = roomRepository.findById(currentRoomId);
+                if (room != null) {
+                    Game game = room.getCurrentGame();
+                    if (game != null && room.getState() == RoomState.PLAYING && (room.getHostId().equals(userId) || game.getPlayers().get(userId) != null)) {
+                        gameService.handlePlayerDisconnect(userId, currentRoomId);
+                        return;
+                    }
+                }
+
                 try {
                     // 나간 참가자 ID 먼저 전송
                     webSocketNotificationService.sendToTopic("/topic/room/" + currentRoomId, "PLAYER_LEAVING", userId);
