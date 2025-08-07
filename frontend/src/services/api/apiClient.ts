@@ -90,10 +90,10 @@ class ApiClient {
    * GET 요청 수행
    */
   async get<T>(url: string, params?: object): Promise<T> {
-    const response = await this.instance.get<ApiSuccessResponse<T>>(url, {
+    const response = await this.instance.get(url, {
       params,
     });
-    return response.data.data;
+    return response.data.data ?? response.data;
   }
 
   /**
