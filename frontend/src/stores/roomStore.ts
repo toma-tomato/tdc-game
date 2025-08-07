@@ -85,20 +85,13 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
         player.id === userId
           ? {
               ...player,
-              status: player.status === "STANDBY" ? "READY" : "STANDBY",
+              status: player.status === "WAITING" ? "READY" : "WAITING",
             }
           : player
       ),
     })),
 
-  setStatus: () =>
-    set((state) => ({
-      gameState: state.gameState === "WAITING" ? "IN_GAME" : "WAITING",
-      players: state.players.map((player) => ({
-        ...player,
-        status: player.status !== "PLAYING" ? "PLAYING" : "STANDBY",
-      })),
-    })),
+  updateStatus: (players) => set(() => ({ players })),
 }));
 
 export default useRoomStore;

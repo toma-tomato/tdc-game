@@ -18,5 +18,5 @@ export interface RoomStoreType {
   addChatting: (username: string, content: string, timestamp: string) => void;
   setHost: (newHostId: number) => void;
   toggleReady: (userId: number) => void;
-  setStatus: () => void;
+  updateStatus: (players: User[]) => void;
 }

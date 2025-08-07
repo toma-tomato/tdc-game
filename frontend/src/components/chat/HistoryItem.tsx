@@ -17,7 +17,7 @@ interface HistoryItemProps {
 // 질문에 따른 스타일이 별도로 적용됩니다. 각 질문의 타입(질문, 답변),
 // 응답 종류(예, 아니오, 응답 없음, 상관 없음, 대기 중)에 따라 결정됩니다.
 const messageStyle = (msg: Interaction) => {
-  const isQuestion = msg.type === "question";
+  const isQuestion = msg.type === "QUESTION";
 
   switch (msg.status) {
 

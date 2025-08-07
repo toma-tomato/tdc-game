@@ -37,6 +37,7 @@ const RoomPage = () => {
         isHost: player.isHost,
         status: "READY",
       })),
+      timeLimit: 15,
     });
     joinRoom(roomId);
     setProblem({

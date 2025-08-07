@@ -1,4 +1,3 @@
-import type { Problem } from "../problem/problem";
 import type { User } from "../user";
 
 export interface RoomDetailResponse {

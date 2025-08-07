@@ -1,6 +1,7 @@
 import useGameStore from "@/stores/gameStore";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
+import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
 // 개인 메시지 수신 WS
@@ -8,6 +9,7 @@ import { type WebsocketResponse } from "@/types/game/game";
 export function onPersonal(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
   const payload = response.payload;
+  const myUserId = useUserStore.getState().userId;
   const addInteraction = useGameStore.getState().addInteraction;
   const setRoom = useRoomStore.getState().setRoom;
   const joinAsHost = useProblemStore.getState().joinAsHost;
@@ -71,6 +73,10 @@ export function onPersonal(response: WebsocketResponse) {
       break;
     }
 
+    // 준비 상태 내용 (참가자, 로직 없음)
+    case "READY_STATUS_CHANGED":
+      break;
+
     // 질문 수신 (방장)
     case "QUESTION_SEND":
       addInteraction(
@@ -132,7 +138,7 @@ export function onRoom(response: WebsocketResponse) {
 
   const payload = response.payload;
   const { gameStart, gameOver } = useGameStore.getState();
-  const setStatus = useRoomStore.getState().setStatus;
+  const updateStatus = useRoomStore.getState().updateStatus;
   const joinPlayer = useRoomStore.getState().joinPlayer;
 
   switch (response.eventType) {
@@ -147,6 +153,19 @@ export function onRoom(response: WebsocketResponse) {
         },
         payload.currentPlayers
       );
+      break;
+
+    // 준비 상태 업데이트
+    case "ROOM_READY_STATUS_UPDATED":
+      updateStatus(
+        payload.participants.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST" ? true : false,
+          status: "PLAYING",
+        }))
+      );
+
       break;
 
     // 게임 시작
@@ -217,6 +236,7 @@ export function onChat(response: WebsocketResponse) {
     }
   };
 
+  console.log(payload);
   switch (response.eventType) {
     // 상호 대화 정보 수신
     case "CHAT":
@@ -256,6 +276,7 @@ export function onChat(response: WebsocketResponse) {
       break;
     }
 
+    // 정답 답변 수신
     case "GUESS_SEND":
       addChatting(
         playerList.find((player) => player.id === payload.senderId)?.name ??

@@ -63,6 +63,8 @@ const useGameStore = create<GameStoreType>()((set) => ({
 
   addHistory: (type, playerId, content, replyContent) =>
     set((state) => {
+      if (!content.trim()) return {};
+
       const username =
         state.players.find((p) => p.id === playerId)?.name ?? "Unknown";
       const newInteraction: Interaction = {
@@ -83,6 +85,7 @@ const useGameStore = create<GameStoreType>()((set) => ({
 
       if (isDuplicate) return state;
       return {
+        currentQuestion: null,
         gameHistory: [...state.gameHistory, newInteraction],
         nextInteractionId: state.nextInteractionId + 1,
       };
