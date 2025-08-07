@@ -1,5 +1,5 @@
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import type { Interaction } from "@/types/game";
+import type { Interaction } from "@/types/game/game";
 import {
   MessageCircleQuestionMark,
   CircleCheck,

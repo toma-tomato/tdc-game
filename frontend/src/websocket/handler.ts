@@ -2,7 +2,7 @@ import useGameStore from "@/stores/gameStore";
 import useProblemStore from "@/stores/problemStore";
 // import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
-import { type WebsocketResponse } from "@/types/game";
+import { type WebsocketResponse } from "@/types/game/game";
 
 // 개인 메시지 수신 WS
 // /user/queue/game

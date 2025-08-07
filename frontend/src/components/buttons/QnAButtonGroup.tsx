@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { AnswerStatus, type Interaction, type PlayAction } from "@/types/game";
+import { AnswerStatus, type Interaction, type PlayAction } from "@/types/game/game";
 import { sendReply } from "@/websocket/sender";
 
 interface QnAButtonGroupProps {

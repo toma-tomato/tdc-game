@@ -7,7 +7,7 @@ import GenreFilter from "@/components/filters/GenreFilter";
 import ProblemFilter from "@/components/filters/ProblemFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
 import logo from "@/assets/logo.png";
-import type { RoomSummary } from "@/types/roomSummary";
+import type { RoomSummary } from "@/types/room/roomSummary";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
 import { useNavigate } from "react-router-dom";
 

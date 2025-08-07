@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import type { PlayAction } from "@/types/game";
+import type { PlayAction } from "@/types/game/game";
 import { sendAnswer, sendQuestion, sendTurnOver } from "@/websocket/sender";
 // import { useParams } from "react-router-dom";
 

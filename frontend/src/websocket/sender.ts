@@ -1,5 +1,5 @@
 import useWebsocketStore from "@/stores/useWebSocketStore";
-import { AnswerStatus } from "@/types/game";
+import { AnswerStatus } from "@/types/game/game";
 
 // 방 입장 요청을 WebSocket을 통해 서버에 발신하는 함수
 function publishWS(destination: string, body?: object) {

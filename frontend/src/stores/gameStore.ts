@@ -1,48 +1,8 @@
 // 게임방의 룸 상태 관리
-import { AnswerStatus, type Interaction } from "@/types/game";
+import { AnswerStatus, type Interaction } from "@/types/game/game";
 import type { GamePlayer } from "@/types/user";
+import type { GameStoreType } from "./types";
 import { create } from "zustand";
-
-interface GameStoreType {
-  // 게임 정보
-  roomId: number;
-  players: GamePlayer[];
-  remainingQuestions: number;
-  totalQuestions: number;
-
-  // 질문 정보
-  currentQuestion: Interaction | null;
-  gameHistory: Interaction[];
-
-  // 게임
-  currentTimer: number;
-
-  // State Logic 별도
-  nextInteractionId: number;
-
-  gameStart: (
-    roomId: number,
-    playerList: GamePlayer[],
-    remainingQuestions: number,
-    totalQuestions: number
-  ) => void;
-
-  addInteraction: (
-    type: "question" | "answer",
-    playerId: number,
-    content: string
-  ) => void;
-
-  addHistory: (
-    type: "question" | "answer",
-    playerId: number,
-    content: string,
-    replyContent: AnswerStatus
-  ) => void;
-  // turnOver: (targetUserId: number) => void;
-  syncTimer: (remainingTime: number) => void;
-  gameOver: () => void;
-}
 
 const useGameStore = create<GameStoreType>()((set, get) => ({
   // Initial State

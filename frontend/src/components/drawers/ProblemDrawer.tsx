@@ -22,7 +22,7 @@ import SearchFilter from "@/components/filters/SearchFilter";
 import DifficultySelect from "@/components/selects/DifficultySelect";
 import GenreSelectionGroup from "../selects/GenreSelectGroup";
 
-import type { Problem, SelectedProblem } from "@/types/problem";
+import type { Problem, SelectedProblem } from "@/types/problem/problem";
 
 import { useFilter } from "@/hooks/useFilter";
 import type { FilterState } from "@/types/filter"
