@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerClose } from "@/components/ui/drawer";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 
@@ -9,6 +9,7 @@ import CustomProblemForm from "./CustomProblemForm";
 
 import type { Problem, SelectedProblem } from "@/types/problem/problem";
 import { apiClient } from "@/services/api/apiClient";
+import { X } from "lucide-react";
 
 interface ProblemDrawerProps {
   onProblemSelect: (problem: SelectedProblem) => void;
@@ -26,7 +27,6 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
     console.error("문제 상세 조회 실패:", err);
   }
 };
-
 
   const handleConfirmExistingSelection = () => {
     if (!selectedProblem) return;
@@ -46,11 +46,20 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
       <DrawerTrigger asChild>
-        <Button variant="outline">사건 고르기</Button>
+        <Button variant="outline">사건 선택하기</Button>
       </DrawerTrigger>
       <DrawerContent className="h-[90%] px-6 py-4">
-        <DrawerHeader>
-          <DrawerTitle>사건 고르기</DrawerTitle>
+        <DrawerHeader className="flex flex-row justify-between text-center">
+          <DrawerTitle className="text-2xl">사건 선택하기</DrawerTitle>
+          <DrawerClose>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex items-center gap-2"
+          >
+            <X size={50} />
+          </Button>
+          </DrawerClose>
         </DrawerHeader>
 
         <Tabs defaultValue="existing" className="mt-4 w-full h-full">
