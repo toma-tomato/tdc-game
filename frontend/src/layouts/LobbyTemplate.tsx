@@ -6,15 +6,16 @@ import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
 import ProblemFilter from "@/components/filters/ProblemFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo_title_black.png";
 import type { RoomSummary } from "@/types/room/roomSummary";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import useUserStore from "@/stores/userStore";
 
 // 테스트용 방 정보
 const mockRooms: RoomSummary[] = [
   {
-    id: 1,
+    roomId: 1,
     title: "비 오는 밤의 살인사건",
     currentPlayers: 3,
     maxPlayers: 6,
@@ -26,7 +27,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "탐정김",
   },
   {
-    id: 2,
+    roomId: 2,
     title: "도서관의 비밀",
     currentPlayers: 2,
     maxPlayers: 4,
@@ -38,7 +39,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "셜록홈즈",
   },
   {
-    id: 3,
+    roomId: 3,
     title: "사라진 다이아몬드",
     currentPlayers: 4,
     maxPlayers: 4,
@@ -50,7 +51,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "명탐정코난",
   },
   {
-    id: 4,
+    roomId: 4,
     title: "카페의 수상한 손님",
     currentPlayers: 1,
     maxPlayers: 3,
@@ -62,7 +63,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "추리왕",
   },
   {
-    id: 5,
+    roomId: 5,
     title: "학교 괴담의 진실",
     currentPlayers: 5,
     maxPlayers: 6,
@@ -74,7 +75,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "고스트헌터",
   },
   {
-    id: 6,
+    roomId: 6,
     title: "회사 기밀 유출 사건",
     currentPlayers: 3,
     maxPlayers: 5,
@@ -103,6 +104,8 @@ const LobbyTemplate = () => {
     navigate(`/room/${roomId}`);
   };
 
+  const { userId } = useUserStore();
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-120px)]">
       {/* 좌측: 방 목록 (3/4 너비) */}
@@ -127,7 +130,11 @@ const LobbyTemplate = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {filteredRooms.map((room) => (
-                <RoomCard key={room.id} room={room} onClick={handleRoomClick} />
+                <RoomCard
+                  key={room.roomId}
+                  room={room}
+                  onClick={handleRoomClick}
+                />
               ))}
             </div>
           )}
@@ -137,7 +144,6 @@ const LobbyTemplate = () => {
       {/* 우측: 검색 + 필터 + 액션 (1/4 너비) */}
       <div className="bg-white rounded-lg border p-6 space-y-6">
         <div className="text-center">
-          <img src={logo} alt="로고" className="w-32 h-32 mx-auto mb-4" />
           <h3 className="font-semibold text-gray-900">검색 & 필터</h3>
         </div>
 
@@ -184,9 +190,14 @@ const LobbyTemplate = () => {
           />
         </div>
 
-        {/* 방만들기 버튼 */}
-        <div className="pt-4 border-t">
+        {/* 방만들기, 프로필 보기 */}
+        <div className="content-center gap-4">
           <CreateRoomDialog />
+          <Link to={`/users/${userId}`}>
+            <Button variant="outline" className="space-y-4">
+              내 프로필 보기
+            </Button>
+          </Link>
         </div>
 
         {/* 필터 상태 표시 */}
@@ -217,6 +228,10 @@ const LobbyTemplate = () => {
             )
           </div>
         )}
+
+        <div className="text-center">
+          <img src={logo} alt="로고" className="mx-auto" />
+        </div>
       </div>
     </div>
   );
