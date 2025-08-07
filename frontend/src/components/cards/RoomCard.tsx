@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Users } from "lucide-react";
-import type { RoomSummary } from "@/types/roomSummary";
+import type { RoomSummary } from "@/types/room/roomSummary";
 
 interface RoomCardProps {
   room: RoomSummary;

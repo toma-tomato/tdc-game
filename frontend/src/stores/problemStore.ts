@@ -1,22 +1,9 @@
-import type { Problem } from "@/types/problem";
+import type { Problem } from "@/types/problem/problem";
+import type { ProblemStoreType } from "./types";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware"
 
-interface problemStoreType {
-  problemId: number;
-  title: string;
-  content: string;
-  answer: string;
-  difficulty: 'EASY' | 'NORMAL' | 'HARD';
-  genres: string[]; // 1~3개
-  createdBy: string;
-  problemType: 'EXISTING' | 'CUSTOM'; // 추후 AI 추가 예정
-  joinAsHost: (problem: Problem) => void;
-  joinAsPlayer: (problem: Problem) => void;
-  resetProblem: () => void;
-}
-
-const useProblemStore = create<problemStoreType>()(devtools((set) => ({
+const useProblemStore = create<ProblemStoreType>()(devtools((set) => ({
   problemId: -1,
   title: "",
   content: "",
@@ -24,7 +11,7 @@ const useProblemStore = create<problemStoreType>()(devtools((set) => ({
   difficulty: "NORMAL",
   genres: [], // 1~3개
   createdBy: "",
-  problemType: "EXISTING", // 추후 AI 추가 예정
+  problemType: "EXISTING",
 
   // 문제 정보 설정 (방장)
   joinAsHost: (problem: Problem) =>
@@ -61,7 +48,7 @@ const useProblemStore = create<problemStoreType>()(devtools((set) => ({
       difficulty: "NORMAL",
       genres: [], // 1~3개
       createdBy: "",
-      problemType: "EXISTING", // 추후 AI 추가 예정
+      problemType: "EXISTING",
     })),
 })))
 

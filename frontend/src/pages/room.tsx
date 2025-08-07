@@ -1,6 +1,6 @@
-import WaitingTemplate from "@/templates/WaitingTemplate";
-import GameHostTemplate from "@/templates/GameHostTemplate";
-import GamePlayerTemplate from "@/templates/GamePlayerTemplate";
+import WaitingTemplate from "@/layouts/WaitingTemplate";
+import GameHostTemplate from "@/layouts/GameHostTemplate";
+import GamePlayerTemplate from "@/layouts/GamePlayerTemplate";
 import { useEffect, type ReactNode } from "react";
 import type { User } from "@/types/user";
 import { useParams } from "react-router-dom";

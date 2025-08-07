@@ -1,5 +1,5 @@
 import { joinLobby, leaveLobby } from "@/websocket/subscription";
-import LobbyTemplate from "@/templates/LobbyTemplate";
+import LobbyTemplate from "@/layouts/LobbyTemplate";
 import { useEffect } from "react";
 import useWebsocketStore from "@/stores/useWebSocketStore";
 

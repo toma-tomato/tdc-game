@@ -14,8 +14,8 @@ import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
 import ProblemDrawer from "../drawers/ProblemDrawer";
 
-import type { SelectedProblem } from "@/types/problem";
-import type { CreateRoomRequest } from "@/types/roomRequest";
+import type { SelectedProblem } from "@/types/problem/problem";
+import type { CreateRoomRequest } from "@/types/room/roomRequest";
 import { sendCreateRoom } from "@/websocket/sender";
 
 const CreateRoomDialog = () => {

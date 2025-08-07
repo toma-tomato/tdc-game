@@ -14,8 +14,8 @@ import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
 import ProblemDrawer from "../drawers/ProblemDrawer";
 
-import type { SelectedProblem } from "@/types/problem";
-import type { RoomDetailResponse } from "@/types/roomDetail";
+import type { SelectedProblem } from "@/types/problem/problem";
+import type { RoomDetailResponse } from "@/types/room/roomDetail";
 
 interface ChangeRoomDialogProps {
   roomInfo: RoomDetailResponse;

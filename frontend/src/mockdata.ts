@@ -1,7 +1,7 @@
 import type { ChatLog } from "./types/chat";
-import { AnswerStatus, type Interaction } from "./types/game";
-import type { Problem } from "./types/problem";
-import type { RoomDetailResponse } from "./types/roomDetail";
+import { AnswerStatus, type Interaction } from "./types/game/game";
+import type { Problem } from "./types/problem/problem";
+import type { RoomDetailResponse } from "./types/room/roomDetail";
 
 export const mockDataChatLogs: ChatLog[] = [
   {

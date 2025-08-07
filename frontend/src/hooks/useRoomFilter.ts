@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import type { RoomSummary } from '@/types/roomSummary';
+import type { RoomSummary } from '@/types/room/roomSummary';
 
 interface FilterState {
   difficulties: ('easy' | 'normal' | 'hard')[];
