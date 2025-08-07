@@ -1,9 +1,6 @@
 package com.ssafy.backend.game.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Getter
 @Builder
@@ -14,6 +11,7 @@ public class EndResponseDto {
     private WinnerInfoDto winnerInfo;
     private ProblemDto problem;
     private int totalQuestionCount;
+    @Setter
     private String playTime;
 
     @Getter
