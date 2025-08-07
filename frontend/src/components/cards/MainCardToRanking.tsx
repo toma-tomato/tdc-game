@@ -13,9 +13,9 @@ const MainCardToRanking = () => {
   return (
     <Card className="w-full max-w-sm text-center">
       <CardHeader>
-        <CardTitle>사건 랭킹</CardTitle>
+        <CardTitle>인기 사건 랭킹</CardTitle>
         <CardDescription>
-          <p>지금까지 플레이된 사건의 순위를 볼 수 있습니다.</p>
+          <p>지금까지 플레이된 사건의 인기 랭킹을 볼 수 있습니다.</p>
           </CardDescription>
       </CardHeader>
       <CardContent>
