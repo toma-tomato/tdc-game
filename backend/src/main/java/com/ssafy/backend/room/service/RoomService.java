@@ -92,7 +92,7 @@ public class RoomService {
 
             // 플레이어 추가
             Player player = new Player(userId, nickname);
-            player.setRole(PlayerRole.HOST);
+            player.setRole(PlayerRole.PARTICIPANT);
             player.setState(PlayerState.READY); // 게임 중 상태 (아직 게임 시작 전이므로 의미없음)
             player.setReadyState(ReadyState.WAITING); // 참가자의 대기방 준비 상태는 WAITING으로 시작
 
@@ -352,7 +352,7 @@ public class RoomService {
     }
 
     // 준비 상태 변경
-    public ReadyStatusChangeResult changeReadyStatus(Long roomId, Long userId, String readyStatusStr) {
+    public ReadyStateChangeResult changeReadyState(Long roomId, Long userId, ReadyState readyStateStr) {
         Room room = roomRepository.findById(roomId);
         if (room == null) {
             throw new RuntimeException("방을 찾을 수 없습니다.");
@@ -372,9 +372,9 @@ public class RoomService {
             // 준비 상태 변환
             ReadyState newReadyState;
             try {
-                newReadyState = ReadyState.valueOf(readyStatusStr);
+                newReadyState = readyStateStr;
             } catch (IllegalArgumentException e) {
-                throw new RuntimeException("유효하지 않은 준비 상태입니다: " + readyStatusStr);
+                throw new RuntimeException("유효하지 않은 준비 상태입니다: " + readyStateStr);
             }
 
             // 플레이어 준비 상태 변경
@@ -393,10 +393,10 @@ public class RoomService {
             // 저장
             roomRepository.save(room);
 
-            log.info("준비 상태 변경: roomId={}, userId={}, newReadyStatus={}, allReady={}, canStartGame={}",
+            log.info("준비 상태 변경: roomId={}, userId={}, newReadyState={}, allReady={}, canStartGame={}",
                     roomId, userId, newReadyState, allReady, canStartGame);
 
-            return ReadyStatusChangeResult.success(room, userId, newReadyState, allReady, canStartGame);
+            return ReadyStateChangeResult.success(room, userId, newReadyState, allReady, canStartGame);
         }
     }
 

@@ -275,31 +275,30 @@ public class RoomController {
 
     // 준비 상태 변경
     @MessageMapping("/room/ready")
-    public void changeReadyStatus(@Payload ReadyStatusChangeRequest request, SimpMessageHeaderAccessor headerAccessor) {
+    public void changeReadyState(@Payload ReadyStateChangeRequest request, SimpMessageHeaderAccessor headerAccessor) {
         Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-        String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
 
         try {
-            ReadyStatusChangeResult result = roomService.changeReadyStatus(request.getRoomId(), userId, request.getReadyState());
+            ReadyStateChangeResult result = roomService.changeReadyState(request.getRoomId(), userId, request.getReadyState());
 
             // 본인에게 준비 상태 변경 결과 알림
-            ReadyStatusChangeResult.PersonalStatusChange personalResponse =
-                    ReadyStatusChangeResult.PersonalStatusChange.builder()
+            ReadyStateChangeResult.PersonalStatusChange personalResponse =
+                    ReadyStateChangeResult.PersonalStatusChange.builder()
                             .success(true)
                             .userId(userId)
-                            .newStatus(result.getNewReadyState().name())
+                            .newState(result.getNewReadyState())
                             .message(result.getNewReadyState().getDescription() + "로 변경되었습니다.")
                             .build();
 
             webSocketNotificationService.sendToUser(userId, "/queue/room", "READY_STATUS_CHANGED", personalResponse);
 
             // 방의 모든 참가자에게 준비 상태 업데이트 브로드캐스트
-            ReadyStatusChangeResult.RoomReadyStatusUpdate broadcastResponse =
-                    ReadyStatusChangeResult.RoomReadyStatusUpdate.from(result.getRoom(), result.isAllReady(), result.isCanStartGame());
+            ReadyStateChangeResult.RoomReadyStateUpdate broadcastResponse =
+                    ReadyStateChangeResult.RoomReadyStateUpdate.from(result.getRoom(), result.isAllReady(), result.isCanStartGame());
 
             webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "ROOM_READY_STATUS_UPDATED", broadcastResponse);
 
-            log.info("준비 상태 변경 완료: roomId={}, userId={}, newReadyStatus={}, allReady={}",
+            log.info("준비 상태 변경 완료: roomId={}, userId={}, newReadyState={}, allReady={}",
                     request.getRoomId(), userId, result.getNewReadyState(), result.isAllReady());
 
         } catch (Exception e) {

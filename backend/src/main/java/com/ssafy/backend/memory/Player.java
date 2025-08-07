@@ -27,7 +27,7 @@ public class Player {
     }
 
     // 준비 상태 토글 메서드
-    public void toggleReadyStatus() {
+    public void toggleReadyState() {
         this.readyState = (this.readyState == ReadyState.READY) ? ReadyState.WAITING : ReadyState.READY;
     }
 
