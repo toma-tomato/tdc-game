@@ -374,6 +374,9 @@ public class GameService {
                 // 게임 종료 이벤트 발행
                 eventPublisher.publishEvent(endResponseDto);
 
+                // 게임 삭제
+                deleteGameInfo(roomId);
+
                 return JudgeResultDto.builder()
                         .isEnd(true)
                         .qnA(qna)
@@ -466,6 +469,9 @@ public class GameService {
 
         // 게임 종료 이벤트 발행
         eventPublisher.publishEvent(endResponseDto);
+
+        // 게임 삭제
+        deleteGameInfo(roomId);
     }
 
     // 참가자 이탈 처리
@@ -488,6 +494,9 @@ public class GameService {
 
             // 게임 종료 event 발행
             eventPublisher.publishEvent(endResponseDto);
+
+            // 게임 삭제
+            deleteGameInfo(roomId);
             log.debug("게임 종료: reason={}", endResponseDto.getEndReason());
             return;
         }
@@ -514,7 +523,25 @@ public class GameService {
 
             // 게임 종료 event 발행
             eventPublisher.publishEvent(endResponseDto);
+
+            // 게임 삭제
+            deleteGameInfo(roomId);
         }
+    }
+
+    private void deleteGameInfo(Long roomId) {
+        Room room = roomRepository.findById(roomId);
+
+        // 게임 삭제
+        room.setCurrentGame(null);
+
+        // room 상태 변경
+        room.setState(RoomState.RESULT);
+
+        // player 상태 변경
+        room.getPlayers().values().forEach(player -> {
+            player.setReadyState(ReadyState.WAITING);
+        });
     }
 
 }
