@@ -1,6 +1,7 @@
 package com.ssafy.backend.memory;
 
 import com.ssafy.backend.memory.type.PlayerRole;
+import com.ssafy.backend.memory.type.PlayerState;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -59,6 +60,7 @@ public class Game {
                     // 복사 생성자로 게임용 Player 생성
                     // Player gamePlayer = Player.forGame(roomPlayer);
                     // todo; 얕은 복사 상태임
+                    gamePlayer.setState(PlayerState.PLAYING);
 
                     // 역할 설정
                     if (gamePlayer.getUserId().equals(currentQuestionerId)) {
