@@ -5,7 +5,7 @@ import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.AnswerStatus;
-import com.ssafy.backend.memory.type.PlayerState;
+import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
@@ -38,11 +38,11 @@ public class GameService {
         testRoom.setState(RoomState.WAITING);
         testRoom.setHostId(1L);
         Player p1 = new Player(1L, "1번");
-        p1.setState(PlayerState.READY);
+        p1.setReadyState(ReadyState.READY);
         Player p2 = new Player(2L, "2번");
-        p2.setState(PlayerState.READY);
+        p2.setReadyState(ReadyState.READY);
         Player p3 = new Player(3L, "3번");
-        p3.setState(PlayerState.READY);
+        p3.setReadyState(ReadyState.READY);
         testRoom.getPlayers().put(1L, p1);
         testRoom.getPlayers().put(2L, p2);
         testRoom.getPlayers().put(3L, p3);
@@ -125,9 +125,9 @@ public class GameService {
             return ValidationResultDto.invalid("최소 2명 이상이어야 게임을 시작할 수 있습니다.");
         }
 
-        // 모든 참가자 준비 완료 확인 todo; playerReadyState 로 수정하기
+        // 모든 참가자 준비 완료 확인
         boolean allReady = room.getPlayers().values().stream()
-                .allMatch(player -> player.getState() == PlayerState.READY);
+                .allMatch(player -> player.getReadyState() == ReadyState.READY);
 
         if (!allReady) {
             return ValidationResultDto.invalid("모든 참가자가 준비 완료 상태여야 합니다.");
