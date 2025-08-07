@@ -17,6 +17,7 @@ public class CorsConfig implements WebMvcConfigurer {
                 .allowedOriginPatterns("*")
                 .allowedMethods("*")
                 .allowedHeaders("*")
+                .exposedHeaders("Authorization")
                 .allowCredentials(true);
     }
 
@@ -26,6 +27,13 @@ public class CorsConfig implements WebMvcConfigurer {
         configuration.setAllowedOriginPatterns(java.util.List.of("*"));
         configuration.setAllowedMethods(java.util.List.of("*"));
         configuration.setAllowedHeaders(java.util.List.of("*"));
+
+        configuration.setExposedHeaders(java.util.List.of(
+            "Authorization",
+            "Content-Type",
+            "Cache-Control"
+        ));
+
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
