@@ -45,8 +45,13 @@ export function useGoogleAuth() {
 
               // 사용자 정보 가져오기
               const userResponse = await fetch(
-                `https://www.googleapis.com/oauth2/v2/userinfo?access_token=${response.access_token}`
-              );
+                  'https://www.googleapis.com/oauth2/v2/userinfo',
+                  {
+                    headers: {
+                      'Authorization': `Bearer ${response.access_token}`
+                    }
+                  }
+                );
               
               if (!userResponse.ok) {
                 throw new Error('Failed to fetch user info');
@@ -82,11 +87,6 @@ export function useGoogleAuth() {
         }
       );
 
-      console.log('=== axios 로그인 응답 ===');
-      console.log('응답 상태:', response.status);
-      console.log('응답 데이터:', response.data);
-      console.log('응답 헤더:', response.headers);
-
       // 404는 신규 사용자
       if (response.status === 404) {
         console.log('신규 사용자 - 회원가입 페이지로 이동');
@@ -96,34 +96,7 @@ export function useGoogleAuth() {
       }
 
       // 4. 토큰 저장 - axios에서는 headers 객체로 접근
-      let accessToken: string | null = null;
-      
-      // axios response.headers는 객체이므로 직접 접근 가능
-      if (response.headers.authorization) {
-        accessToken = response.headers.authorization.replace('Bearer ', '');
-        console.log('✅ authorization 헤더에서 토큰 추출:', accessToken);
-      } else if (response.headers.Authorization) {
-        accessToken = response.headers.Authorization.replace('Bearer ', '');
-        console.log('✅ Authorization 헤더에서 토큰 추출:', accessToken);
-      } else if (response.headers['authorization']) {
-        accessToken = response.headers['authorization'].replace('Bearer ', '');
-        console.log('✅ authorization[문자열] 헤더에서 토큰 추출:', accessToken);
-      } else if (response.headers['Authorization']) {
-        accessToken = response.headers['Authorization'].replace('Bearer ', '');
-        console.log('✅ Authorization[문자열] 헤더에서 토큰 추출:', accessToken);
-      }
-      
-      // 헤더에 없으면 응답 바디에서 확인
-      if (!accessToken && response.data.accessToken) {
-        accessToken = response.data.accessToken;
-        console.log('✅ 응답 바디에서 토큰 추출:', accessToken);
-      }
-      
-      // 중첩된 data 구조 확인
-      if (!accessToken && response.data.data?.accessToken) {
-        accessToken = response.data.data.accessToken;
-        console.log('✅ 응답 바디 data에서 토큰 추출:', accessToken);
-      }
+      let accessToken: string | null = response.headers.authorization;
       
       if (!accessToken) {
         console.error('❌ 토큰을 찾을 수 없습니다!');
