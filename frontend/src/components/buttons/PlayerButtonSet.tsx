@@ -8,7 +8,7 @@ const PlayerButtonSet = () => {
   const players = useRoomStore((state) => state.players);
   const myUserId = useUserStore(state => state.userId);
 
-  const isReady = players.find((player) => player.id = myUserId)?.isReady;
+  const isReady = players.find((player) => player.id = myUserId)?.status;
   
   const onToggleReady = () => {
     toggleReady(myUserId);
@@ -24,7 +24,7 @@ const PlayerButtonSet = () => {
         className="h-full text-[24px]"
         onClick={onToggleReady}
       >
-        {!isReady ? "게임 준비" : "준비 취소"}
+        {isReady === "STANDBY" ? "게임 준비" : "준비 취소"}
       </Button>
     </Card>
   );

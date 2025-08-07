@@ -23,11 +23,11 @@ function WaitingTemplate({ players }: WaitingTemplateProps) {
         <GameRoomChatSection />
 
         {/* 문제/참가자/버튼 섹션 */}
-        <div className="grid grid-rows-[3fr_2fr] gap-4">
+        <div className="max-h-[700px] grid gap-4">
           {/* 문제 정보 */}
           <WaitingProblemInfo />
 
-          {/* 참가자 + 버튼 (3:1 비율) */}
+          {/* 참가자 + 버튼 (3:2 비율) */}
           <div className="grid grid-cols-[3fr_2fr] gap-4">
             {/* 참가자 패널 */}
             <PlayerListPanel />

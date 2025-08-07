@@ -18,7 +18,7 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
   // [대기중] 상태만 클릭하도록 제어
   const handleClick = () => {
     if (room.gameState === "waiting") {
-      onClick(room.id);
+      onClick(room.roomId);
     }
   };
 
@@ -63,7 +63,7 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
       <CardHeader>
         {/* 방 번호 */}
         <CardDescription className="flex flex-wrap gap-1 text-xs text-muted-foreground right-2">
-          사건번호 #{room.id}
+          사건번호 #{room.roomId}
           {/* 방 상태 : 대기 중, 게임 중 */}
           {/* 이후 뱃지 -> 테두리 색상으로 변경 */}
           <Badge

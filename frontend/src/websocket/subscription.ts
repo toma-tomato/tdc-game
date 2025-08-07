@@ -1,5 +1,5 @@
 import useWebsocketStore from "@/stores/useWebSocketStore";
-import { onChat, onLobby, onPersonal, onHistory, onGameStart, onRoom } from "./handler";
+import { onChat, onLobby, onPersonal, onHistory, onRoom } from "./handler";
 
 // Subscription 관리 함수
 const LOBBY_TOPIC = "/topic/lobby";
@@ -56,7 +56,7 @@ export function leaveMyMsg() {
     removeSubscription(MY_TOPIC);
   }
 
-  console.log("로비 퇴장 완료");
+  console.log("로그아웃 완료");
 }
 
 // 방 입장 WS
@@ -70,7 +70,6 @@ export function joinRoom(roomId: number) {
     { topic: `/topic/games/${roomId}`, handler: onRoom },
     { topic: `/topic/games/${roomId}/chat`, handler: onChat },
     { topic: `/topic/games/${roomId}/history`, handler: onHistory },
-    { topic: `/topic/games/${roomId}/start`, handler: onGameStart },
   ];
 
   subsData.forEach(({ topic, handler }) => {
@@ -93,7 +92,6 @@ export function leaveRoom(roomId: number) {
     `/topic/games/${roomId}`,
     `/topic/games/${roomId}/chat`,
     `/topic/games/${roomId}/history`,
-    `/topic/games/${roomId}/start`,
   ];
 
   topicsToLeave.forEach((topic) => {

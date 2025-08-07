@@ -14,7 +14,7 @@ import { useNavigate } from "react-router-dom";
 // 테스트용 방 정보
 const mockRooms: RoomSummary[] = [
   {
-    id: 1,
+    roomId: 1,
     title: "비 오는 밤의 살인사건",
     currentPlayers: 3,
     maxPlayers: 6,
@@ -26,7 +26,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "탐정김",
   },
   {
-    id: 2,
+    roomId: 2,
     title: "도서관의 비밀",
     currentPlayers: 2,
     maxPlayers: 4,
@@ -38,7 +38,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "셜록홈즈",
   },
   {
-    id: 3,
+    roomId: 3,
     title: "사라진 다이아몬드",
     currentPlayers: 4,
     maxPlayers: 4,
@@ -50,7 +50,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "명탐정코난",
   },
   {
-    id: 4,
+    roomId: 4,
     title: "카페의 수상한 손님",
     currentPlayers: 1,
     maxPlayers: 3,
@@ -62,7 +62,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "추리왕",
   },
   {
-    id: 5,
+    roomId: 5,
     title: "학교 괴담의 진실",
     currentPlayers: 5,
     maxPlayers: 6,
@@ -74,7 +74,7 @@ const mockRooms: RoomSummary[] = [
     hostName: "고스트헌터",
   },
   {
-    id: 6,
+    roomId: 6,
     title: "회사 기밀 유출 사건",
     currentPlayers: 3,
     maxPlayers: 5,
@@ -127,7 +127,7 @@ const LobbyTemplate = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {filteredRooms.map((room) => (
-                <RoomCard key={room.id} room={room} onClick={handleRoomClick} />
+                <RoomCard key={room.roomId} room={room} onClick={handleRoomClick} />
               ))}
             </div>
           )}
