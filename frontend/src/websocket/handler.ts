@@ -262,7 +262,7 @@ export function onChat(response: WebsocketResponse) {
         playerList.find((player) => player.id === payload.senderId)?.name ??
           "Unknown",
         payload.guess,
-        Date()
+        new String(Date())
       );
       break;
 
