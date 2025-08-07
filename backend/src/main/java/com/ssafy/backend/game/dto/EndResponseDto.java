@@ -37,12 +37,13 @@ public class EndResponseDto {
     }
 
     // 웹소켓 응답용
-    public static EndResponseDto createEndResponseDto(ProblemDto problemDto, Integer totalQuestionCount, String endReason, WinnerInfoDto winnerInfoDto) {
+    public static EndResponseDto createEndResponseDto(EndResponseDto endResponseDto) {
         return EndResponseDto.builder()
-                .endReason(endReason)
-                .winnerInfo(winnerInfoDto)
-                .problem(problemDto)
-                .totalQuestionCount(totalQuestionCount)
+                .endReason(endResponseDto.getEndReason())
+                .winnerInfo(endResponseDto.getWinnerInfo())
+                .problem(endResponseDto.getProblem())
+                .totalQuestionCount(endResponseDto.getTotalQuestionCount())
+                .playTime(endResponseDto.getPlayTime())
                 .build();
     }
 

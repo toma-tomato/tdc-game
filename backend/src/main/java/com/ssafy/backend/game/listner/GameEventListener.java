@@ -47,7 +47,7 @@ public class GameEventListener {
         webSocketNotificationService.sendToTopic(
                 "/topic/games/" + endResponseDto.getRoomId(),
                 "END_GAME",
-                EndResponseDto.createEndResponseDto(endResponseDto.getProblem(), endResponseDto.getTotalQuestionCount(), endResponseDto.getEndReason(), endResponseDto.getWinnerInfo())
+                EndResponseDto.createEndResponseDto(endResponseDto)
         );
     }
 
