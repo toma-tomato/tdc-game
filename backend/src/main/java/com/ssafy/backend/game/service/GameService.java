@@ -498,11 +498,13 @@ public class GameService {
 
         // 참가자를 리스트에서 제거하고, 턴을 재계산함
         game.removePlayerFromTurn(userId);
+        log.info("참가자 목록 에서 제거 : players={}, size={}", game.getPlayers().values(), game.getPlayers().size());
 
         // 참가자 목록 변경 이벤트 발행
         eventPublisher.publishEvent(PlayersUpdatedEvent.builder()
                 .roomId(roomId)
-                .players(new ArrayList<>(game.getPlayers().values())));
+                .leaveDto(LeaveDto.builder().userId(userId).nickname("????테스트중????").build())
+                .players(new ArrayList<>(game.getPlayers().values())).build());
 
         // 참가자가 없으면 게임 종료
         if (game.getPlayers().isEmpty()) {

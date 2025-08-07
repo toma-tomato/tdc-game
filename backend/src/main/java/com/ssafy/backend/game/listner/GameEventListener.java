@@ -7,11 +7,13 @@ import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.game.service.GameTimerService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class GameEventListener {
     private final GameTimerService gameTimerService;
     private final WebSocketNotificationService webSocketNotificationService;
@@ -54,11 +56,19 @@ public class GameEventListener {
     // 참가자 리스트 변경
     @EventListener
     public void handlePlayersUpdated(PlayersUpdatedEvent playersUpdatedEvent) {
-        // 참가지 리스트 broadcast
+        log.info("roomId - {}", playersUpdatedEvent.getRoomId());
+        // 나간 참가자 chat으로 알림
+        webSocketNotificationService.sendToTopic(
+                "/topic/games/" + playersUpdatedEvent.getRoomId() + "/chat",
+                "LEAVE_PLAYER",
+                playersUpdatedEvent.getLeaveDto()
+        );
+
+        // 참가자 리스트 broadcast
         webSocketNotificationService.sendToTopic(
                 "/topic/games/" + playersUpdatedEvent.getRoomId(),
                 "PLAYERS",
-                playersUpdatedEvent.getPlayers()
+                PlayersUpdatedEvent.createPlayerUpdateEvent(playersUpdatedEvent)
         );
     }
 }

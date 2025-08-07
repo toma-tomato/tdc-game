@@ -10,5 +10,14 @@ import java.util.List;
 @Getter
 public class PlayersUpdatedEvent {
     Long roomId;
+    LeaveDto leaveDto;
     List<Player> players;
+
+    // 웹소켓 응답용
+    public static PlayersUpdatedEvent createPlayerUpdateEvent(PlayersUpdatedEvent event) {
+        return PlayersUpdatedEvent.builder()
+                .leaveDto(event.getLeaveDto())
+                .players(event.getPlayers())
+                .build();
+    }
 }
