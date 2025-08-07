@@ -64,11 +64,15 @@ public class SecurityConfig {
                                 "/api/auth/logout",              // 로그아웃
                                 "/api/auth/nickname",        // 닉네임 설정(회원가입)
                                 "/api/users/check-nickname", // 닉네임 중복 확인
+                                "/api/users/{userId}",      // 사용자 정보 조회
+                                "/api/rankings/**",
                                 "/ws/**",                    // WebSocket 연결 엔드포인트
                                 "/app/**",                   // STOMP 클라이언트 → 서버 메시지
                                 "/topic/**",                 // STOMP 서버 → 클라이언트 브로드캐스트
-                                "/queue/**"                  // STOMP 서버 → 클라이언트 개인 메시지
-                        ).permitAll()
+                                "/queue/**",                  // STOMP 서버 → 클라이언트 개인 메시지
+                                "swagger-ui/**",
+                                "v3/api-docs/**"
+                                ).permitAll()
                         // 나머지는 모두 인증 필요
                         .anyRequest().authenticated()
                 )
