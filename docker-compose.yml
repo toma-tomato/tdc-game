@@ -14,17 +14,17 @@ services:
     networks:
       - app-network
 
-  my-redis:
-    image: redis:7-alpine
-    container_name: my-redis
-    ports:
-      - "6379:6379"
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    restart: unless-stopped
-    networks:
-      - app-network
+#  my-redis:
+#    image: redis:7-alpine
+#    container_name: my-redis
+#    ports:
+#      - "6379:6379"
+#    command: redis-server --appendonly yes
+#    volumes:
+#      - redis_data:/data
+#    restart: unless-stopped
+#    networks:
+#      - app-network
 
   nginx:
     image: nginx:alpine
