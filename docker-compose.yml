@@ -13,6 +13,18 @@ services:
     restart: unless-stopped # 서버 재부팅시 자동 재시작
     networks:
       - app-network
+  
+   my-redis:
+    image: redis:7-alpine # 가벼운 Redis 이미지
+    container_name: my-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes # 데이터 지속성 설정
+    volumes:
+      - redis_data:/data # Redis 데이터 영속화
+    restart: unless-stopped
+    networks:
+      - app-network
 
   nginx:
     image: nginx:alpine
