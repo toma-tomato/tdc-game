@@ -5,16 +5,22 @@ interface UserStoreType {
   roomList: RoomSummary[];
 
   getRoomList: (rooms: RoomSummary[]) => void;
-  changeNum: (targetRoomId: number, nowCurrentPlayers: number) => void;
+  changeNumPlayer: (targetRoomId: number, nowCurrentPlayers: number) => void;
   deleteRoom: (deletedRoomId: number) => void;
+  createRoom: (newRoom: RoomSummary) => void;
 }
 
 const useUserStore = create<UserStoreType>()((set) => ({
   roomList: [],
 
   getRoomList: (rooms) => set(() => ({ roomList: rooms })),
-  
-  changeNum: (targetRoomId, nowCurrentPlayers) =>
+
+  createRoom: (newRoom) =>
+    set((state) => ({
+      roomList: [...state.roomList, newRoom],
+    })),
+
+  changeNumPlayer: (targetRoomId, nowCurrentPlayers) =>
     set((state) => ({
       roomList: state.roomList.map((room) =>
         room.roomId === targetRoomId
@@ -22,7 +28,7 @@ const useUserStore = create<UserStoreType>()((set) => ({
           : room
       ),
     })),
-    
+
   deleteRoom: (deletedRoomId) =>
     set((state) => ({
       roomList: state.roomList.filter((room) => room.roomId !== deletedRoomId),
