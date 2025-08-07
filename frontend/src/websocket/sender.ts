@@ -52,7 +52,7 @@ export function sendChat(roomId: number, content: string) {
 
 // 준비 상태 발신 WS
 export function sendReady(roomId: number, isReady: boolean) {
-  publishWS(`/app/games/${roomId}`, { message: isReady ? "READY" : "NOT" });
+  publishWS(`/app/games/${roomId}`, { readyState: isReady ? "READY" : "WAITING" });
   // 준비 해제 했을 때 명칭은...?
 }
 

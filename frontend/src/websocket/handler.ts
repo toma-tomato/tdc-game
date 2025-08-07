@@ -73,8 +73,11 @@ export function onPersonal(response: WebsocketResponse) {
       break;
     }
 
-    // 준비 상태 내용 (참가자, 로직 없음)
+    // 준비 상태 내용 (참가자)
     case "READY_STATUS_CHANGED":
+      if (payload.success && payload.userId === myUserId) {
+        useRoomStore.getState().toggleReady(myUserId);
+      }
       break;
 
     // 질문 수신 (방장)
