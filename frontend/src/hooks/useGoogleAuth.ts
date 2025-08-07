@@ -119,14 +119,6 @@ export function useGoogleAuth() {
     } catch (error: any) {
       console.error('Google 로그인 오류:', error);
       
-      // axios 에러 처리
-      if (error.response?.status === 404) {
-        console.log('신규 사용자 - 회원가입 페이지로 이동');
-        sessionStorage.setItem('tempGoogleId', userInfo!.id);
-        navigate('/signup');
-        return;
-      }
-      
       let errorMessage = '로그인 처리 중 오류가 발생했습니다.';
       if (error instanceof Error) {
         if (error.message.includes('popup_blocked')) {
