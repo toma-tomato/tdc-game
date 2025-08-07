@@ -16,6 +16,7 @@ public class PlayersUpdatedEvent {
     // 웹소켓 응답용
     public static PlayersUpdatedEvent createPlayerUpdateEvent(PlayersUpdatedEvent event) {
         return PlayersUpdatedEvent.builder()
+                .roomId(event.getRoomId())
                 .leaveDto(event.getLeaveDto())
                 .players(event.getPlayers())
                 .build();
