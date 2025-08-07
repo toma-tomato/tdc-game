@@ -1,55 +1,71 @@
-import type { Problem } from "@/types/problem/problem";
-import type { ProblemStoreType } from "./types";
 import { create } from "zustand";
-import { devtools } from "zustand/middleware"
+import { devtools } from "zustand/middleware";
+import type { Problem } from "@/types/problem/problem";
 
-const useProblemStore = create<ProblemStoreType>()(devtools((set) => ({
-  problemId: -1,
-  title: "",
-  content: "",
-  answer: "",
-  difficulty: "NORMAL",
-  genres: [], // 1~3개
-  createdBy: "",
-  problemType: "EXISTING",
+// 타입 재정의
+export type Difficulty = "EASY" | "NORMAL" | "HARD";
+export type ProblemType = "ORIGINAL" | "CUSTOM" | "AI";
 
-  // 문제 정보 설정 (방장)
-  joinAsHost: (problem: Problem) =>
-    set(() => ({
-      problemId: problem.problemId,
-      title: problem.title,
-      content: problem.content,
-      answer: problem.answer,
-      difficulty: problem.difficulty,
-      genres: problem.genres, // 1~3개
-      createdBy: problem.createdBy,
-      problemType: problem.problemType, // 추후 AI 추가 예정
-    })),
+// 문제 저장소 타입 정의
+export interface ProblemStoreType {
+  problemId: string;
+  title: string;
+  content: string;
+  answer: string;
+  difficulty: Difficulty;
+  genres: string[];
+  createdBy: string;
+  problemType: ProblemType;
 
-  // 문제 정보 설정 (방장)
-  joinAsPlayer: (problem: Problem) =>
-    set(() => ({
-      problemId: problem.problemId,
-      title: problem.title,
-      content: problem.content,
-      difficulty: problem.difficulty,
-      genres: problem.genres, // 1~3개
-      createdBy: problem.createdBy,
-      problemType: problem.problemType, // 추후 AI 추가 예정
-    })),
+  joinAsHost: (problem: Problem) => void;
+  joinAsPlayer: (problem: Problem) => void;
+  resetProblem: () => void;
+}
 
-  // 문제 정보 초기화
-  resetProblem: () =>
-    set(() => ({
-      problemId: -1,
-      title: "",
-      content: "",
-      answer: "",
-      difficulty: "NORMAL",
-      genres: [], // 1~3개
-      createdBy: "",
-      problemType: "EXISTING",
-    })),
-})))
+const useProblemStore = create<ProblemStoreType>()(
+  devtools((set) => ({
+    problemId: "",
+    title: "",
+    content: "",
+    answer: "",
+    difficulty: "NORMAL",
+    genres: [],
+    problemType: "ORIGINAL",
+
+    joinAsHost: (problem: Problem) =>
+      set(() => ({
+        problemId: problem.problemId ?? "",
+        title: problem.title ?? "",
+        content: problem.content ?? "",
+        answer: problem.answer ?? "",
+        difficulty: (problem.difficulty ?? "NORMAL") as Difficulty,
+        genres: problem.genres ?? [],
+        problemType: (problem.problemType?.toUpperCase() ?? "ORIGINAL") as ProblemType,
+      })),
+
+    joinAsPlayer: (problem: Problem) =>
+      set(() => ({
+        problemId: problem.problemId ?? "",
+        title: problem.title ?? "",
+        content: problem.content ?? "",
+        answer: "", // 참가자에겐 정답 미노출
+        difficulty: (problem.difficulty ?? "NORMAL") as Difficulty,
+        genres: problem.genres ?? [],
+        problemType: (problem.problemType?.toUpperCase() ?? "ORIGINAL") as ProblemType,
+      })),
+
+    resetProblem: () =>
+      set(() => ({
+        problemId: "",
+        title: "",
+        content: "",
+        answer: "",
+        difficulty: "NORMAL",
+        genres: [],
+        problemType: "ORIGINAL",
+      })),
+  }))
+);
+
 
 export default useProblemStore;
