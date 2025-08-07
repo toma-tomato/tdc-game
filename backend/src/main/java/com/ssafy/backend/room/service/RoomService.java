@@ -6,8 +6,10 @@ import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.PlayerState;
+import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
+import com.ssafy.backend.room.dto.request.RoomProblemUpdateRequest;
 import com.ssafy.backend.room.dto.response.*;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
 import com.ssafy.backend.problem.service.MemoryProblemService;
@@ -49,7 +51,8 @@ public class RoomService {
         // 방장으로 입장
         Player host = new Player(userId, nickname);
         host.setRole(PlayerRole.HOST);
-        host.setState(PlayerState.READY);
+        host.setState(PlayerState.READY); // 게임 중 상태 (아직 게임 시작 전이므로 의미없음)
+        host.setReadyState(ReadyState.READY); // 방장의 대기방 준비 상태는 READY로 시작
 
         room.getPlayers().put(userId, host);
         room.getPlayerOrder().add(userId);
@@ -90,7 +93,8 @@ public class RoomService {
             // 플레이어 추가
             Player player = new Player(userId, nickname);
             player.setRole(PlayerRole.PARTICIPANT);
-            player.setState(PlayerState.READY);
+            player.setState(PlayerState.READY); // 게임 중 상태 (아직 게임 시작 전이므로 의미없음)
+            player.setReadyState(ReadyState.WAITING); // 참가자의 대기방 준비 상태는 WAITING으로 시작
 
             room.getPlayers().put(userId, player);
             room.getPlayerOrder().add(userId);
@@ -244,6 +248,155 @@ public class RoomService {
             roomRepository.save(room);
 
             return TransferHostResponseResult.declined(room, oldHost, newHost);
+        }
+    }
+
+    // 방 설정 변경
+    public RoomSettingsUpdateResult updateRoomSettings(Long roomId, Long userId, String nickname, Integer maxPlayers, Integer timeLimit) {
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        synchronized (room) {
+            // 방장 권한 확인
+            if (!room.getHostId().equals(userId)) {
+                throw new RuntimeException("방장만 방 설정을 변경할 수 있습니다.");
+            }
+
+            // 게임 시작 여부 확인
+            if (!room.canUpdateSettings()) {
+                throw new RuntimeException("게임이 시작된 방의 설정은 변경할 수 없습니다.");
+            }
+
+            // 설정 변경 적용
+            Integer updatedMaxPlayers = null;
+            Integer updatedTimeLimit = null;
+
+            if (maxPlayers != null) {
+                room.updateMaxPlayers(maxPlayers);
+                updatedMaxPlayers = maxPlayers;
+            }
+
+            if (timeLimit != null) {
+                room.updateTimeLimit(timeLimit);
+                updatedTimeLimit = timeLimit;
+            }
+
+            // 변경사항이 없는 경우
+            if (updatedMaxPlayers == null && updatedTimeLimit == null) {
+                throw new RuntimeException("변경할 설정이 없습니다.");
+            }
+
+            // 저장
+            roomRepository.save(room);
+
+            log.info("방 설정이 변경되었습니다: roomId={}, hostId={}, maxPlayers={}, timeLimit={}",
+                    roomId, userId, updatedMaxPlayers, updatedTimeLimit);
+
+            return RoomSettingsUpdateResult.success(room, updatedMaxPlayers, updatedTimeLimit, userId, nickname);
+        }
+    }
+
+    // 문제 설정 변경
+    public ProblemUpdateResult updateRoomProblem(RoomProblemUpdateRequest request, Long userId, String nickname) {
+        // 사용자가 현재 참여 중인 방 ID 조회
+        Long currentRoomId = roomRepository.getCurrentRoom(userId);
+        if (currentRoomId == null) {
+            throw new RuntimeException("현재 참여 중인 방이 없습니다.");
+        }
+
+        // 방 조회
+        Room room = roomRepository.findById(currentRoomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        synchronized (room) {
+            // 권한 확인 - 방장만 문제 변경 가능
+            if (!room.getHostId().equals(userId)) {
+                throw new RuntimeException("방장만 문제를 변경할 수 있습니다.");
+            }
+
+            // 방 상태 확인 - 대기 중일 때만 변경 가능
+            if (room.getState() != RoomState.WAITING) {
+                throw new RuntimeException("게임이 시작된 방의 문제는 변경할 수 없습니다.");
+            }
+
+            try {
+                // 문제 정보 생성 및 검증
+                RoomCreateRequest.ProblemInfo problemInfo = new RoomCreateRequest.ProblemInfo();
+                problemInfo.setProblemId(request.getProblemId());
+                problemInfo.setProblemType(request.getProblemType());
+
+                // 문제 유효성 검증 및 조회
+                Problem selectedProblem = validateAndGetProblem(problemInfo);
+
+                // 방에 문제 설정
+                room.setSelectedProblem(selectedProblem);
+
+                // 저장
+                roomRepository.save(room);
+
+                log.info("방 문제 변경됨: roomId={}, hostId={}, problemId={}, problemType={}",
+                        room.getRoomId(), userId, request.getProblemId(), request.getProblemType());
+
+                return ProblemUpdateResult.success(room, selectedProblem, userId, nickname);
+
+            } catch (Exception e) {
+                log.error("문제 변경 중 오류: roomId={}, userId={}, problemId={}, error={}",
+                        room.getRoomId(), userId, request.getProblemId(), e.getMessage());
+                throw new RuntimeException("문제 변경 중 오류가 발생했습니다: " + e.getMessage());
+            }
+        }
+    }
+
+    // 준비 상태 변경
+    public ReadyStateChangeResult changeReadyState(Long roomId, Long userId, ReadyState readyStateStr) {
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        synchronized (room) {
+            // 사용자가 방에 있는지 확인
+            if (!room.hasPlayer(userId)) {
+                throw new RuntimeException("방에 참가하지 않은 사용자입니다.");
+            }
+
+            // 게임이 시작되지 않은 상태인지 확인 (대기 상태에서만 준비 상태 변경 가능)
+            if (room.getState() != RoomState.WAITING) {
+                throw new RuntimeException("게임이 이미 시작되어 준비 상태를 변경할 수 없습니다.");
+            }
+
+            // 준비 상태 변환
+            ReadyState newReadyState;
+            try {
+                newReadyState = readyStateStr;
+            } catch (IllegalArgumentException e) {
+                throw new RuntimeException("유효하지 않은 준비 상태입니다: " + readyStateStr);
+            }
+
+            // 플레이어 준비 상태 변경
+            Player player = room.getPlayer(userId);
+            player.setReadyState(newReadyState);
+
+            // 모든 참가자가 준비 완료되었는지 확인
+            boolean allReady = room.getPlayers().values().stream()
+                    .allMatch(Player::isReady);
+
+            // 게임 시작 가능 여부 (최소 2명 + 모든 참가자 준비 완료 + 문제 선택됨)
+            boolean canStartGame = allReady &&
+                    room.getCurrentPlayerCount() >= 2 &&
+                    room.getSelectedProblem() != null;
+
+            // 저장
+            roomRepository.save(room);
+
+            log.info("준비 상태 변경: roomId={}, userId={}, newReadyState={}, allReady={}, canStartGame={}",
+                    roomId, userId, newReadyState, allReady, canStartGame);
+
+            return ReadyStateChangeResult.success(room, userId, newReadyState, allReady, canStartGame);
         }
     }
 
