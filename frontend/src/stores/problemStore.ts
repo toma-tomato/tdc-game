@@ -1,0 +1,68 @@
+import type { Problem } from "@/types/problem";
+import { create } from "zustand";
+import { devtools } from "zustand/middleware"
+
+interface problemStoreType {
+  problemId: number;
+  title: string;
+  content: string;
+  answer: string;
+  difficulty: 'EASY' | 'NORMAL' | 'HARD';
+  genres: string[]; // 1~3개
+  createdBy: string;
+  problemType: 'EXISTING' | 'CUSTOM'; // 추후 AI 추가 예정
+  joinAsHost: (problem: Problem) => void;
+  joinAsPlayer: (problem: Problem) => void;
+  resetProblem: () => void;
+}
+
+const useProblemStore = create<problemStoreType>()(devtools((set) => ({
+  problemId: -1,
+  title: "",
+  content: "",
+  answer: "",
+  difficulty: "NORMAL",
+  genres: [], // 1~3개
+  createdBy: "",
+  problemType: "EXISTING", // 추후 AI 추가 예정
+
+  // 문제 정보 설정 (방장)
+  joinAsHost: (problem: Problem) =>
+    set(() => ({
+      problemId: problem.problemId,
+      title: problem.title,
+      content: problem.content,
+      answer: problem.answer,
+      difficulty: problem.difficulty,
+      genres: problem.genres, // 1~3개
+      createdBy: problem.createdBy,
+      problemType: problem.problemType, // 추후 AI 추가 예정
+    })),
+
+  // 문제 정보 설정 (방장)
+  joinAsPlayer: (problem: Problem) =>
+    set(() => ({
+      problemId: problem.problemId,
+      title: problem.title,
+      content: problem.content,
+      difficulty: problem.difficulty,
+      genres: problem.genres, // 1~3개
+      createdBy: problem.createdBy,
+      problemType: problem.problemType, // 추후 AI 추가 예정
+    })),
+
+  // 문제 정보 초기화
+  resetProblem: () =>
+    set(() => ({
+      problemId: -1,
+      title: "",
+      content: "",
+      answer: "",
+      difficulty: "NORMAL",
+      genres: [], // 1~3개
+      createdBy: "",
+      problemType: "EXISTING", // 추후 AI 추가 예정
+    })),
+})))
+
+export default useProblemStore;

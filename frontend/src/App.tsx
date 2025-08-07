@@ -3,11 +3,17 @@ import "./styles/App.css";
 import IndexPage from "./pages";
 import RoomPage from "./pages/room";
 import LobbyPage from "./pages/lobby";
+import { useEffect } from "react";
+import { openConnect } from "./websocket/webSocketConnection";
 import LoginPage from "./pages/login";
 import LogoHeader from "./components/layout/LogoHeader";
 // import NicknameSetupPage from "./pages/nicknameSetup";
 
 function App() {
+  useEffect(() => {
+    openConnect();
+  }, []);
+
   return (
     <>
       <LogoHeader />
