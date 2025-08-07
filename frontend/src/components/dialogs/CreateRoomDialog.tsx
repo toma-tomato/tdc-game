@@ -16,6 +16,7 @@ import ProblemDrawer from "../drawers/ProblemDrawer";
 
 import type { SelectedProblem } from "@/types/problem";
 import type { CreateRoomRequest } from "@/types/roomRequest";
+import { sendCreateRoom } from "@/websocket/sender";
 
 const CreateRoomDialog = () => {
   const [selectedProblem, setSelectedProblem] =
@@ -30,7 +31,7 @@ const CreateRoomDialog = () => {
     console.log("선택된 사건:", problem);
   };
 
-  // 방 생성 핸들러  
+  // 방 생성 핸들러
   const handleCreateRoom = () => {
     // 입력 다 되었는지 검증
     if (!selectedProblem || !maxPlayers || !timeLimit) {
@@ -53,12 +54,18 @@ const CreateRoomDialog = () => {
       // await createRoom(roomData);
 
       // 테스트용 alert
-      alert(`방 생성 완료!\n` + 
+      alert(
+        `방 생성 완료!\n` +
           `사건: ${selectedProblem.title}\n` +
           `인원: ${maxPlayers}명\n` +
-          `시간: ${timeLimit}분`);
+          `시간: ${timeLimit}분`
+      );
 
       handleCloseDialog();
+      sendCreateRoom(Number(maxPlayers), Number(timeLimit), {
+        problemId: String(selectedProblem.problemId),
+        problemType: selectedProblem.problemType,
+      });
     } catch (error) {
       console.error("사건 파일 생성 실패:", error);
       alert("사건 파일 생성에 실패했습니다.");
@@ -175,18 +182,21 @@ const CreateRoomDialog = () => {
           <Button variant="ghost" onClick={handleCloseDialog}>
             취소
           </Button>
-          <Button 
-              onClick={handleCreateRoom}
-              disabled={!isCreateButtonEnabled}
-              className={!isCreateButtonEnabled ? 'opacity-50 cursor-not-allowed' : ''}
-            >
-              사건 파일 생성
-              {!isCreateButtonEnabled && (
-                <span className="ml-1 text-xs">
-                  ({!selectedProblem ? '사건' : !maxPlayers ? '인원' : '시간'} 선택 필요)
-                </span>
-              )}
-            </Button>
+          <Button
+            onClick={handleCreateRoom}
+            disabled={!isCreateButtonEnabled}
+            className={
+              !isCreateButtonEnabled ? "opacity-50 cursor-not-allowed" : ""
+            }
+          >
+            사건 파일 생성
+            {!isCreateButtonEnabled && (
+              <span className="ml-1 text-xs">
+                ({!selectedProblem ? "사건" : !maxPlayers ? "인원" : "시간"}{" "}
+                선택 필요)
+              </span>
+            )}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

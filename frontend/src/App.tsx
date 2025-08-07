@@ -1,16 +1,11 @@
-import { Routes, Route } from "react-router-dom";
-import "./styles/App.css";
-import IndexPage from "./pages";
-import RoomPage from "./pages/room";
-import LobbyPage from "./pages/lobby";
+import Router from "@/router/Router";
 
 function App() {
+
   return (
-    <Routes>
-      <Route path="/" element={<IndexPage />}/>
-      <Route path="/lobby" element={<LobbyPage />}/>
-      <Route path="/room/:id" element={<RoomPage />} />
-    </Routes>
+      <>
+        <Router />
+      </>
   );
 }
 
