@@ -6,6 +6,7 @@ import {
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
+  DrawerClose,
 } from "@/components/ui/drawer";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -24,8 +25,7 @@ import GenreSelectionGroup from "../selects/GenreSelectGroup";
 import type { Problem, SelectedProblem } from "@/types/problem";
 
 import { useFilter } from "@/hooks/useFilter";
-import type { FilterState } from "@/types/filter";
-
+import type { FilterState } from "@/types/filter"
 
 interface ProblemDrawerProps {
   onProblemSelect: (problem: SelectedProblem) => void;
@@ -202,7 +202,7 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
     }
   };
 
-  // 창작문제 
+  // 창작문제
   const handleCustomProblemSubmit = () => {
     if (
       !customProblem.title.trim() ||
@@ -228,7 +228,7 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
       content: customProblem.content.trim(),
       answer: customProblem.answer.trim(),
       difficulty: customProblem.difficulty,
-      genres: customProblem.genres, // 실제 선택된 장르만 전달
+      genres: customProblem.genres,
       problemType: "custom",
       createdBy: "현재 사용자", // 추후 로그인한 사용자 닉네임으로 변경
     };
@@ -249,27 +249,27 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
 
   // 새로운 사건 폼 업데이트
   const updateTitle = (title: string) => {
-    setCustomProblem(prev => ({ ...prev, title }));
+    setCustomProblem((prev) => ({ ...prev, title }));
   };
 
   const updateContent = (content: string) => {
-    setCustomProblem(prev => ({ ...prev, content }));
+    setCustomProblem((prev) => ({ ...prev, content }));
   };
 
   const updateAnswer = (answer: string) => {
-    setCustomProblem(prev => ({ ...prev, answer }));
+    setCustomProblem((prev) => ({ ...prev, answer }));
   };
 
-  const updateDifficulty = (difficulty: 'easy' | 'normal' | 'hard') => {
-    setCustomProblem(prev => ({ ...prev, difficulty }));
+  const updateDifficulty = (difficulty: "easy" | "normal" | "hard") => {
+    setCustomProblem((prev) => ({ ...prev, difficulty }));
   };
 
   const updateGenres = (genres: string[]) => {
-    setCustomProblem(prev => ({ ...prev, genres }));
+    setCustomProblem((prev) => ({ ...prev, genres }));
   };
 
   const updateGenreSelections = (genreSelections: string[]) => {
-    setCustomProblem(prev => ({ ...prev, genreSelections }));
+    setCustomProblem((prev) => ({ ...prev, genreSelections }));
   };
 
   return (
@@ -279,8 +279,13 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
       </DrawerTrigger>
 
       <DrawerContent className="h-[90%] px-6 py-4">
-        <DrawerHeader>
-          <DrawerTitle>사건 고르기</DrawerTitle>
+        <DrawerHeader className="flex items-center">
+          <DrawerClose asChild>
+            <Button variant="ghost" size="icon" className="h-6 w-6 p-0">
+              ✕
+            </Button>
+          </DrawerClose>
+          <DrawerTitle className="flex-1 text-center">사건 고르기</DrawerTitle>
         </DrawerHeader>
 
         <Tabs defaultValue="existing" className="mt-4 w-full h-full">
@@ -294,7 +299,6 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
             <div className="flex h-full gap-4">
               {/* Left: 검색, 필터, 문제 목록 */}
               <div className="w-1/2 border-r pr-4 overflow-y-auto space-y-4">
-                {/* 검색 칸 */}
                 <SearchFilter
                   searchQuery={filters.searchQuery}
                   onSearchChange={(query) => updateFilter("searchQuery", query)}
@@ -474,7 +478,6 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
             value="custom"
             className="pt-4 space-y-4 h-full overflow-y-auto"
           >
-
             <div className="space-y-4 pb-6">
               <Input
                 placeholder="사건 제목을 입력하세요."
