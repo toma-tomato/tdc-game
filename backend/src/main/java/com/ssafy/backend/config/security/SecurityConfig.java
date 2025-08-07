@@ -20,6 +20,11 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.Arrays;
 
 @Configuration // 설정 파일
 @EnableWebSecurity // spring security 기능 활성화
@@ -29,6 +34,51 @@ public class SecurityConfig {
     private final JWTUtil jwtUtil;
     private final AuthenticationConfiguration authenticationConfiguration;
 
+
+    /**
+     * CORS 설정
+     * 프론트엔드와 백엔드가 다른 도메인/포트에서 실행될 때 필요
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        // 허용할 Origin 패턴 설정
+        configuration.setAllowedOriginPatterns(Arrays.asList(
+                "http://localhost:3000",     // React 개발 서버
+                "http://localhost:5173",     // Vite 개발 서버
+                "https://*.ssafy.io",        // SSAFY 도메인
+                "https://i13a607.p.ssafy.io" // 배포 도메인
+        ));
+
+        // 허용할 HTTP 메서드
+        configuration.setAllowedMethods(Arrays.asList(
+                "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"
+        ));
+
+        // 허용할 헤더
+        configuration.setAllowedHeaders(Arrays.asList(
+                "Authorization",
+                "Content-Type",
+                "X-Requested-With",
+                "Accept",
+                "Origin",
+                "Access-Control-Request-Method",
+                "Access-Control-Request-Headers"
+        ));
+
+        // 쿠키/인증 정보 포함 허용
+        configuration.setAllowCredentials(true);
+
+        // 브라우저에서 캐시할 시간 (초)
+        configuration.setMaxAge(3600L);
+
+        // 모든 경로에 CORS 설정 적용
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
+    }
 
     /**
      * 역할 계층 구조 설정
@@ -55,7 +105,7 @@ public class SecurityConfig {
      */
     @Bean //  HTTP 요청이 들어올 때마다 필터부터 실행
     public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository userRepository) throws Exception {
-        http.cors(Customizer.withDefaults())
+        http.cors(cors -> cors.configurationSource(corsConfigurationSource())) // CORS 설정 추가
                 .csrf(csrf -> csrf.disable()) // csrf 공격 방지 비활성화
                 .formLogin(form -> form.disable())
                 .httpBasic(httpBasic -> httpBasic.disable()) // 아이디/비밀번호 팝업 창 비활성화
