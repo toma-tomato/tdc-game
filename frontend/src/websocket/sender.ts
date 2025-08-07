@@ -26,6 +26,11 @@ function publishWS(destination: string, body?: object) {
   });
 }
 
+// 방 조회 발신 WS
+export function sendGetRoomList() {
+  publishWS("/app/room/list");
+}
+
 // 방 생성 발신 WS
 export function sendCreateRoom(
   maxPlayers: number,

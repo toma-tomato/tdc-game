@@ -8,6 +8,7 @@ import { type WebsocketResponse } from "@/types/game/game";
 // /user/queue/game
 export function onPersonal(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
+  
   const payload = response.payload;
   const myUserId = useUserStore.getState().userId;
   const addInteraction = useGameStore.getState().addInteraction;
@@ -27,7 +28,7 @@ export function onPersonal(response: WebsocketResponse) {
         participants: payload.players.map((player) => ({
           id: player.userId,
           name: player.nickname,
-          isHost: player.role === "HOST" ? true : false,
+          isHost: player.role === "HOST",
           status: "READY",
         })),
         numPlayers: payload.currentPlayers,
@@ -66,18 +67,18 @@ export function onPersonal(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
-      console.log(useRoomStore.getState().roomId);
-      console.log(useRoomStore.getState().players);
-      console.log(useProblemStore.getState().title);
-      console.log(useProblemStore.getState().answer);
+      // console.log(useRoomStore.getState().roomId);
+      // console.log(useRoomStore.getState().players);
+      // console.log(useProblemStore.getState().title);
+      // console.log(useProblemStore.getState().answer);
       break;
     }
 
     // 준비 상태 내용 (참가자)
     case "READY_STATUS_CHANGED":
-      if (payload.success && payload.userId === myUserId) {
-        useRoomStore.getState().toggleReady(myUserId);
-      }
+      // if (payload.success && payload.userId === myUserId) {
+      //   useRoomStore.getState().toggleReady(myUserId);
+      // }
       break;
 
     // 질문 수신 (방장)
@@ -95,20 +96,25 @@ export function onPersonal(response: WebsocketResponse) {
       break;
 
     // 질문 이후 가장 오래된 정답 시도 수신 (방장)
-    case "RESPOND_QUESTION":
-      if (payload.nextGuessDto.senderId)
-        addInteraction(
-          "GUESS",
-          payload.nextGuessDto.senderId,
-          payload.nextGuessDto.question
-        );
+    case "RESPOND_QUESTION": {
+      const next = payload.nextGuessDto;
+      if (next && next.senderId && next.guess) {
+        addInteraction("GUESS", next.senderId, next.guess);
+      }
       break;
+    }
 
     // 정답 이후 다음 정답 시도 수신 (방장)
-    case "RESPOND_GUESS":
-      if (payload.nextGuessDto.senderId)
-        addInteraction("GUESS", payload.senderId, payload.question);
+    case "RESPOND_GUESS": {
+      // 전체에게 결과 채팅 후, 개인에 전달되는 다음 시도 or turn
+      const next = payload;
+      if (next.senderId && next.guess) {
+        addInteraction("GUESS", next.senderId, next.guess);
+      } else if (payload.eventType === "NEXT_TURN") {
+        turnOver(payload.nextPlayerId);
+      }
       break;
+    }
 
     // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
     case "NEXT_TURN":
@@ -117,7 +123,7 @@ export function onPersonal(response: WebsocketResponse) {
 
     // 오류 발생
     case "ERROR":
-      console.log(payload);
+      console.error(payload);
       break;
   }
 }
@@ -151,7 +157,7 @@ export function onRoom(response: WebsocketResponse) {
         {
           id: payload.userId,
           name: payload.nickname,
-          isHost: payload.role === "HOST" ? true : false,
+          isHost: payload.role === "HOST",
           status: payload.state,
         },
         payload.currentPlayers
@@ -164,7 +170,7 @@ export function onRoom(response: WebsocketResponse) {
         payload.participants.map((player) => ({
           id: player.userId,
           name: player.nickname,
-          isHost: player.role === "HOST" ? true : false,
+          isHost: player.role === "HOST",
           status: "PLAYING",
         }))
       );
@@ -179,7 +185,7 @@ export function onRoom(response: WebsocketResponse) {
         gameData.players.map((player) => ({
           id: player.userId,
           name: player.nickname,
-          isHost: player.role === "HOST" ? true : false,
+          isHost: player.role === "HOST",
           status: "PLAYING",
           answerAttempts: player.answerAttempts,
         })),
@@ -192,7 +198,6 @@ export function onRoom(response: WebsocketResponse) {
           status: "PLAYING",
         }
       );
-      setStatus();
       break;
     }
     // 정답을 맞춘 경우
@@ -208,7 +213,7 @@ export function onRoom(response: WebsocketResponse) {
 
     // 게임 종료
     case "END_GAME":
-      console.log(payload);
+      console.log("Game ended:", payload);
 
       break;
   }
@@ -257,25 +262,15 @@ export function onChat(response: WebsocketResponse) {
 
     // 질문에 대한 답변 수신
     case "RESPOND_QUESTION": {
-      const { qnA, nextGuessDto } = payload;
-      const { questionerId, question, answer } = qnA;
-
-      const formattedMessage = answer
-        ? `${question} → [답변: ${displayResult(answer)}]`
-        : question;
-
-      // 질문자에게 답변 내용을 표시
-      addChatting(getPlayerName(questionerId), formattedMessage, Date());
-
-      // 다음 추리자가 존재할 경우, 시스템 메시지로 출력
-      if (nextGuessDto && nextGuessDto.senderId && nextGuessDto.guess) {
-        addChatting(
-          getPlayerName(nextGuessDto.senderId),
-          nextGuessDto.guess,
-          new Date().toISOString()
-        );
-      }
-
+      const { qnA = {} } = payload;
+      const question = qnA.question ?? "(질문 없음)";
+      const answerText = displayResult(qnA.answer ?? "UNKNOWN");
+      // 질문과 답변만 출력
+      addChatting(
+        getPlayerName(qnA.questionerId ?? -1),
+        `${question} → [답변: ${answerText}]`,
+        new Date().toISOString()
+      );
       break;
     }
 
