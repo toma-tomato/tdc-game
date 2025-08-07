@@ -36,9 +36,10 @@ public class RoomController {
             RoomResponse hostResponse = RoomResponse.from(room, true);
             webSocketNotificationService.sendToUser(userId, "/queue/room", "ROOM_CREATED", hostResponse);
 
-            // 로비에는 정답 제외하고 전송
-            RoomResponse lobbyResponse = RoomResponse.from(room, false);
-            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_CREATED", lobbyResponse);
+            // 로비
+            RoomListRequest roomListRequest = new RoomListRequest();
+            RoomListResponse response = roomService.getRooms(roomListRequest);
+            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
         } catch (Exception e) {
             webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage());
         }
@@ -62,9 +63,10 @@ public class RoomController {
             PlayerResponse newPlayerResponse = PlayerResponse.from(result.getJoinedPlayer());
             webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "PLAYER_JOINED", newPlayerResponse);
 
-            // 로비 업데이트 (정답 제외)
-            RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
-            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
+            // 로비
+            RoomListRequest roomListRequest = new RoomListRequest();
+            RoomListResponse response = roomService.getRooms(roomListRequest);
+            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
 
         } catch (Exception e) {
             webSocketNotificationService.sendToUser(userId, "/queue/room", "ERROR", e.getMessage());
@@ -97,16 +99,18 @@ public class RoomController {
                 PlayerResponse newHostResponse = PlayerResponse.from(result.getNewHost());
                 webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "HOST_CHANGED", newHostResponse);
 
-                // 로비 업데이트 (정답 제외)
-                RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
-                webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
+                // 로비
+                RoomListRequest roomListRequest = new RoomListRequest();
+                RoomListResponse response = roomService.getRooms(roomListRequest);
+                webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
 
                 log.info("방장이 변경되었습니다: roomId={}, oldHost={}, newHost={}", request.getRoomId(), leavingUserId, result.getNewHost().getUserId());
 
             } else { // 일반 참가자가 나간 경우
-                // 로비 업데이트 (정답 제외)
-                RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
-                webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
+                // 로비
+                RoomListRequest roomListRequest = new RoomListRequest();
+                RoomListResponse response = roomService.getRooms(roomListRequest);
+                webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
 
                 log.info("참가자가 퇴장했습니다: roomId={}, userId={}", request.getRoomId(), leavingUserId);
             }
@@ -168,9 +172,10 @@ public class RoomController {
 
             webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "ROOM_SETTINGS_CHANGED", broadcastResponse);
 
-            // 로비 업데이트 (정답 제외)
-            RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
-            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
+            // 로비
+            RoomListRequest roomListRequest = new RoomListRequest();
+            RoomListResponse response = roomService.getRooms(roomListRequest);
+            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
 
             log.info("방 설정 변경 완료: roomId={}, userId={}, maxPlayers={}, timeLimit={}",
                     request.getRoomId(), userId, request.getMaxPlayers(), request.getTimeLimit());
@@ -261,9 +266,10 @@ public class RoomController {
             ProblemUpdateSuccessResponse participantResponse = ProblemUpdateSuccessResponse.from(result.getUpdatedProblem(), false);
             webSocketNotificationService.sendToTopic("/topic/room/" + result.getRoom().getRoomId(), "ROOM_PROBLEM_UPDATED", participantResponse);
 
-            // 로비에 있는 모든 사람에게 방 업데이트 알림
-            RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
-            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
+            // 로비
+            RoomListRequest roomListRequest = new RoomListRequest();
+            RoomListResponse response = roomService.getRooms(roomListRequest);
+            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
 
             log.info("방 문제 변경 완료: roomId={}, userId={}, problemId={}, problemType={}",
                     result.getRoom().getRoomId(), userId, request.getProblemId(), request.getProblemType());
