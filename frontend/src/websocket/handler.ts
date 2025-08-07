@@ -13,6 +13,7 @@ export function onPersonal(response: WebsocketResponse) {
   const joinAsHost = useProblemStore.getState().joinAsHost;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
   const turnOver = useGameStore.getState().turnOver;
+
   switch (response.eventType) {
     // 방 입장 (개인)
     case "ROOM_JOINED": {
@@ -20,29 +21,26 @@ export function onPersonal(response: WebsocketResponse) {
 
       // // 방 정보 설정
       setRoom({
-        roomId: payload.roomId,
-        gameState: payload.state,
-        maxPlayers: payload.maxPlayers,
-        numPlayers: payload.currentPlayers,
-        hostId: payload.hostId,
+        ...payload,
         participants: payload.players.map((player) => ({
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST" ? true : false,
           status: "READY",
         })),
+        numPlayers: payload.currentPlayers,
       });
       // 문제 정보 설정 (참가자 기준)
       joinAsPlayer({
-        problemId: problem.problemId,
-        title: problem.title,
-        content: problem.content,
-        answer: problem.answer,
-        difficulty: problem.difficulty,
-        genres: problem.genres,
+        ...problem,
+        answer: "",
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
+      console.log(useRoomStore.getState().roomId);
+      console.log(useRoomStore.getState().players);
+      console.log(useProblemStore.getState().title);
+      console.log(useProblemStore.getState().answer);
       break;
     }
 
@@ -51,29 +49,25 @@ export function onPersonal(response: WebsocketResponse) {
       const problem = payload.problem;
 
       setRoom({
-        roomId: payload.roomId,
-        gameState: payload.state,
-        maxPlayers: payload.maxPlayers,
-        numPlayers: payload.currentPlayers,
-        hostId: payload.hostId,
+        ...payload,
         participants: payload.players.map((player) => ({
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST" ? true : false,
           status: "READY",
         })),
+        numPlayers: payload.currentPlayers,
       });
       // 문제 정보 설정 (참가자 기준)
       joinAsHost({
-        problemId: problem.problemId,
-        title: problem.title,
-        content: problem.content,
-        answer: problem.answer,
-        difficulty: problem.difficulty,
-        genres: problem.genres,
+        ...problem,
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
+      console.log(useRoomStore.getState().roomId);
+      console.log(useRoomStore.getState().players);
+      console.log(useProblemStore.getState().title);
+      console.log(useProblemStore.getState().answer);
       break;
     }
 
@@ -86,8 +80,12 @@ export function onPersonal(response: WebsocketResponse) {
       );
       break;
 
-    // 질문에 대한 답변 수신 (참가자)
-    // 정답 시도에 대한 것만 온다
+    // 추리한 정답 수신 (방장)
+    case "GUESS_SEND":
+      addInteraction("GUESS", payload.senderId, payload.guess);
+      break;
+
+    // 질문 이후 가장 오래된 정답 시도 수신 (방장)
     case "RESPOND_QUESTION":
       if (payload.nextGuessDto.senderId)
         addInteraction(
@@ -97,9 +95,10 @@ export function onPersonal(response: WebsocketResponse) {
         );
       break;
 
-    // 추리한 정답 수신 (방장)
-    case "GUESS_SEND":
-      addInteraction("GUESS", payload.senderId, payload.guess);
+    // 정답 이후 다음 정답 시도 수신 (방장)
+    case "RESPOND_GUESS":
+      if (payload.nextGuessDto.senderId)
+        addInteraction("GUESS", payload.senderId, payload.question);
       break;
 
     // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
@@ -229,7 +228,7 @@ export function onChat(response: WebsocketResponse) {
       addChatting(
         getPlayerName(payload.questionRequestDto.senderId),
         payload.questionRequestDto.question,
-        Date()
+        new Date().toISOString()
       );
       break;
 
@@ -250,7 +249,7 @@ export function onChat(response: WebsocketResponse) {
         addChatting(
           getPlayerName(nextGuessDto.senderId),
           nextGuessDto.guess,
-          Date()
+          new Date().toISOString()
         );
       }
 
@@ -262,7 +261,7 @@ export function onChat(response: WebsocketResponse) {
         playerList.find((player) => player.id === payload.senderId)?.name ??
           "Unknown",
         payload.guess,
-        new String(Date())
+        new Date().toISOString()
       );
       break;
 
@@ -272,7 +271,7 @@ export function onChat(response: WebsocketResponse) {
         playerList.find((player) => player.id === payload.questionerId)?.name ??
           "Unknown",
         `${payload.question} - ${displayResult(payload.answer)}`,
-        Date()
+        new Date().toISOString()
       );
       break;
   }

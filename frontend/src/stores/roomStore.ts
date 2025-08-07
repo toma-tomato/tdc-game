@@ -13,6 +13,7 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
   players: [],
   chattings: [],
   nextChatlogId: 0,
+  timeLimit: 0, // 분 기준
 
   setRoom: (roomData) =>
     set(() => ({
@@ -22,6 +23,7 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
       numPlayers: roomData.numPlayers,
       hostId: roomData.hostId,
       players: roomData.participants,
+      timeLimit: roomData.timeLimit,
     })),
 
   resetRoom: () =>
@@ -45,7 +47,10 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
   addChatting: (username, content, timestamp) =>
     set((state) => {
       const isDuplicate = state.chattings.some(
-        (c) => c.user === username && c.content === content && c.timestamp === timestamp
+        (c) =>
+          c.user === username &&
+          c.content === content &&
+          c.timestamp === timestamp
       );
       if (isDuplicate) return state;
 
@@ -57,8 +62,9 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
       };
 
       return {
-        chattings: [...state.chattings, newChatLog].sort((a, b) =>
-          a.timestamp.localeCompare(b.timestamp)
+        chattings: [...state.chattings, newChatLog].sort(
+          (a, b) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
         ),
         nextChatlogId: state.nextChatlogId + 1,
       };
@@ -77,7 +83,10 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
     set((state) => ({
       players: state.players.map((player) =>
         player.id === userId
-          ? { ...player, status: player.status === "STANDBY" ? "READY" : "STANDBY" }
+          ? {
+              ...player,
+              status: player.status === "STANDBY" ? "READY" : "STANDBY",
+            }
           : player
       ),
     })),
