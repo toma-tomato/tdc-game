@@ -38,7 +38,7 @@ public class ProblemController {
     private final ProblemEvaluateService problemEvaluateService;
 
 
-     // 메모리에 문제 임시 저장
+    // 메모리에 문제 임시 저장
     @PostMapping("/memory")
     public ResponseEntity<SuccessResponse<ProblemCreateResponseDto>> createMemoryProblem(
             @Valid @RequestBody ProblemSubmitRequestDto dto,
@@ -172,4 +172,29 @@ public class ProblemController {
             return ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR);
         }
     }
+
+    @GetMapping("/memory/{problemId}")
+    public ResponseEntity<?> getMemoryProblemDetail(
+            @PathVariable("problemId") String problemId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        try {
+            ProblemCreateResponseDto response = memoryProblemService.getDetailById(problemId);
+
+            return ApiResponse.success(
+                    SuccessCode.GET_SUCCESS.getStatus(),
+                    SuccessCode.GET_SUCCESS.getMessage(),
+                    response
+            );
+
+        } catch (IllegalArgumentException e) {
+            log.error("메모리 문제 조회 실패: problemId={}, error={}", problemId, e.getMessage());
+            return ApiResponse.error(ErrorCode.INVALID_REQUEST_BODY);
+
+        } catch (Exception e) {
+            log.error("문제 상세 조회 중 오류 발생: problemId={}", problemId, e);
+            return ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR);
+        }
+    }
+
 }
