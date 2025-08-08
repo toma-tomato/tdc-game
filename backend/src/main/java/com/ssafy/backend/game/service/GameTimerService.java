@@ -26,15 +26,8 @@ public class GameTimerService {
         gameStartTimes.put(roomId, startTime);
 
         // 타이머 등록
-        ScheduledFuture<?> future = taskScheduler.schedule(() -> {
-            try {
-                onTimeout.run(); // 종료 시 실행할 로직
-            } finally {
-                // 타이머 삭제
-                gameTimers.remove(roomId);
-                gameStartTimes.remove(roomId);
-            }
-        }, endTime);
+        // 종료 시 실행할 로직
+        ScheduledFuture<?> future = taskScheduler.schedule(onTimeout::run, endTime);
 
         gameTimers.put(roomId, future);
     }

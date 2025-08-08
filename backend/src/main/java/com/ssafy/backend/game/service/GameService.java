@@ -5,12 +5,13 @@ import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.AnswerStatus;
-import com.ssafy.backend.memory.type.PlayerState;
+import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -24,33 +25,37 @@ public class GameService {
 
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
-//    private final ProblemService problemService;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 게임 시작
      */
     @Transactional
-    public GameInfoResultDto startGame(Long roomId, Long userId) {
+    public void startGame(Long roomId, Long userId) {
         // todo 삭제 예정 -> 임시 방생성
         Long testRoomNum = roomRepository.getNextRoomId();
         Room testRoom = new Room(testRoomNum, 6, 15);
         testRoom.setState(RoomState.WAITING);
         testRoom.setHostId(1L);
         Player p1 = new Player(1L, "1번");
-        p1.setState(PlayerState.READY);
+        p1.setReadyState(ReadyState.READY);
         Player p2 = new Player(2L, "2번");
-        p2.setState(PlayerState.READY);
+        p2.setReadyState(ReadyState.READY);
         Player p3 = new Player(3L, "3번");
-        p3.setState(PlayerState.READY);
+        p3.setReadyState(ReadyState.READY);
         testRoom.getPlayers().put(1L, p1);
         testRoom.getPlayers().put(2L, p2);
         testRoom.getPlayers().put(3L, p3);
         testRoom.getPlayerOrder().add(1L);
         testRoom.getPlayerOrder().add(2L);
         testRoom.getPlayerOrder().add(3L);
+        roomRepository.setUserRoom(1L, testRoomNum);
+        roomRepository.setUserRoom(2L, testRoomNum);
+        roomRepository.setUserRoom(3L, testRoomNum);
         testRoom.setSelectedProblem(Problem.builder().title("문제 테스트").build());
         roomRepository.save(testRoom);
 
+        log.info("방 테스트 {}", roomRepository.findById(testRoomNum));
         log.info("방 번호 test: {}", testRoomNum);
 
         // 방 조회
@@ -91,11 +96,8 @@ public class GameService {
             // 저장 (인메모리에서는 이미 반영됨)
             roomRepository.save(room);
 
-            // 게임 정보 반환 (웹소켓 전송용)
-            return GameInfoResultDto.builder()
-                    .TimeLimit(room.getTimeLimit())
-                    .gameInfoResponseDto(createGameInfoDto(room, game))
-                    .build();
+            // 게임 시작 이벤트 발행
+            eventPublisher.publishEvent(GameInfoResultDto.createGameInfoResultEvent(roomId, room.getTimeLimit(), createGameInfoDto(room, game)));
         } catch (Exception e) {
             // 실패 시 상태 롤백
             room.setState(RoomState.WAITING);
@@ -104,35 +106,6 @@ public class GameService {
             throw new RuntimeException("게임 시작 중 오류가 발생했습니다.");
         }
     }
-
-//    /**
-//     * 플레이어 연결 해제 처리
-//     */
-//    public void handlePlayerDisconnected(String roomId, String userId) {
-//        log.info("플레이어 연결 해제 처리: roomId={}, userId={}", roomId, userId);
-//
-//        Room room = roomRepository.findById(roomId).orElse(null);
-//        if (room == null || room.getCurrentGame() == null) {
-//            return;
-//        }
-//
-//        Game game = room.getCurrentGame();
-//
-//        // 현재 질문자가 나간 경우 다음 턴으로 진행
-//        if (userId.equals(game.getCurrentQuestionerId())) {
-//            log.info("현재 질문자 연결 해제, 다음 턴 진행: userId={}", userId);
-//            proceedToNextTurn(room, game);
-//        }
-//
-//        // 게임 종료 조건 확인 (남은 플레이어가 1명 이하)
-//        long remainingPlayers = room.getPlayers().values().stream()
-//                .filter(player -> player.getState() == PlayerState.PLAYING)
-//                .count();
-//
-//        if (remainingPlayers <= 1) {
-//            endGame(room, "플레이어 부족으로 게임 종료");
-//        }
-//    }
 
     // === Private 메서드들 (순수 비즈니스 로직) ===
 
@@ -154,7 +127,7 @@ public class GameService {
 
         // 모든 참가자 준비 완료 확인
         boolean allReady = room.getPlayers().values().stream()
-                .allMatch(player -> player.getState() == PlayerState.READY);
+                .allMatch(player -> player.getReadyState() == ReadyState.READY);
 
         if (!allReady) {
             return ValidationResultDto.invalid("모든 참가자가 준비 완료 상태여야 합니다.");
@@ -165,23 +138,21 @@ public class GameService {
 
     private GameInfoResponseDto createGameInfoDto(Room room, Game game) { // todo; 문제 정보도 보내야 하는지?
         return GameInfoResponseDto.builder()
-                .data(GameInfoResponseDto.GameStartedData.builder()
-                        .roomId(room.getRoomId())
-                        .roomState(room.getState())
-                        .gameStatus(
-                                GameInfoResponseDto.GameStatus.builder()
-                                        .remainingQuestions(room.getCurrentGame().getRemainingQuestions())
-                                        .totalQuestions(30).build()) //todo; 직접 넣는게 맞나?
-                        .currentTurn(
-                                GameInfoResponseDto.CurrentTurn.builder()
-                                        .questionerId(game.getCurrentQuestionerId())
-                                        .nickname("????????") //todo; 이걸 넣어야 하는지?
-                                        .turnIndex(game.getCurrentTurnIndex()).build()) // todo; host 정보 추가
-                        .players(
-                                new ArrayList<>(game.getPlayers().values())
-                        )
-                        .build()
-                ).build();
+                .roomId(room.getRoomId())
+                .roomState(room.getState())
+                .gameStatus(
+                        GameInfoResponseDto.GameStatus.builder()
+                                .remainingQuestions(room.getCurrentGame().getRemainingQuestions())
+                                .totalQuestions(30).build()) //todo; 직접 넣는게 맞나?
+                .currentTurn(
+                        GameInfoResponseDto.CurrentTurn.builder()
+                                .questionerId(game.getCurrentQuestionerId())
+                                .nickname("????????") //todo; 이걸 넣어야 하는지?
+                                .turnIndex(game.getCurrentTurnIndex()).build()) // todo; host 정보 추가
+                .players(
+                        new ArrayList<>(game.getPlayers().values())
+                )
+                .build();
     }
 
     public QuestionResponseDto sendQuestion(Long roomId, QuestionRequestDto questionRequestDto, Long userId) {
@@ -389,7 +360,7 @@ public class GameService {
             game.addQnA(qna);
 
             // 전체 정답 시도 차감
-            game.decrementRemainingGuess();
+            game.decrementRemainingGuess(1);
 
             // 맞았거나
             // 모든 사람의 정답 시도 횟수를 다 소진한 경우
@@ -397,8 +368,14 @@ public class GameService {
             if (judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT || game.getRemainingGuess() <= 0) {
                 Problem problem = room.getSelectedProblem();
 
-                EndResponseDto endResponseDto = createEndResponseDto(problem, game.getRemainingQuestions(), judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER" : "EXHAUSTED_ATTEMPTS",
+                EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER" : "EXHAUSTED_ATTEMPTS",
                         judgeRequestDto.getSenderId(), user.getNickname(), judgeRequestDto.getGuess());
+
+                // 게임 종료 이벤트 발행
+                eventPublisher.publishEvent(endResponseDto);
+
+                // 게임 삭제
+                deleteGameInfo(roomId);
 
                 return JudgeResultDto.builder()
                         .isEnd(true)
@@ -475,7 +452,7 @@ public class GameService {
                 .nextPlayerNickname(nextQuestioner.getNickname()).build();
     }
 
-    public EndResponseDto endGame(Long roomId) {
+    public void endGame(Long roomId) {
         // 방 조회
         Room room = roomRepository.findById(roomId);
         if (room == null) {
@@ -488,21 +465,83 @@ public class GameService {
         }
 
         Problem problem = room.getSelectedProblem();
-        return createEndResponseDto(problem, game.getRemainingQuestions(), "TIMEOUT", null, null, null);
+        EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), "TIMEOUT", null, null, null);
+
+        // 게임 종료 이벤트 발행
+        eventPublisher.publishEvent(endResponseDto);
+
+        // 게임 삭제
+        deleteGameInfo(roomId);
     }
 
-    private EndResponseDto createEndResponseDto(Problem problem, Integer remainingQuestions, String endReason, Long senderId, String senderNickname, String guess) {
-        return EndResponseDto.builder()
-                .endReason(endReason)
-                .winnerInfo(EndResponseDto.WinnerInfoDto.builder()
-                        .winnerId(senderId)
-                        .nickname(senderNickname).build())
-                .problem(EndResponseDto.ProblemDto.builder()
-                        .title(problem.getTitle())
-                        .content(problem.getContent())
-                        .guess(guess)
-                        .answer(problem.getAnswer()).build())
-                .totalQuestionCount(30 - remainingQuestions)
-                .build();
+    // 참가자 이탈 처리
+    public void handlePlayerDisconnect(Long userId, Long roomId) {
+        log.info("유저 이탈 처리: userId={}, roomId={}", userId, roomId);
+
+        // 방 조회
+        Room room = roomRepository.findById(roomId);
+
+        Game game = room.getCurrentGame();
+
+        Problem problem = room.getSelectedProblem();
+
+        // 출제자인 경우
+        if (room.getHostId().equals(userId)) {
+            log.info("출제자 이탈 → 게임 종료");
+
+            EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), "LEAVE_HOST",
+                    null, null, null);
+
+            // 게임 종료 event 발행
+            eventPublisher.publishEvent(endResponseDto);
+
+            // 게임 삭제
+            deleteGameInfo(roomId);
+            log.debug("게임 종료: reason={}", endResponseDto.getEndReason());
+            return;
+        }
+
+        // 참가자인 경우
+        // 전체 남은 정답 시도에서 참가자의 남은 정답 시도를 뺌
+        game.decrementRemainingGuess(game.getPlayers().get(userId).getAnswerAttempts());
+
+        // 참가자를 리스트에서 제거하고, 턴을 재계산함
+        game.removePlayerFromTurn(userId);
+        log.info("참가자 목록 에서 제거 : players={}, size={}", game.getPlayers().values(), game.getPlayers().size());
+
+        // 참가자 목록 변경 이벤트 발행
+        eventPublisher.publishEvent(PlayersUpdatedEvent.builder()
+                .roomId(roomId)
+                .leaveDto(LeaveDto.builder().userId(userId).nickname("????테스트중????").build())
+                .players(new ArrayList<>(game.getPlayers().values())).build());
+
+        // 참가자가 없으면 게임 종료
+        if (game.getPlayers().isEmpty()) {
+            log.info("출제자만 남음 → 게임 종료");
+            EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), "ONLY_HOST",
+                    null, null, null);
+
+            // 게임 종료 event 발행
+            eventPublisher.publishEvent(endResponseDto);
+
+            // 게임 삭제
+            deleteGameInfo(roomId);
+        }
     }
+
+    private void deleteGameInfo(Long roomId) {
+        Room room = roomRepository.findById(roomId);
+
+        // 게임 삭제
+        room.setCurrentGame(null);
+
+        // room 상태 변경
+        room.setState(RoomState.RESULT);
+
+        // player 상태 변경
+        room.getPlayers().values().forEach(player -> {
+            player.setReadyState(ReadyState.WAITING);
+        });
+    }
+
 }

@@ -2,7 +2,10 @@ package com.ssafy.backend.game.dto;
 
 import com.ssafy.backend.memory.Player;
 import com.ssafy.backend.memory.type.RoomState;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
@@ -11,22 +14,12 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 public class GameInfoResponseDto {
-    @Builder.Default
-    private String event = "GAME_STARTED";
-    private GameStartedData data;
-
-    @Getter
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @Builder
-    public static class GameStartedData {
-        private Long roomId;
-        private RoomState roomState;
-        private GameStatus gameStatus;
-        private CurrentTurn currentTurn;
-        private List<Player> players;
+    private Long roomId;
+    private RoomState roomState;
+    private GameStatus gameStatus;
+    private CurrentTurn currentTurn;
+    private List<Player> players;
 //        private Problem problem;
-    }
 
     @Getter
     @AllArgsConstructor
