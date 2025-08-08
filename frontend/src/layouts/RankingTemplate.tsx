@@ -1,4 +1,4 @@
-import RankingDetail from "@/components/problem/RankingDetail";
+import RankingDetail from "@/components/ranking/RankingDetail";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/services/api/apiClient";
 import type { ProblemRank, RankingResponse } from "@/types/problem/ranking";

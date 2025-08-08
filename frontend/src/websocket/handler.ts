@@ -10,6 +10,7 @@ export function onPersonalGame(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
 
   const payload = response.payload;
+  const myUserId = useUserStore.getState().userId;
   const addInteraction = useGameStore.getState().addInteraction;
   const setRoom = useRoomStore.getState().setRoom;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
@@ -38,6 +39,12 @@ export function onPersonalGame(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
+
+      console.log(useRoomStore.getState().roomId);
+      console.log(useRoomStore.getState().players);
+      console.log(useProblemStore.getState().title);
+      console.log(useProblemStore.getState().answer);
+
       break;
     }
 
@@ -142,16 +149,56 @@ export function onRoomSetting(response: WebsocketResponse) {
 // /topic/lobby
 export function onLobby(response: WebsocketResponse) {
   console.log("Lobby Msg: ", response.eventType);
-  const deleteRoom = useLobbyStore.getState().deleteRoom;
+  console.log("Payload: ", response.payload);
 
   const payload = response.payload;
-  switch (response.eventType) {
-    case "ROOM_UPDATED":
-      break;
+  const { getRoomList, updateRoom, deleteRoom, createRoom } =
+    useLobbyStore.getState();
 
-    case "ROOM_DELETED":
-      deleteRoom(payload);
+  switch (response.eventType) {
+    // 방 목록 전체 수신
+    case "ROOM_LIST": {
+      console.log("방 목록 수신:", payload);
+      const rooms = payload.rooms || payload || [];
+      getRoomList(Array.isArray(rooms) ? rooms : []);
       break;
+    }
+
+    // 방 업데이트 (참가자 수 변경, 상태 변경 등)
+    case "ROOM_UPDATED": {
+      console.log("방 정보 업데이트:", payload);
+      if (payload.roomId && payload.currentPlayers !== undefined) {
+        updateRoom(payload.roomId, payload.currentPlayers);
+      }
+      break;
+    }
+
+    // 새 방 생성됨
+    case "ROOM_CREATED": {
+      console.log("새 방 생성됨:", payload);
+      if (payload.roomId) {
+        addRoom(payload);
+      }
+      break;
+    }
+
+    // 방 삭제됨
+    case "ROOM_DELETED": {
+      console.log("방 삭제됨:", payload);
+      if (payload.roomId) {
+        deleteRoom(payload.roomId);
+      }
+      break;
+    }
+
+    // 방 상태 변경 (게임 시작/종료 등)
+    case "ROOM_STATUS_CHANGED": {
+      console.log("방 상태 변경됨:", payload);
+      if (payload.roomId && payload.currentPlayers !== undefined) {
+        updateRoom(payload.roomId, payload.currentPlayers);
+      }
+      break;
+    }
   }
 }
 
