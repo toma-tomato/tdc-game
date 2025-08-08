@@ -52,7 +52,6 @@ const LobbyTemplate = () => {
 
   // 컴포넌트 마운트 시 로비 구독 및 방 목록 요청
   useEffect(() => {
-    console.log("로비 입장 시작");
     setLoading(true);
 
     joinLobby();
@@ -65,7 +64,6 @@ const LobbyTemplate = () => {
     }, 5000);
 
     return () => {
-      console.log("로비 퇴장");
       clearTimeout(loadingTimer);
       leaveLobby();
     };

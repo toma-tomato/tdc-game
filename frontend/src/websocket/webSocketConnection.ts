@@ -80,7 +80,6 @@ export function openConnect(): void {
       onConnect: () => {
         addSystemMessage(`Websocket 연결 성공`);
         setClient(stompClient);
-        setConnectionStatus("connected");
 
         joinMyMsg();
 
@@ -88,6 +87,7 @@ export function openConnect(): void {
         if (currentRoomId !== null) {
           joinRoom(currentRoomId); // 🔁 새로고침 후 재접속 시 구독 복원
         }
+        setConnectionStatus("connected");
       },
 
       // Stomp 에러
