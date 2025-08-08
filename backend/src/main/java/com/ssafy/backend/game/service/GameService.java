@@ -1,13 +1,11 @@
 package com.ssafy.backend.game.service;
 
-import com.ssafy.backend.entity.User;
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.AnswerStatus;
 import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
-import com.ssafy.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +22,6 @@ import java.util.Optional;
 public class GameService {
 
     private final RoomRepository roomRepository;
-    private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -147,7 +144,7 @@ public class GameService {
                 .currentTurn(
                         GameInfoResponseDto.CurrentTurn.builder()
                                 .questionerId(game.getCurrentQuestionerId())
-                                .nickname("????????") //todo; 이걸 넣어야 하는지?
+                                .nickname(game.getPlayers().get(game.getCurrentQuestionerId()).getNickname())
                                 .turnIndex(game.getCurrentTurnIndex()).build()) // todo; host 정보 추가
                 .players(
                         new ArrayList<>(game.getPlayers().values())
@@ -235,15 +232,13 @@ public class GameService {
             game.advanceTurn();
 
             Long nextQuestionerId = game.getCurrentQuestionerId();
-            User nextQuestioner = userRepository.findByUserId(nextQuestionerId)
-                    .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
 
             return AnswerResultDto.builder()
                     .hasRemainGuess(false)
                     .qnA(qna)
                     .nextTurnDto(NextTurnDto.builder()
                             .nextPlayerId(nextQuestionerId)
-                            .nextPlayerNickname(nextQuestioner.getNickname()).build())
+                            .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build())
                     .nextGuessDto(AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build())
                     .build();
         }
@@ -259,7 +254,7 @@ public class GameService {
                 .build();
     }
 
-    public ChatResponseDto sendGuess(Long roomId, QuestionRequestDto guessRequestDto, Long userId) {
+    public ChatResponseDto sendGuess(Long roomId, QuestionRequestDto guessRequestDto, Long userId, String nickname) {
         // 방 조회
         Room room = roomRepository.findById(roomId);
         if (room == null) {
@@ -292,37 +287,30 @@ public class GameService {
         // 정답 시도 큐에 정답 시도 추가
         game.addAnswerAttempt(new AnswerAttempt(userId, guessRequestDto.getQuestion()));
 
-        // 유저 닉네임 조회
-        User user = userRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
-
         // 응답 생성
         return ChatResponseDto.builder()
                 .senderId(userId)
-                .nickname(user.getNickname())
+                .nickname(nickname)
                 .message(guessRequestDto.getQuestion())
                 .timestamp(LocalDateTime.now())
                 .build();
     }
 
-    public ChatResponseDto sendChat(Long roomId, ChatRequestDto chatRequestDto, Long userId) {
+    public ChatResponseDto sendChat(Long roomId, ChatRequestDto chatRequestDto, Long userId, String nickname) {
         Room room = roomRepository.findById(roomId);
         if (room == null) {
             throw new RuntimeException("방을 찾을 수 없습니다.");
         }
 
-        User user = userRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
-
         return ChatResponseDto.builder()
                 .senderId(userId)
-                .nickname(user.getNickname())
+                .nickname(nickname)
                 .message(chatRequestDto.getMessage())
                 .timestamp(LocalDateTime.now())
                 .build();
     }
 
-    public JudgeResultDto respondToGuess(Long roomId, JudgeRequestDto judgeRequestDto, Long userId) {
+    public JudgeResultDto respondToGuess(Long roomId, JudgeRequestDto judgeRequestDto, Long userId, String nickname) {
         // 방 조회
         Room room = roomRepository.findById(roomId);
         if (room == null) {
@@ -349,9 +337,6 @@ public class GameService {
             throw new RuntimeException("잘못된 정답 시도 입니다.");
         }
 
-        User user = userRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
-
         // 답변 처리 로직
         try {
             // QnA 정답 시도 - 채점 결과 저장
@@ -369,7 +354,7 @@ public class GameService {
                 Problem problem = room.getSelectedProblem();
 
                 EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER" : "EXHAUSTED_ATTEMPTS",
-                        judgeRequestDto.getSenderId(), user.getNickname(), judgeRequestDto.getGuess());
+                        judgeRequestDto.getSenderId(), nickname, judgeRequestDto.getGuess());
 
                 // 게임 종료 이벤트 발행
                 eventPublisher.publishEvent(endResponseDto);
@@ -393,8 +378,6 @@ public class GameService {
                 game.advanceTurn();
 
                 Long nextQuestionerId = game.getCurrentQuestionerId();
-                User nextQuestioner = userRepository.findByUserId(nextQuestionerId)
-                        .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
 
                 return JudgeResultDto.builder()
                         .isEnd(false)
@@ -402,7 +385,7 @@ public class GameService {
                         .qnA(qna)
                         .nextTurnDto(NextTurnDto.builder()
                                 .nextPlayerId(nextQuestionerId)
-                                .nextPlayerNickname(nextQuestioner.getNickname()).build())
+                                .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build())
                         .build();
             }
 
@@ -444,12 +427,10 @@ public class GameService {
         game.advanceTurn();
 
         Long nextQuestionerId = game.getCurrentQuestionerId();
-        User nextQuestioner = userRepository.findByUserId(nextQuestionerId)
-                .orElseThrow(() -> new RuntimeException("유저가 존재하지 않습니다."));
 
         return NextTurnDto.builder()
                 .nextPlayerId(nextQuestionerId)
-                .nextPlayerNickname(nextQuestioner.getNickname()).build();
+                .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build();
     }
 
     public void endGame(Long roomId) {
@@ -475,7 +456,7 @@ public class GameService {
     }
 
     // 참가자 이탈 처리
-    public void handlePlayerDisconnect(Long userId, Long roomId) {
+    public void handlePlayerDisconnect(Long userId, Long roomId, String nickname) {
         log.info("유저 이탈 처리: userId={}, roomId={}", userId, roomId);
 
         // 방 조회
@@ -512,7 +493,7 @@ public class GameService {
         // 참가자 목록 변경 이벤트 발행
         eventPublisher.publishEvent(PlayersUpdatedEvent.builder()
                 .roomId(roomId)
-                .leaveDto(LeaveDto.builder().userId(userId).nickname("????테스트중????").build())
+                .leaveDto(LeaveDto.builder().userId(userId).nickname(nickname).build())
                 .players(new ArrayList<>(game.getPlayers().values())).build());
 
         // 참가자가 없으면 게임 종료
