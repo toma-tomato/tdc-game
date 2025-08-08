@@ -24,17 +24,17 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
 
   // 난이도 구분
   const difficultyConfig = {
-    easy: {
+    EASY: {
       icon: "🌱",
       color: "bg-green-100 text-green-800",
       label: "🌱 쉬움",
     },
-    normal: {
+    NORMAL: {
       icon: "⚡",
       color: "bg-yellow-100 text-yellow-800",
       label: "⚡ 보통",
     },
-    hard: {
+    HARD: {
       icon: "🔥",
       color: "bg-orange-100 text-orange-800",
       label: "🔥 어려움",
@@ -94,7 +94,7 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
           </Badge>
 
           <Badge variant="secondary">
-            {room.problemType === "existing" ? "기존 사건" : "새로운 사건"}
+            {room.problemType === "ORIGINAL" ? "기존 사건" : "새로운 사건"}
           </Badge>
         </div>
       </CardHeader>

@@ -9,8 +9,10 @@ const IndexPage = lazy(() => import("@/pages/index"));
 const RoomPage = lazy(() => import("@/pages/room"));
 const LobbyPage = lazy(() => import("@/pages/lobby"));
 const LoginPage = lazy(() => import("@/pages/login"));
+const SignupPage = lazy(() => import("@/pages/signup"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const ProfilePage = lazy(() => import("@/pages/profile"));
+const RankingPage = lazy(() => import("@/pages/ranking"));
 
 function Router() {
   useEffect(() => {
@@ -46,9 +48,12 @@ function Router() {
           }
         />
 
-        <Route path="/login" element={<LoginPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
 
           <Route path="/users/:userId" element={<ProfilePage />} />
+
+          <Route path="/rankings" element={<RankingPage />} />
 
           {/* Fallback */}
           <Route path="*" element={<NotFoundPage />} />
