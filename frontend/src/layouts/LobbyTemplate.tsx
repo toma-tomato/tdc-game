@@ -105,6 +105,10 @@ const LobbyTemplate = () => {
     }
   };
 
+  const onRefresh = () => {
+    sendGetRoomList();
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-120px)]">
       {/* 좌측: 방 목록 (3/4 너비) */}
@@ -122,6 +126,7 @@ const LobbyTemplate = () => {
               <RefreshCw
                 size={16}
                 className={isRefreshing ? "animate-spin" : ""}
+                onClick={onRefresh}
               />
               새로고침
             </Button>
