@@ -7,6 +7,7 @@ import useRoomStore from "@/stores/roomStore";
 import { joinRoom, leaveRoom } from "@/websocket/subscription";
 import useWebsocketStore from "@/stores/useWebSocketStore";
 import useUserStore from "@/stores/userStore";
+import { sendLeaveRoom } from "@/websocket/sender";
 
 const RoomPage = () => {
   // const players = useRoomStore((state) => state.players);
@@ -19,11 +20,11 @@ const RoomPage = () => {
   const roomId = Number(params.id);
 
   useEffect(() => {
-    useWebsocketStore.getState().setCurrentRoomId(roomId);
     joinRoom(roomId);
 
     return () => {
       leaveRoom(roomId);
+      sendLeaveRoom(roomId);
       useWebsocketStore.getState().setCurrentRoomId(null);
     };
   }, []);

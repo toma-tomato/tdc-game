@@ -1,7 +1,6 @@
 import useGameStore from "@/stores/gameStore";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
-import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
 // 개인 메시지 WS 수신
@@ -10,7 +9,6 @@ export function onPersonalGame(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
 
   const payload = response.payload;
-  const myUserId = useUserStore.getState().userId;
   const addInteraction = useGameStore.getState().addInteraction;
   const setRoom = useRoomStore.getState().setRoom;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
@@ -39,10 +37,6 @@ export function onPersonalGame(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
-      console.log(useRoomStore.getState().roomId);
-      console.log(useRoomStore.getState().players);
-      console.log(useProblemStore.getState().title);
-      console.log(useProblemStore.getState().answer);
       break;
     }
 
@@ -157,6 +151,7 @@ export function onRoom(response: WebsocketResponse) {
   const { gameStart, gameOver } = useGameStore.getState();
   const updateStatus = useRoomStore.getState().updateStatus;
   const joinPlayer = useRoomStore.getState().joinPlayer;
+  const leavePlayer = useRoomStore.getState().leavePlayer;
 
   switch (response.eventType) {
     // 참가자 입장
@@ -170,6 +165,11 @@ export function onRoom(response: WebsocketResponse) {
         },
         payload.currentPlayers
       );
+      break;
+
+    // 참가자 퇴장
+    case "PLAYER_LEAVING":
+      leavePlayer(payload);
       break;
 
     // 준비 상태 업데이트

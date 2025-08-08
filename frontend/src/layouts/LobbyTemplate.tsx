@@ -7,105 +7,31 @@ import GenreFilter from "@/components/filters/GenreFilter";
 import ProblemFilter from "@/components/filters/ProblemFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
 import logo from "@/assets/logo_title_black.png";
-import type { RoomSummary } from "@/types/room/roomSummary";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
 import { Link, useNavigate } from "react-router-dom";
 import useUserStore from "@/stores/userStore";
 import { LogOut } from "lucide-react";
+import useLobbyStore from "@/stores/lobbyStore";
+import { sendJoinRoom } from "@/websocket/sender";
 
-// 테스트용 방 정보
-const mockRooms: RoomSummary[] = [
-  {
-    roomId: 1,
-    title: "비 오는 밤의 살인사건",
-    currentPlayers: 3,
-    maxPlayers: 6,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["스릴러", "범죄"],
-    difficulty: "NORMAL",
-    timeLimit: 15,
-    hostName: "탐정김",
-  },
-  {
-    roomId: 2,
-    title: "도서관의 비밀",
-    currentPlayers: 2,
-    maxPlayers: 4,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["미스터리", "판타지"],
-    difficulty: "EASY",
-    timeLimit: 10,
-    hostName: "셜록홈즈",
-  },
-  {
-    roomId: 3,
-    title: "사라진 다이아몬드",
-    currentPlayers: 4,
-    maxPlayers: 4,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["추리"],
-    difficulty: "HARD",
-    timeLimit: 15,
-    hostName: "명탐정코난",
-  },
-  {
-    roomId: 4,
-    title: "카페의 수상한 손님",
-    currentPlayers: 1,
-    maxPlayers: 3,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["일상"],
-    difficulty: "EASY",
-    timeLimit: 12,
-    hostName: "추리왕",
-  },
-  {
-    roomId: 5,
-    title: "학교 괴담의 진실",
-    currentPlayers: 5,
-    maxPlayers: 6,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["공포"],
-    difficulty: "HARD",
-    timeLimit: 15,
-    hostName: "고스트헌터",
-  },
-  {
-    roomId: 6,
-    title: "회사 기밀 유출 사건",
-    currentPlayers: 3,
-    maxPlayers: 5,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["스릴러"],
-    difficulty: "NORMAL",
-    timeLimit: 13,
-    hostName: "비즈니스탐정",
-  },
-];
 
 const LobbyTemplate = () => {
+  const roomList = useLobbyStore(state => state.roomList);
+
   const {
     filters,
     filteredData: filteredRooms,
     updateFilter,
     clearFilters,
     hasActiveFilters,
-  } = useRoomFilter(mockRooms);
+  } = useRoomFilter(roomList);
 
   const navigate = useNavigate();
 
   const handleRoomClick = (roomId: number) => {
     console.log(`방 ${roomId}번에 입장 시도`);
 
-    // 웹소켓 sender 보내는 함수 자리
-    // sender를 보내면 상태 변경하는 걸로 끝남. navigate 해줘야함
-
+    sendJoinRoom(roomId);
     navigate(`/room/${roomId}`);
   };
 
