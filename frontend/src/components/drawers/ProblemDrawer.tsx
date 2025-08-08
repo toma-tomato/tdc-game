@@ -3,9 +3,9 @@ import { Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, Drawer
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 
-import ExistingProblemList from "./ExistingProblemList";
-import ProblemDetail from "./ProblemDetail";
-import CustomProblemForm from "./CustomProblemForm";
+import ExistingProblemList from "../problem/ExistingProblemList";
+import ProblemDetail from "../problem/ProblemDetail";
+import CustomProblemForm from "../problem/CustomProblemForm";
 
 import type { Problem, SelectedProblem } from "@/types/problem/problem";
 import { apiClient } from "@/services/api/apiClient";

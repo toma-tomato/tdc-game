@@ -18,7 +18,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
     return (
       <div className="flex items-center justify-center h-full text-gray-500 w-1/2">
         <div className="text-center">
-          <div className="text-4xl mb-4">사건을 선택하세요</div>
+          <div className="text-xl mb-4">사건을 선택하세요</div>
         </div>
       </div>
     );
