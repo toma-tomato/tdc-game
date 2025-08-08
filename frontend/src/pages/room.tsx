@@ -4,7 +4,7 @@ import GamePlayerTemplate from "@/layouts/GamePlayerTemplate";
 import { useEffect, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import useRoomStore from "@/stores/roomStore";
-import { joinRoom, leaveRoom } from "@/websocket/subscription";
+import { joinRoom, joinWaitingRoom, leaveRoom } from "@/websocket/subscription";
 import useWebsocketStore from "@/stores/useWebSocketStore";
 import useUserStore from "@/stores/userStore";
 import { sendLeaveRoom } from "@/websocket/sender";
@@ -21,6 +21,7 @@ const RoomPage = () => {
 
   useEffect(() => {
     joinRoom(roomId);
+    joinWaitingRoom(roomId); // 대기방 입장 테스트 -> 추후 원하는 곳으로 옮길 것
 
     return () => {
       leaveRoom(roomId);
