@@ -17,7 +17,7 @@ export interface RoomStoreType {
   resetRoom: () => void;
   joinPlayer: (newPlayer: User, currentPlayers: number) => void;
   leavePlayer: (targetUserId: number) => void;
-  leaveHost: (playersNewList: User[], newHostId: number) => void;
+  updateHost: (playersNewList: User[], newHostId: number) => void;
   addChatting: (username: string, content: string, timestamp: string) => void;
   setHost: (room: { roomId: number; hostId: number; players: User[] }) => void;
   updateStatus: (players: User[]) => void;
