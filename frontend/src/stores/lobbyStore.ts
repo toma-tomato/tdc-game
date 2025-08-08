@@ -10,7 +10,7 @@ interface UserStoreType {
   createRoom: (newRoom: RoomSummary) => void;
 }
 
-const useUserStore = create<UserStoreType>()((set) => ({
+const useLobbyStore = create<UserStoreType>()((set) => ({
   roomList: [],
 
   getRoomList: (rooms) => set(() => ({ roomList: rooms })),
@@ -35,4 +35,4 @@ const useUserStore = create<UserStoreType>()((set) => ({
     })),
 }));
 
-export default useUserStore;
+export default useLobbyStore;

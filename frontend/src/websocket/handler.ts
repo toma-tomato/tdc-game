@@ -1,7 +1,7 @@
 import useGameStore from "@/stores/gameStore";
+import useLobbyStore from "@/stores/lobbyStore";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
-import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
 // 개인 메시지 WS 수신
@@ -10,7 +10,6 @@ export function onPersonalGame(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
 
   const payload = response.payload;
-  const myUserId = useUserStore.getState().userId;
   const addInteraction = useGameStore.getState().addInteraction;
   const setRoom = useRoomStore.getState().setRoom;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
@@ -39,10 +38,6 @@ export function onPersonalGame(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
-      console.log(useRoomStore.getState().roomId);
-      console.log(useRoomStore.getState().players);
-      console.log(useProblemStore.getState().title);
-      console.log(useProblemStore.getState().answer);
       break;
     }
 
@@ -103,9 +98,11 @@ export function onPersonalGame(response: WebsocketResponse) {
 // 방 설정 WS 수신
 // /user/queue/room
 export function onRoomSetting(response: WebsocketResponse) {
-  console.log("Room status Changed: ", response.eventType)
+  console.log("Room status Changed: ", response.eventType);
   const payload = response.payload;
   const setRoom = useRoomStore.getState().setRoom;
+  const resetRoom = useRoomStore.getState().resetRoom;
+  const resetProblem = useProblemStore.getState().resetProblem;
   const joinAsHost = useProblemStore.getState().joinAsHost;
 
   console.log(payload);
@@ -133,6 +130,11 @@ export function onRoomSetting(response: WebsocketResponse) {
       console.log(useRoomStore.getState().roomId);
       break;
     }
+
+    // 방 퇴장
+    case "ROOM_LEFT":
+      resetRoom();
+      resetProblem();
   }
 }
 
@@ -140,10 +142,15 @@ export function onRoomSetting(response: WebsocketResponse) {
 // /topic/lobby
 export function onLobby(response: WebsocketResponse) {
   console.log("Lobby Msg: ", response.eventType);
+  const deleteRoom = useLobbyStore.getState().deleteRoom;
 
   const payload = response.payload;
   switch (response.eventType) {
     case "ROOM_UPDATED":
+      break;
+
+    case "ROOM_DELETED":
+      deleteRoom(payload);
       break;
   }
 }
@@ -157,6 +164,8 @@ export function onRoom(response: WebsocketResponse) {
   const { gameStart, gameOver } = useGameStore.getState();
   const updateStatus = useRoomStore.getState().updateStatus;
   const joinPlayer = useRoomStore.getState().joinPlayer;
+  const leaveHost = useRoomStore.getState().leaveHost;
+  const leavePlayer = useRoomStore.getState().leavePlayer;
 
   switch (response.eventType) {
     // 참가자 입장
@@ -169,6 +178,23 @@ export function onRoom(response: WebsocketResponse) {
           status: payload.state,
         },
         payload.currentPlayers
+      );
+      break;
+
+    // 참가자 퇴장
+    case "PLAYER_LEAVING":
+      leavePlayer(payload);
+      break;
+
+    case "HOST_CHANGED":
+      leaveHost(
+        payload.players.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST",
+          status: "READY",
+        })),
+        payload.hostId
       );
       break;
 
@@ -222,7 +248,6 @@ export function onRoom(response: WebsocketResponse) {
     // 게임 종료
     case "END_GAME":
       console.log("Game ended:", payload);
-
       break;
   }
 }

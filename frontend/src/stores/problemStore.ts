@@ -1,6 +1,7 @@
 import type { SelectedProblem } from "@/types/problem/problem";
 import type { ProblemStoreType } from "./types";
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 function applyProblem(problem: SelectedProblem, isHost: boolean) {
   return {
@@ -15,32 +16,50 @@ function applyProblem(problem: SelectedProblem, isHost: boolean) {
   };
 }
 
-const useProblemStore = create<ProblemStoreType>()((set) => ({
-  problemId: -1,
-  title: "",
-  content: "",
-  answer: "",
-  difficulty: "NORMAL",
-  genres: [],
-  createdBy: "",
-  problemType: "EXISTING",
-
-  joinAsHost: (problem) => set(() => applyProblem(problem, true)),
-  joinAsPlayer: (problem) => set(() => applyProblem(problem, false)),
-
-  resetProblem: () =>
-    set(() => ({
-      problemId: -1,
+const useProblemStore = create<ProblemStoreType>()(
+  persist(
+    (set) => ({
+      problemId: "",
       title: "",
       content: "",
       answer: "",
       difficulty: "NORMAL",
       genres: [],
       createdBy: "",
-      problemType: "EXISTING",
-    })),
+      problemType: "ORIGINAL",
 
-  endGame: (problem) => set(() => applyProblem(problem, true)),
-}));
+      joinAsHost: (problem) => set(() => applyProblem(problem, true)),
+      joinAsPlayer: (problem) => set(() => applyProblem(problem, false)),
+
+      resetProblem: () =>
+        set(() => ({
+          problemId: "",
+          title: "",
+          content: "",
+          answer: "",
+          difficulty: "NORMAL",
+          genres: [],
+          createdBy: "",
+          problemType: "ORIGINAL",
+        })),
+
+      endGame: (problem) => set(() => applyProblem(problem, true)),
+    }),
+    {
+      name: "problem-storage",
+      partialize: (state) => ({
+        problemId: state.problemId,
+        title: state.title,
+        content: state.content,
+        answer: state.answer,
+        difficulty: state.difficulty,
+        genres: state.genres,
+        createdBy: state.createdBy,
+        problemType: state.problemType,
+        // 답안은 이미 host를 통한 처리 작업 끝
+      }),
+    }
+  )
+);
 
 export default useProblemStore;

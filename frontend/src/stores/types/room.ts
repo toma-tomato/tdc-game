@@ -11,6 +11,7 @@ export interface RoomStoreType {
   players: User[];
   chattings: ChatLog[];
   nextChatlogId: number;
+  timeLimit: number;
 
   setRoom: (roomData: RoomDetailResponse) => void;
   resetRoom: () => void;
