@@ -6,7 +6,8 @@ variables:
   DEPLOY_SERVER: "i13a607.p.ssafy.io"
   DEPLOY_USER: "ubuntu"
 
-build:
+# 백엔드 빌드
+build-backend:
   stage: build
   image: openjdk:21-slim
   script:
@@ -23,11 +24,34 @@ build:
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "master"'
 
+# 프론트엔드 빌드
+build-frontend:
+  stage: build
+  image: node:20-alpine
+  script:
+    - cd frontend
+    - npm install
+    # 운영환경 빌드 시 모든 Google 관련 환경변수를 .env.production.local에 추가
+    - |
+      cat >> .env.production.local << EOF
+      VITE_GOOGLE_REDIRECT_URI=${VITE_GOOGLE_REDIRECT_URI}
+      VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
+      VITE_GOOGLE_CLIENT_SECRET=${VITE_GOOGLE_CLIENT_SECRET}
+      EOF
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop-fe" || $CI_COMMIT_BRANCH == "master"'
+
+# 배포
 deploy:
   stage: deploy
   image: alpine:latest
   before_script:
-    - apk add --no-cache openssh-client
+    - apk add --no-cache openssh-client rsync
     - eval $(ssh-agent -s)
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
@@ -35,19 +59,23 @@ deploy:
   script:
     # 대상 디렉토리 생성
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/backend/build/libs"
-    
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/frontend"
+
     # 파일 복사
-    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/build/libs/
-    - scp backend/Dockerfile ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/
+    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/build/libs/ || true
+    - scp backend/Dockerfile ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/backend/ || true
     - scp docker-compose.yml ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
     - scp nginx.conf ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
-    
+
+    # 프론트엔드 파일 복사
+    - rsync -avz --delete frontend/dist/ ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/frontend/ || true
+
     # 기존 컨테이너 정리
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker stop tdc-app nginx || true"
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker rm tdc-app nginx || true"
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down || true"
 
-    # 환경변수  전달
+    # 환경변수 전달
     - |
       ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "
         cd /home/ubuntu/app && 
@@ -63,4 +91,4 @@ deploy:
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker image prune -f"
 
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "develop-fe" || $CI_COMMIT_BRANCH == "master"'
