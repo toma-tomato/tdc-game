@@ -10,7 +10,6 @@ export function onPersonalGame(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
 
   const payload = response.payload;
-  const myUserId = useUserStore.getState().userId;
   const addInteraction = useGameStore.getState().addInteraction;
   const setRoom = useRoomStore.getState().setRoom;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
@@ -158,22 +157,22 @@ export function onLobby(response: WebsocketResponse) {
     // 방 목록 전체 수신
     case "ROOM_LIST": {
       const rooms = payload.rooms ?? [];
-      getRoomList(
-        rooms.map((room) => ({
-          roomId: room.roomId,
-          title: room.problem.title,
-          currentPlayers: room.currentPlayers,
-          maxPlayers: room.maxPlayers,
-          gameState: room.state,
-          problemType: room.problem.source,
-          genres: room.problem.genres,
-          difficulty: room.problem.difficulty,
-          timeLimit: room.timeLimit,
-          hostName:
-            room.players.find((player) => player.userId === payload.hostId)
-              ?.name ?? "",
-        }))
-      );
+      const mapedRoomList = rooms.map((room) => ({
+        roomId: room.roomId,
+        title: room.problem.title,
+        currentPlayers: room.currentPlayers,
+        maxPlayers: room.maxPlayers,
+        gameState: room.state,
+        problemType: room.problem.source,
+        genres: room.problem.genres,
+        difficulty: room.problem.difficulty,
+        timeLimit: room.timeLimit,
+        hostName:
+          room.players.find((player) => player.userId === payload.hostId)
+            ?.name ?? "",
+      }));
+      getRoomList(mapedRoomList);
+      console.log(mapedRoomList);
       break;
     }
 
