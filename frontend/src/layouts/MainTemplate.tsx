@@ -5,7 +5,7 @@ import MainCardToRanking from "@/components/cards/MainCardToRanking";
 
 const MainTemplate = () => {
   return (
-    <div className="flex flex-wrap items-center gap-2 md:flex-row">
+    <div className="max-w-[1440px] mx-auto flex flex-wrap items-center gap-2 md:flex-row bg-secondary">
       <MainCardToRanking/>
       <MainCardToLobby/>
       <MainCardToToday/>

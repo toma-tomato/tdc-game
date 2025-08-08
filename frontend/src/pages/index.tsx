@@ -1,7 +1,7 @@
 import MainTemplate from "@/layouts/MainTemplate";
 
 const IndexPage = () => {
-  return <div className="max-w-[1440px] mx-auto p-10">
+  return <div className="min-h-screen mx-auto p-10 bg-primary">
     <MainTemplate />
   </div>;
 };
