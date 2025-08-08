@@ -13,26 +13,27 @@ const LOBBY_TOPIC = "/topic/lobby";
 
 // 로비 입장 WS
 export function joinLobby() {
-  const stompClient = useWebsocketStore.getState().client;
-  const { addSubscription } = useWebsocketStore.getState();
-  if (!stompClient) return;
+  const { client, addSubscription, getSubscription } =
+    useWebsocketStore.getState();
+  if (!client || !client.connected) return;
+  if (getSubscription(LOBBY_TOPIC)) return;
 
-  const subscription = stompClient.subscribe(LOBBY_TOPIC, (message) => {
+  const sub = client.subscribe(LOBBY_TOPIC, (message) => {
     const response = JSON.parse(message.body);
     onLobby(response);
   });
 
-  addSubscription(LOBBY_TOPIC, subscription);
+  addSubscription(LOBBY_TOPIC, sub);
   console.log("로비 입장");
 }
 
 // 로비 퇴장 WS
 export function leaveLobby() {
   const { getSubscription, removeSubscription } = useWebsocketStore.getState();
-  const subscription = getSubscription(LOBBY_TOPIC);
+  const sub = getSubscription(LOBBY_TOPIC);
 
-  if (subscription) {
-    subscription.unsubscribe();
+  if (sub) {
+    sub.unsubscribe();
     removeSubscription(LOBBY_TOPIC);
   }
 
@@ -41,9 +42,9 @@ export function leaveLobby() {
 
 // 개인 메시지 채널 구독 추가 WS (로그인의 경우)
 export function joinMyMsg() {
-  const stompClient = useWebsocketStore.getState().client;
-  const { addSubscription } = useWebsocketStore.getState();
-  if (!stompClient) return;
+  const { client, addSubscription, getSubscription } =
+    useWebsocketStore.getState();
+  if (!client || !client.connected) return;
 
   const subsData = [
     { topic: "/user/queue/game", handler: onPersonalGame },
@@ -51,17 +52,20 @@ export function joinMyMsg() {
   ];
 
   subsData.forEach(({ topic, handler }) => {
-    const subscription = stompClient.subscribe(topic, (msg) => {
+    if (getSubscription(topic)) return;
+    const subscription = client.subscribe(topic, (msg) => {
       const data = JSON.parse(msg.body);
       handler(data);
     });
+
     addSubscription(topic, subscription);
   });
 }
 
 // 개인 메시지 채널 구독 삭제 WS (로그아웃의 경우)
 export function leaveMyMsg() {
-  const { getAllSubscriptions, removeSubscription } = useWebsocketStore.getState();
+  const { getAllSubscriptions, removeSubscription } =
+    useWebsocketStore.getState();
 
   const topicsToLeave = ["/user/queue/game", "/user/queue/room"];
 
@@ -78,10 +82,9 @@ export function leaveMyMsg() {
 
 // 방 입장 WS
 export function joinRoom(roomId: number) {
-  const stompClient = useWebsocketStore.getState().client;
-  const { addSubscription } = useWebsocketStore.getState();
-
-  if (!stompClient) return;
+  const { client, addSubscription, getSubscription } =
+    useWebsocketStore.getState();
+  if (!client || !client.connected) return;
 
   const subsData = [
     { topic: `/topic/games/${roomId}`, handler: onRoom },
@@ -90,7 +93,8 @@ export function joinRoom(roomId: number) {
   ];
 
   subsData.forEach(({ topic, handler }) => {
-    const subscription = stompClient.subscribe(topic, (msg) => {
+    if (getSubscription(topic)) return;
+    const subscription = client.subscribe(topic, (msg) => {
       const data = JSON.parse(msg.body);
       handler(data);
     });
