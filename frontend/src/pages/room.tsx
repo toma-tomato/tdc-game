@@ -1,45 +1,50 @@
 import WaitingTemplate from "@/layouts/WaitingTemplate";
 import GameHostTemplate from "@/layouts/GameHostTemplate";
 import GamePlayerTemplate from "@/layouts/GamePlayerTemplate";
-import { useEffect, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useRef, type ReactNode } from "react";
 import useRoomStore from "@/stores/roomStore";
-import { joinRoom, joinWaitingRoom, leaveRoom } from "@/websocket/subscription";
+import { joinRoom, leaveRoom } from "@/websocket/subscription";
 import useWebsocketStore from "@/stores/useWebSocketStore";
 import useUserStore from "@/stores/userStore";
-import { sendLeaveRoom } from "@/websocket/sender";
+import { sendJoinRoom, sendLeaveRoom } from "@/websocket/sender";
 
 const RoomPage = () => {
-  // const players = useRoomStore((state) => state.players);
+  const client = useWebsocketStore((s) => s.client);
+  const setCurrentRoomId = useWebsocketStore((s) => s.setCurrentRoomId);
   const gameState = useRoomStore((state) => state.gameState);
-  const hostId = useRoomStore((state) => state.hostId);
-  const userId = useUserStore((state) => state.userId);
-  const players = useRoomStore(state => state.players);
 
-  const params = useParams();
-  const roomId = Number(params.id);
+  const roomId = useRoomStore((s) => s.roomId);
+  const hostId = useRoomStore((state) => state.hostId);
+  const myUserId = useUserStore((state) => state.userId);
+  const isHost = hostId > 0 && myUserId === hostId;
+
+  // 중복 전송 방지 가드 코드
+  const joinedRef = useRef(false);
 
   useEffect(() => {
+    if (!client || !client.connected || !roomId) return;
+
     joinRoom(roomId);
-    joinWaitingRoom(roomId); // 대기방 입장 테스트 -> 추후 원하는 곳으로 옮길 것
+    if (!joinedRef.current && !isHost) {
+      sendJoinRoom(roomId);
+      joinedRef.current = true;
+      setCurrentRoomId(roomId);
+    }
 
     return () => {
       leaveRoom(roomId);
       sendLeaveRoom(roomId);
-      useWebsocketStore.getState().setCurrentRoomId(null);
+      setCurrentRoomId(null);
+      joinedRef.current = false;
     };
-  }, []);
+  }, [client, roomId, isHost]);
 
   const templateStatus = (): ReactNode => {
     switch (gameState) {
       case "IN_GAME":
-        return hostId === userId ? (
-          <GameHostTemplate />
-        ) : (
-          <GamePlayerTemplate />
-        );
+        return isHost ? <GameHostTemplate /> : <GamePlayerTemplate />;
       default:
-        return <WaitingTemplate players={players} />;
+        return <WaitingTemplate />;
     }
   };
 
