@@ -6,6 +6,7 @@ import {
   onRoomSetting,
   onHistory,
   onRoom,
+  onWaitingRoom,
 } from "./handler";
 
 // Subscription 관리 함수
@@ -74,6 +75,47 @@ export function leaveMyMsg() {
   });
 
   console.log("로그아웃");
+}
+
+// 대기방 입장 WS
+export function joinWaitingRoom(roomId: number) {
+  const stompClient = useWebsocketStore.getState().client;
+  const { addSubscription } = useWebsocketStore.getState();
+
+  if (!stompClient) return;
+
+  // 대기방 관련 알림 구독
+  const subsData = [
+    { topic: `/topic/room/${roomId}`, handler: onWaitingRoom }
+  ];
+
+  subsData.forEach(({ topic, handler }) => {
+    const subscription = stompClient.subscribe(topic, (msg) => {
+      const data = JSON.parse(msg.body);
+      handler(data);
+    });
+    addSubscription(topic, subscription);
+  });
+
+  console.log(`${roomId}번 대기방 입장`);
+
+  const { getAllSubscriptions, removeSubscription } =
+    useWebsocketStore.getState();
+
+  // 로비 관련 알림 구독 해제
+  const topicsToLeave = [
+    `/topic/lobby`
+  ];
+
+  topicsToLeave.forEach((topic) => {
+    const subscription = getAllSubscriptions()[topic];
+    if (subscription) {
+      subscription.unsubscribe();
+      removeSubscription(topic);
+    }
+  });
+
+  console.log(`로비 구독 해제`);
 }
 
 // 방 입장 WS

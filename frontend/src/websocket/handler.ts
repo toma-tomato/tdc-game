@@ -1,3 +1,4 @@
+import { openHostAcceptDialog } from "@/components/dialogs/TransferHostDialog";
 import useGameStore from "@/stores/gameStore";
 import useLobbyStore from "@/stores/lobbyStore";
 import useProblemStore from "@/stores/problemStore";
@@ -142,6 +143,40 @@ export function onRoomSetting(response: WebsocketResponse) {
     case "ROOM_LEFT":
       resetRoom();
       resetProblem();
+
+    // 대상자에게 방장 권한 요청 알림
+    case "HOST_TRANSFER_REQUEST": {
+      openHostAcceptDialog();
+      // todo; state와 연결
+      console.log({
+        requesterId: payload.requesterId,
+        requesterNickname: payload.requesterNickname,
+        roomId: payload.roomId
+      })
+      break;
+    }
+
+    // 방장에게 방장 권한 요청 전송 완료 알림
+    case "HOST_TRANSFER_SENT": {
+      // todo; state와 연결
+      console.log({
+        targetUserId: payload.targetUserId,
+        targetNickname: payload.targetNickname,
+        message: payload.message
+      })
+      break;
+    }
+
+    // 방장에게 방장 권한 요청 거절 알림
+    case "HOST_TRANSFER_DECLINED": {
+      // todo; state와 연결
+      console.log({
+        targetUserId: payload.targetUserId,
+        targetNickname: payload.targetNickname,
+        message: payload.message
+      })
+      break;
+    }
   }
 }
 
@@ -197,6 +232,35 @@ export function onLobby(response: WebsocketResponse) {
       if (payload.roomId && payload.currentPlayers !== undefined) {
         updateRoom(payload.roomId, payload.currentPlayers);
       }
+      break;
+    }
+  }
+}
+
+// (대기)방 내부 정보 WS 수신
+// /topic/room/${roomId}
+export function onWaitingRoom(response: WebsocketResponse) {
+  console.log("Waiting Msg: ", response.eventType);
+  const payload = response.payload;
+
+  switch (response.eventType) {
+    // 방장 권한 요청 수락한 경우 -> 방장 변경 알림
+    case "HOST_CHANGED": {
+      // todo; state와 연결 -> 필요한 정보는 꺼내서 사용
+      console.log(
+      {
+        roomId: payload.roomId,
+        oldHostId: payload.oldHostId,
+        newHostId: payload.newHostId,
+        newHostNickname: payload.newHostNickname,
+        // "room": {
+        //     // 업데이트된 방 정보 (RoomResponse)
+        //     "roomId": 123,
+        //     "hostId": 456,
+        //     "players": [...],
+        //     // ...
+        // }
+    });
       break;
     }
   }
