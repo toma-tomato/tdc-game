@@ -2,7 +2,6 @@ package com.ssafy.backend.game.controller;
 
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.service.GameService;
-import com.ssafy.backend.game.service.GameTimerService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import com.ssafy.backend.websocket.util.WebSocketUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,9 +22,6 @@ public class GameController {
 
     private final GameService gameService;
     private final WebSocketNotificationService webSocketNotificationService;
-    private final GameTimerService gameTimerService;
-//    private final RoomService roomService;
-//    private final LobbyService lobbyService;
 
     /**
      * 게임 시작
@@ -37,19 +33,9 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            GameInfoResultDto result = gameService.startGame(roomId, userId);
+            gameService.startGame(roomId, userId);
             log.info("게임 시작 성공: roomId={}", roomId);
 
-            // 게임 시작 타이머 설정
-            gameTimerService.startGameTimer(roomId, result.getTimeLimit(), () -> {
-                EndResponseDto endResponseDto = gameService.endGame(roomId);
-                endResponseDto.setPlayTime(gameTimerService.getElapsedTimeFormatted(roomId));
-                webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME", endResponseDto);
-            });
-
-
-            // 방에 있는 모든 사용자에게 게임 시작 알림
-            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/game-started", "GAME_STARTED", result.getGameInfoResponseDto());
             // todo; 로비에 방 상태 변경 알림 (게임 중으로 표시)
             /*                List<RoomInfoDto> updatedRooms = lobbyService.getAllRooms();
                 messagingTemplate.convertAndSend(
@@ -179,17 +165,8 @@ public class GameController {
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_GUESS",
                     result.getQnA()); // 채팅 - QnA
 
-            if (result.getIsEnd()) {
-                // playTime 설정
-                result.getEndResponseDto().setPlayTime(gameTimerService.getElapsedTimeFormatted(roomId));
-                // 타이머 삭제
-                gameTimerService.cancelGameTimer(roomId);
-
-                // 게임 종료를 모든 사용자에게 broadcast
-                webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "END_GAME",
-                        result.getEndResponseDto()); // 게임 종료 response
-                log.debug("게임 종료: reason={}", result.getEndResponseDto().getEndReason());
-            } else {
+            // 게임이 종료되지 않았으면
+            if (!result.getIsEnd()) {
                 // 정답 시도 - 채점 결과 QnAHistory broadcast
                 webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/history", "GUESS",
                         result.getQnA()); // QnA
@@ -254,88 +231,5 @@ public class GameController {
             webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }
     }
-
-//    /**
-//     * 방 나가기 처리
-//     */
-//    @Operation(description = "방 나가기", method = "MESSAGE")
-//    @MessageMapping("/room/leave")
-//    public void leaveRoom(RoomLeaveRequestDto requestDto) {
-//        log.debug("방 나가기 요청: {}", requestDto);
-//
-//        try {
-//            // 1. 서비스에서 방 나가기 처리
-//            RoomLeaveResult result = roomService.leaveRoom(requestDto);
-//
-//            if (result.isSuccess()) {
-//                // 2-1. 방에 남은 사용자들에게 퇴장 알림
-//                messagingTemplate.convertAndSend(
-//                        "/sub/room/" + requestDto.getRoomId() + "/player-left",
-//                        new PlayerLeftResponseDto(requestDto.getUserId())
-//                );
-//
-//                // 2-2. 로비 방 목록 업데이트
-//                List<RoomInfoDto> updatedRooms = lobbyService.getAllRooms();
-//                messagingTemplate.convertAndSend(
-//                        "/sub/lobby/rooms-updated",
-//                        updatedRooms
-//                );
-//            }
-//
-//        } catch (Exception e) {
-//            log.error("방 나가기 처리 중 오류: {}", e.getMessage());
-//        }
-//    }
-//
-
-//
-//    /**
-//     * 연결 해제 시 자동 호출
-//     * 연결 상태 추적 및 정리 작업
-//     */
-//    @EventListener
-//    public void handleWebSocketDisconnectListener(SessionDisconnectEvent event) {
-//        try {
-//            // 세션에서 사용자 정보 추출 (연결 시 저장했다고 가정)
-//            String userId = (String) event.getSessionAttributes().get("userId");
-//            String currentRoomId = (String) event.getSessionAttributes().get("currentRoomId");
-//
-//            if (userId != null) {
-//                log.info("사용자 연결 해제: userId={}, roomId={}", userId, currentRoomId);
-//
-//                // 1. 서비스에서 연결 해제 처리
-//                DisconnectResult result = roomService.handleDisconnect(userId, currentRoomId);
-//
-//                if (result.wasInRoom()) {
-//                    // 2. 방에 있었다면 다른 사용자들에게 알림
-//                    messagingTemplate.convertAndSend(
-//                            "/sub/room/" + currentRoomId + "/player-disconnected",
-//                            new PlayerDisconnectedResponseDto(userId)
-//                    );
-//
-//                    // 3. 게임 중이었다면 게임 로직 처리
-//                    if (result.wasInGame()) {
-//                        gameService.handlePlayerDisconnected(currentRoomId, userId);
-//
-//                        // 게임 상태 변경 알림
-//                        messagingTemplate.convertAndSend(
-//                                "/sub/room/" + currentRoomId + "/game-state-changed",
-//                                result.getGameStateInfo()
-//                        );
-//                    }
-//
-//                    // 4. 로비 방 목록 업데이트
-//                    List<RoomInfoDto> updatedRooms = lobbyService.getAllRooms();
-//                    messagingTemplate.convertAndSend(
-//                            "/sub/lobby/rooms-updated",
-//                            updatedRooms
-//                    );
-//                }
-//            }
-//
-//        } catch (Exception e) {
-//            log.error("연결 해제 처리 중 오류: {}", e.getMessage());
-//        }
-//    }
 }
 
