@@ -132,7 +132,8 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            ChatResponseDto result = gameService.sendGuess(roomId, guessRequestDto, userId);
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            ChatResponseDto result = gameService.sendGuess(roomId, guessRequestDto, userId, nickname);
             log.info("정답 시도 제출 성공");
 
             // 정답 시도자에게 알림
@@ -158,7 +159,8 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            JudgeResultDto result = gameService.respondToGuess(roomId, judgeRequestDto, userId);
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            JudgeResultDto result = gameService.respondToGuess(roomId, judgeRequestDto, userId, nickname);
             log.info("정답 판정(채점) 성공");
 
             // 정답 판정(채점) 결과를 모든 사용자 채팅에 broadcast
@@ -201,7 +203,8 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            ChatResponseDto result = gameService.sendChat(roomId, chatRequestDto, userId);
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            ChatResponseDto result = gameService.sendChat(roomId, chatRequestDto, userId, nickname);
             // 모든 사용자 채팅에 broadcast
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "CHAT", result);
             log.info("chat: {}, {}, {}, {}", result.getSenderId(), result.getNickname(), result.getMessage(), result.getTimestamp());
