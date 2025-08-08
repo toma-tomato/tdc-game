@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
+import useUserStore from '@/stores/userStore';
 import { login } from '@/services/api/auth/loginApi';
 import type { GoogleUserInfo, GoogleTokenResponse, GoogleTokenClient, LoginRequest } from '@/types/auth';
 
 export function useGoogleAuth() {
   const navigate = useNavigate();
   const { setUser, setAccessToken } = useAuthStore();
+  const { setUser: setUserStore } = useUserStore();
   const [isLoading, setIsLoading] = useState(false);
 
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -84,6 +86,9 @@ export function useGoogleAuth() {
       // 4. 사용자 정보 및 accessToken 저장
       setUser(response.user);
       setAccessToken(response.accessToken);
+      
+      // userStore도 동기화
+      setUserStore(response.user.userId, response.user.nickname);
 
       // 5. 성공 시 로비로 이동
       console.log('✅ 로비로 이동');

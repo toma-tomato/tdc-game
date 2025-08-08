@@ -184,7 +184,6 @@ export function onRoomSetting(response: WebsocketResponse) {
 // /topic/lobby
 export function onLobby(response: WebsocketResponse) {
   console.log("Lobby Msg: ", response.eventType);
-  console.log("Payload: ", response.payload);
 
   const payload = response.payload;
   const { getRoomList, updateRoom, deleteRoom, createRoom } =
@@ -193,9 +192,23 @@ export function onLobby(response: WebsocketResponse) {
   switch (response.eventType) {
     // 방 목록 전체 수신
     case "ROOM_LIST": {
-      console.log("방 목록 수신:", payload);
-      const rooms = payload.rooms || payload || [];
-      getRoomList(Array.isArray(rooms) ? rooms : []);
+      const rooms = payload.rooms ?? [];
+      getRoomList(
+        rooms.map((room) => ({
+          roomId: room.roomId,
+          title: room.problem.title,
+          currentPlayers: room.currentPlayers,
+          maxPlayers: room.maxPlayers,
+          gameState: room.state,
+          problemType: room.problem.source,
+          genres: room.problem.genres,
+          difficulty: room.problem.difficulty,
+          timeLimit: room.timeLimit,
+          hostName:
+            room.players.find((player) => player.userId === payload.hostId)
+              ?.name ?? "",
+        }))
+      );
       break;
     }
 
@@ -212,7 +225,20 @@ export function onLobby(response: WebsocketResponse) {
     case "ROOM_CREATED": {
       console.log("새 방 생성됨:", payload);
       if (payload.roomId) {
-        addRoom(payload);
+        createRoom({
+          roomId: payload.roomId,
+          title: payload.problem.title,
+          currentPlayers: payload.currentPlayers,
+          maxPlayers: payload.maxPlayers,
+          gameState: payload.state,
+          problemType: payload.problem.source,
+          genres: payload.problem.genres,
+          difficulty: payload.problem.difficulty,
+          timeLimit: payload.timeLimit,
+          hostName:
+            payload.player.find((player) => player.userId === payload.hostId)
+              ?.name ?? "",
+        });
       }
       break;
     }

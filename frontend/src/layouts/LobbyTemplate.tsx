@@ -105,6 +105,10 @@ const LobbyTemplate = () => {
     }
   };
 
+  const onRefresh = () => {
+    sendGetRoomList();
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-120px)]">
       {/* 좌측: 방 목록 (3/4 너비) */}
@@ -122,6 +126,7 @@ const LobbyTemplate = () => {
               <RefreshCw
                 size={16}
                 className={isRefreshing ? "animate-spin" : ""}
+                onClick={onRefresh}
               />
               새로고침
             </Button>
@@ -223,11 +228,18 @@ const LobbyTemplate = () => {
         {/* 방만들기, 프로필 보기 */}
         <div className="text-center gap-4">
           <CreateRoomDialog />
-          <Link to={`/users/${userId}`}>
-            <Button variant="outline" className="space-y-4">
-              내 프로필 보기
+          {/* userId 사용으로 수정 */}
+          {userId ? (
+            <Link to={`/users/${userId}`}>
+              <Button variant="outline" className="space-y-4">
+                내 프로필 보기
+              </Button>
+            </Link>
+          ) : (
+            <Button variant="outline" className="space-y-4" disabled>
+              로그인 필요
             </Button>
-          </Link>
+          )}
         </div>
 
         {/* 필터 상태 표시 */}
