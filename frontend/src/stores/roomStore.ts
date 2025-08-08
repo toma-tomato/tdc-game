@@ -57,8 +57,8 @@ const useRoomStore = create<RoomStoreType>()(
           numPlayers: state.numPlayers - 1,
         })),
 
-      // 방장 퇴장
-      leaveHost: (playersNewList, newHostId) =>
+      // 방장 변경 (방장 퇴장, 방장 넘기기 등)
+      updateHost: (playersNewList, newHostId) =>
         set(() => ({
           players: playersNewList,
           hostId: newHostId,
