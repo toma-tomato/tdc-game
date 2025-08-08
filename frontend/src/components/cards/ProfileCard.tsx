@@ -144,7 +144,7 @@ const ProfileCard = () => {
           </div>
         </div>
       </CardContent>
-      <CardFooter className="flex flex-row items-center justify-center gap-3 pt-6">
+      <CardFooter className="flex flex-col items-center justify-center gap-3 pt-6">
         <Button onClick={fetchUserProfile} variant="outline" className="w-full max-w-xs">
           새로고침
         </Button>

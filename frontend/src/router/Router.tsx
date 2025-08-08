@@ -10,6 +10,7 @@ const LoginPage = lazy(() => import("@/pages/login"));
 const SignupPage = lazy(() => import("@/pages/signup"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const ProfilePage = lazy(() => import("@/pages/profile"));
+const RankingPage = lazy(() => import("@/pages/ranking"));
 
 function Router() {
   return (
@@ -44,6 +45,8 @@ function Router() {
           <Route path="/signup" element={<SignupPage />} />
 
           <Route path="/users/:userId" element={<ProfilePage />} />
+
+          <Route path="/rankings" element={<RankingPage />} />
 
           {/* Fallback */}
           <Route path="*" element={<NotFoundPage />} />

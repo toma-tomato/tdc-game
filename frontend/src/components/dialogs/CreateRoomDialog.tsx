@@ -33,13 +33,11 @@ const CreateRoomDialog = () => {
 
   // 방 생성 핸들러
   const handleCreateRoom = () => {
-    // 입력 다 되었는지 검증
     if (!selectedProblem || !maxPlayers || !timeLimit) {
       alert("모든 정보를 입력해주세요.");
       return;
     }
 
-    // 방 생성 API 호출
     const roomData: CreateRoomRequest = {
       title: selectedProblem.title,
       maxPlayers: parseInt(maxPlayers),
@@ -87,9 +85,9 @@ const CreateRoomDialog = () => {
 
   // 난이도 표기
   const difficultyConfig = {
-    easy: { icon: "🌱", label: "쉬움" },
-    normal: { icon: "⚡", label: "보통" },
-    hard: { icon: "🔥", label: "어려움" },
+    EASY: { icon: "🌱", label: "쉬움" },
+    NORMAL: { icon: "⚡", label: "보통" },
+    HARD: { icon: "🔥", label: "어려움" },
   };
 
   // 버튼 활성화 조건
@@ -102,7 +100,7 @@ const CreateRoomDialog = () => {
       </DialogTrigger>
 
       <DialogContent className="w-full max-w-lg">
-        <DialogHeader>
+        <DialogHeader className="text-center">
           <DialogTitle>파일 정보 입력</DialogTitle>
         </DialogHeader>
 
@@ -142,7 +140,7 @@ const CreateRoomDialog = () => {
                     {difficultyConfig[selectedProblem.difficulty].label}
                   </Badge>
                   <Badge variant="outline" className="text-xs">
-                    {selectedProblem.problemType === "existing"
+                    {selectedProblem.problemType === "ORIGINAL"
                       ? "기존 사건"
                       : "새로운 사건"}
                   </Badge>
