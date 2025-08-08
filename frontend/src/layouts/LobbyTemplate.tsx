@@ -228,9 +228,9 @@ const LobbyTemplate = () => {
         {/* 방만들기, 프로필 보기 */}
         <div className="text-center gap-4">
           <CreateRoomDialog />
-          {/* authStore의 user.userId 사용으로 수정 */}
-          {user?.userId ? (
-            <Link to={`/users/${user.userId}`}>
+          {/* userId 사용으로 수정 */}
+          {userId ? (
+            <Link to={`/users/${userId}`}>
               <Button variant="outline" className="space-y-4">
                 내 프로필 보기
               </Button>
