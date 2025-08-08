@@ -21,7 +21,8 @@ const LobbyPage = () => {
   }, [connectionStatus]);
 
   return (
-    <div className="max-w-[1440px] mx-auto p-10">
+    // 각 페이지별 필요한 커스텀 설정으로 감싸기
+    <div className="pt-10">
       <LobbyTemplate />
     </div>
   );

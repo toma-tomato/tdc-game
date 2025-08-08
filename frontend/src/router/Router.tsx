@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect } from "react";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { openConnect } from "@/websocket/webSocketConnection";
 import useUserStore from "@/stores/userStore";
+import BaseLayout from "@/layouts/BaseLayout";
 
 // Lazy-loaded pages
 const IndexPage = lazy(() => import("@/pages/index"));
@@ -22,17 +23,16 @@ function Router() {
 
   // 보호된 라우트 정의
   const protectedRoutes = [
-    { path: "/lobby", element: <LobbyPage /> },
-    { path: "/room/:id", element: <RoomPage /> },
-    { path: "/users/:userId", element: <ProfilePage /> },
-    { path: "/rankings", element: <RankingPage /> },
+    { path: "/lobby", element: <LobbyPage />, showHeader: true },
+    { path: "/room/:id", element: <RoomPage />, showHeader: true },
+    { path: "/users/:userId", element: <ProfilePage />, showHeader: true },
+    { path: "/rankings", element: <RankingPage />, showHeader: true },
   ];
 
-  // 공개 라우트 정의
+  // 공개 라우트 정의 (index는 BaseLayout 적용 안함)
   const publicRoutes = [
-    { path: "/", element: <IndexPage /> },
-    { path: "/login", element: <LoginPage /> },
-    { path: "/signup", element: <SignupPage /> },
+    { path: "/login", element: <LoginPage />, showHeader: false },
+    { path: "/signup", element: <SignupPage />, showHeader: false },
   ];
 
   return (
@@ -44,22 +44,40 @@ function Router() {
       }
     >
       <Routes>
-        {/* 공개 라우트 */}
-        {publicRoutes.map(({ path, element }) => (
-          <Route key={path} path={path} element={element} />
-        ))}
+        {/* Index 페이지 (BaseLayout 적용 안함) */}
+        <Route path="/" element={<IndexPage />} />
 
-        {/* 보호된 라우트 */}
-        {protectedRoutes.map(({ path, element }) => (
+        {/* 공개 라우트 */}
+        {publicRoutes.map(({ path, element, showHeader }) => (
           <Route
             key={path}
             path={path}
-            element={<ProtectedRoute>{element}</ProtectedRoute>}
+            element={<BaseLayout showHeader={showHeader}>{element}</BaseLayout>}
+          />
+        ))}
+
+        {/* 보호된 라우트 */}
+        {protectedRoutes.map(({ path, element, showHeader }) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <ProtectedRoute>
+                <BaseLayout showHeader={showHeader}>{element}</BaseLayout>
+              </ProtectedRoute>
+            }
           />
         ))}
 
         {/* Fallback */}
-        <Route path="*" element={<NotFoundPage />} />
+        <Route
+          path="*"
+          element={
+            <BaseLayout showHeader={false}>
+              <NotFoundPage />
+            </BaseLayout>
+          }
+        />
       </Routes>
     </Suspense>
   );
