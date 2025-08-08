@@ -4,31 +4,40 @@ import { AnswerStatus } from "@/types/game/game";
 // 방 입장 요청을 WebSocket을 통해 서버에 발신하는 함수
 function publishWS(destination: string, body?: object) {
   const stompClient = useWebsocketStore.getState().client;
-  // const token = localStorage.getItem("token");
+  
+  const storageString = localStorage.getItem("auth-storage");
+  if (!storageString) {
+    console.warn("저장된 정보가 없습니다.");
+    return;
+  }
 
-  // if (!stompClient || !token) {
-  //   console.warn("WebSocket client 또는 token이 없습니다.");
-  //   return;
-  // }
+  const accessToken = JSON.parse(storageString).state.accessToken;
+  if (!stompClient || !accessToken) {
+    console.warn("WebSocket client 또는 token이 없습니다.");
+    return;
+  }
 
   stompClient?.publish({
     destination,
     body: body ? JSON.stringify(body) : undefined,
     headers: {
-      Authorization:
-        // `Bearer ${token}`,
-        "Bearer eyJhbGciOiJIUzI1NiJ9.eyJjYXRlZ29yeSI6ImFjY2VzcyIsInVzZXJJZCI6MSwibmlja25hbWUiOiJ0ZXN0MTExMSIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzU0Mjk1ODAyLCJleHAiOjE3NTY4ODc4MDJ9.qe5oXJuK9JRLs7DVe7QJ-NJwrvfHqjV85Eo6k-Vzp1E",
+      Authorization: `Bearer ${accessToken}`,
     },
   });
+}
+
+// 방 조회 발신 WS
+export function sendGetRoomList() {
+  publishWS("/app/room/list");
 }
 
 // 방 생성 발신 WS
 export function sendCreateRoom(
   maxPlayers: number,
   timeLimit: number,
-  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" | "AI" }
+  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" }
 ) {
-  publishWS("app/room/create", { maxPlayers, timeLimit, problemInfo });
+  publishWS("/app/room/create", { maxPlayers, timeLimit, problemInfo });
 }
 
 // 방 입장 발신 WS
@@ -48,7 +57,7 @@ export function sendChat(roomId: number, content: string) {
 
 // 준비 상태 발신 WS
 export function sendReady(roomId: number, isReady: boolean) {
-  publishWS(`/app/games/${roomId}`, { message: isReady ? "READY" : "NOT" });
+  publishWS(`/app/games/${roomId}`, { readyState: isReady ? "READY" : "WAITING" });
   // 준비 해제 했을 때 명칭은...?
 }
 
