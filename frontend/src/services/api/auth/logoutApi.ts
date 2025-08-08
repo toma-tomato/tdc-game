@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { useAuthStore } from "@/stores/authStore";
+import useUserStore from "@/stores/userStore";
 
 /**
  * 로그아웃 API
@@ -22,10 +23,14 @@ export async function logout(): Promise<void> {
     const { clear } = useAuthStore.getState();
     clear(); // authStore 상태 초기화
     
-    // 3. localStorage에서 auth-storage 키 완전 삭제
+    // 3. userStore도 초기화
+    const { setUser: setUserStore } = useUserStore.getState();
+    setUserStore(-1, ""); // userStore 상태 초기화
+    
+    // 4. localStorage에서 auth-storage 키 완전 삭제
     localStorage.removeItem("auth-storage");
     
-    console.log("✅ 로그아웃 완료 - auth-storage가 완전히 삭제되었습니다.");
+    console.log("✅ 로그아웃 완료 - auth-storage와 userStore가 완전히 삭제되었습니다.");
     
   } catch (error) {
     console.error("로그아웃 요청 실패:", error);
@@ -33,6 +38,10 @@ export async function logout(): Promise<void> {
     // 백엔드 요청이 실패해도 로컬 상태는 정리
     const { clear } = useAuthStore.getState();
     clear();
+    
+    const { setUser: setUserStore } = useUserStore.getState();
+    setUserStore(-1, "");
+    
     localStorage.removeItem("auth-storage");
     
     throw error;

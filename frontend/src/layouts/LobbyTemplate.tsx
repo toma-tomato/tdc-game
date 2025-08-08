@@ -10,7 +10,7 @@ import logo from "@/assets/logo_title_black.png";
 import type { RoomSummary } from "@/types/room/roomSummary";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
 import { Link, useNavigate } from "react-router-dom";
-import useUserStore from "@/stores/userStore";
+import { useAuthStore } from "@/stores/authStore"; // authStore로 변경
 import { LogOut } from "lucide-react";
 
 // 테스트용 방 정보
@@ -99,6 +99,7 @@ const LobbyTemplate = () => {
   } = useRoomFilter(mockRooms);
 
   const navigate = useNavigate();
+  const { user } = useAuthStore(); // authStore 사용
 
   const handleRoomClick = (roomId: number) => {
     console.log(`방 ${roomId}번에 입장 시도`);
@@ -108,8 +109,6 @@ const LobbyTemplate = () => {
 
     navigate(`/room/${roomId}`);
   };
-
-  const { userId } = useUserStore();
 
   const onLeave = () => {
     try {
@@ -214,11 +213,18 @@ const LobbyTemplate = () => {
         {/* 방만들기, 프로필 보기 */}
         <div className="text-center gap-4">
           <CreateRoomDialog />
-          <Link to={`/users/${userId}`}>
-            <Button variant="outline" className="space-y-4">
-              내 프로필 보기
+          {/* authStore의 user.userId 사용으로 수정 */}
+          {user?.userId ? (
+            <Link to={`/users/${user.userId}`}>
+              <Button variant="outline" className="space-y-4">
+                내 프로필 보기
+              </Button>
+            </Link>
+          ) : (
+            <Button variant="outline" className="space-y-4" disabled>
+              로그인 필요
             </Button>
-          </Link>
+          )}
         </div>
 
         {/* 필터 상태 표시 */}
@@ -246,7 +252,6 @@ const LobbyTemplate = () => {
               )}
               {filters.searchQuery && <div>검색: "{filters.searchQuery}"</div>}
             </div>
-            )
           </div>
         )}
 
