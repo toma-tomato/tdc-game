@@ -110,3 +110,25 @@ export function sendJudgement(
 export function sendTurnOver(roomId: number) {
   publishWS(`/app/games/${roomId}/pass-turn`);
 }
+
+// 방장 권한 이양 발신 WS
+export function sendTransferHost(
+  roomId: number,
+  targetUserId: number,
+) {
+  publishWS(`/app/room/transfer-host`, {
+    roomId,
+    targetUserId
+});
+}
+
+// 방장 권한 응답 발신 WS
+export function sendRespondHostTransfer(
+  roomId: number,
+  accept: boolean,
+) {
+  publishWS(`/app/room/respond-host-transfer`, {
+    roomId,
+    accept
+  });
+}
