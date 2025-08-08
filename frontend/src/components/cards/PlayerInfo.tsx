@@ -22,9 +22,12 @@ const PlayerInfo = ({ user }: PlayerInfoProps) => {
     if (user.name !== "") {
       return (
         <div>
-          {user.isHost && <Crown className="w-5 h-5 text-yellow-500" />}
-          {user.status === "READY" && (
-            <CircleCheckBig className="w-5 h-5 text-green-500" />
+          {user.isHost ? (
+            <Crown className="w-5 h-5 text-yellow-500" />
+          ) : (
+            user.status === "READY" && (
+              <CircleCheckBig className="w-5 h-5 text-green-500" />
+            )
           )}
         </div>
       );

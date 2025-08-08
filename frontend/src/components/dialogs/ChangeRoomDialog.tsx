@@ -16,6 +16,7 @@ import ProblemDrawer from "../drawers/ProblemDrawer";
 
 import type { SelectedProblem } from "@/types/problem/problem";
 import type { RoomDetailResponse } from "@/types/room/roomDetail";
+import useProblemStore from "@/stores/problemStore";
 
 interface ChangeRoomDialogProps {
   roomInfo: RoomDetailResponse;
@@ -65,9 +66,9 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
   };
 
   const difficultyConfig = {
-    easy: { icon: "🌱", label: "쉬움" },
-    normal: { icon: "⚡", label: "보통" },
-    hard: { icon: "🔥", label: "어려움" },
+    "EASY": { icon: "🌱", label: "쉬움" },
+    "NORMAL": { icon: "⚡", label: "보통" },
+    "HARD": { icon: "🔥", label: "어려움" },
   };
 
   // 설정 완료 버튼 활성화 조건: 문제 정보가 변경된 경우만
@@ -84,7 +85,7 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
       `방 정보 변경 완료!\n` +
         `사건: ${selectedProblem.title}\n` +
         `인원: ${roomInfo.maxPlayers}명\n` +
-        `방 ID: ${roomInfo.RoomId}`
+        `방 ID: ${roomInfo.roomId}`
     );
     handleCloseDialog();
   };
@@ -134,7 +135,7 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
                     {difficultyConfig[selectedProblem.difficulty].icon} {difficultyConfig[selectedProblem.difficulty].label}
                   </Badge>
                   <Badge variant="outline" className="text-xs">
-                    {selectedProblem.problemType === "existing"
+                    {selectedProblem.problemType === "ORIGINAL"
                       ? "기존 사건"
                       : "새로운 사건"}
                   </Badge>

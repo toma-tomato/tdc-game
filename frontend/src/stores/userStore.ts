@@ -8,7 +8,7 @@ interface UserStoreType {
 }
 
 const useUserStore = create<UserStoreType>()((set) => ({
-  userId: -1,
+  userId: 0,
   userName: "",
 
   setUser: (id, name) => set({ userId: id, userName: name }),

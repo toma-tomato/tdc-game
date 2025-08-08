@@ -7,116 +7,107 @@ import GenreFilter from "@/components/filters/GenreFilter";
 import ProblemFilter from "@/components/filters/ProblemFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
 import logo from "@/assets/logo_title_black.png";
-import type { RoomSummary } from "@/types/room/roomSummary";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuthStore } from "@/stores/authStore"; // authStore로 변경
-import { LogOut } from "lucide-react";
-
-// 테스트용 방 정보
-const mockRooms: RoomSummary[] = [
-  {
-    roomId: 1,
-    title: "비 오는 밤의 살인사건",
-    currentPlayers: 3,
-    maxPlayers: 6,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["스릴러", "범죄"],
-    difficulty: "NORMAL",
-    timeLimit: 15,
-    hostName: "탐정김",
-  },
-  {
-    roomId: 2,
-    title: "도서관의 비밀",
-    currentPlayers: 2,
-    maxPlayers: 4,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["미스터리", "판타지"],
-    difficulty: "EASY",
-    timeLimit: 10,
-    hostName: "셜록홈즈",
-  },
-  {
-    roomId: 3,
-    title: "사라진 다이아몬드",
-    currentPlayers: 4,
-    maxPlayers: 4,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["추리"],
-    difficulty: "HARD",
-    timeLimit: 15,
-    hostName: "명탐정코난",
-  },
-  {
-    roomId: 4,
-    title: "카페의 수상한 손님",
-    currentPlayers: 1,
-    maxPlayers: 3,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["일상"],
-    difficulty: "EASY",
-    timeLimit: 12,
-    hostName: "추리왕",
-  },
-  {
-    roomId: 5,
-    title: "학교 괴담의 진실",
-    currentPlayers: 5,
-    maxPlayers: 6,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["공포"],
-    difficulty: "HARD",
-    timeLimit: 15,
-    hostName: "고스트헌터",
-  },
-  {
-    roomId: 6,
-    title: "회사 기밀 유출 사건",
-    currentPlayers: 3,
-    maxPlayers: 5,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["스릴러"],
-    difficulty: "NORMAL",
-    timeLimit: 13,
-    hostName: "비즈니스탐정",
-  },
-];
+import useUserStore from "@/stores/userStore";
+import { LogOut, RefreshCw } from "lucide-react";
+import useLobbyStore from "@/stores/lobbyStore";
+import { sendGetRoomList, sendJoinRoom } from "@/websocket/sender";
+import { useCallback, useEffect } from "react";
+import { joinLobby, leaveLobby } from "@/websocket/subscription";
 
 const LobbyTemplate = () => {
+  const { 
+    roomList, 
+    isLoading, 
+    isRefreshing, 
+    // lastUpdated,
+    setLoading, 
+    setRefreshing 
+  } = useLobbyStore();
+  // const roomList = useLobbyStore(state => state.roomList);
+
   const {
     filters,
     filteredData: filteredRooms,
     updateFilter,
     clearFilters,
     hasActiveFilters,
-  } = useRoomFilter(mockRooms);
+  } = useRoomFilter(roomList);
 
   const navigate = useNavigate();
-  const { user } = useAuthStore(); // authStore 사용
+  const { userId } = useUserStore();
+
+  // 방 목록 새로고침
+  const refreshRoomList = useCallback(() => {
+    console.log("방 목록 새로고침 요청");
+    setRefreshing(true);
+    sendGetRoomList();
+
+    // 타임아웃 설정 (10초 후 강제 로딩 해제)
+    setTimeout(() => {
+      setRefreshing(false);
+    }, 10000);
+  }, [setRefreshing]);
+
+  // 컴포넌트 마운트 시 로비 구독 및 방 목록 요청
+  useEffect(() => {
+    console.log("로비 입장 시작");
+    setLoading(true);
+
+    joinLobby();
+    sendGetRoomList();
+
+    // 5초 후 초기 로딩 강제 해제 (백엔드 응답이 없을 경우 대비)
+    const loadingTimer = setTimeout(() => {
+      console.log("초기 로딩 타임아웃");
+      setLoading(false);
+    }, 5000);
+
+    return () => {
+      console.log("로비 퇴장");
+      clearTimeout(loadingTimer);
+      leaveLobby();
+    };
+  }, [setLoading]);
+
+  // 주기적 새로고침 (1분마다)
+  useEffect(() => {
+    const refreshInterval = setInterval(() => {
+      console.log("1분이 지나 새로고침 실행");
+      refreshRoomList();
+    }, 60000); // 1분마다 새로고침
+
+    return () => {
+      clearInterval(refreshInterval);
+    };
+  }, [refreshRoomList]);
+
+  // 수동 새로고침 핸들러
+  const handleManualRefresh = () => {
+    console.log("새로고침 버튼 클릭");
+    refreshRoomList();
+  };
 
   const handleRoomClick = (roomId: number) => {
     console.log(`방 ${roomId}번에 입장 시도`);
-
-    // 웹소켓 sender 보내는 함수 자리
-    // sender를 보내면 상태 변경하는 걸로 끝남. navigate 해줘야함
-
+    sendJoinRoom(roomId);
     navigate(`/room/${roomId}`);
   };
 
   const onLeave = () => {
     try {
+      console.log("홈으로 이동");
+      leaveLobby();
       navigate("/");
     } catch {
       alert("홈으로 나가기에 실패하였습니다.");
     }
   };
+
+  const onRefresh = () => {
+    sendGetRoomList();
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-120px)]">
@@ -124,6 +115,22 @@ const LobbyTemplate = () => {
       <div className="lg:col-span-3 bg-white rounded-lg border p-6 ">
         <div className="flex justify-between items-center mb-6 flex-row">
           <h2 className="text-2xl font-bold text-gray-900">사건 파일 목록</h2>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={handleManualRefresh}
+              variant="ghost"
+              size="sm"
+              disabled={isRefreshing}
+              className="flex items-center gap-2"
+            >
+              <RefreshCw
+                size={16}
+                className={isRefreshing ? "animate-spin" : ""}
+                onClick={onRefresh}
+              />
+              새로고침
+            </Button>
+          </div>
           <Button
             onClick={onLeave}
             variant="ghost"
@@ -136,7 +143,15 @@ const LobbyTemplate = () => {
         </div>
 
         <ScrollArea className="h-[calc(100vh-320px)]">
-          {filteredRooms.length === 0 ? (
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center py-16 text-gray-500">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mb-4"></div>
+              <p className="text-sm">방 목록을 불러오는 중...</p>
+              <p className="text-xs mt-2 text-gray-400">
+                연결 및 데이터 로딩 중입니다.
+              </p>
+            </div>
+          ) : filteredRooms.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-gray-500">
               <div className="text-6xl mb-4">🔍</div>
               <h3 className="text-lg font-medium mb-2">
@@ -184,7 +199,7 @@ const LobbyTemplate = () => {
           <SearchFilter
             searchQuery={filters.searchQuery}
             onSearchChange={(query) => updateFilter("searchQuery", query)}
-            placeholder="사건 제목, 장르, 탐정 이름으로 검색..."
+            placeholder="사건 제목, 장르, 탐정이름으로 검색..."
           />
         </div>
 
@@ -228,7 +243,7 @@ const LobbyTemplate = () => {
         </div>
 
         {/* 필터 상태 표시 */}
-        {hasActiveFilters && (
+        {/* {hasActiveFilters && (
           <div className="pt-4 border-t">
             <h4 className="text-sm font-medium text-gray-700 mb-2">
               활성 필터
@@ -253,7 +268,7 @@ const LobbyTemplate = () => {
               {filters.searchQuery && <div>검색: "{filters.searchQuery}"</div>}
             </div>
           </div>
-        )}
+        )} */}
 
         <div className="text-center">
           <img src={logo} alt="로고" className="mx-auto" />

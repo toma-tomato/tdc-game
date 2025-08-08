@@ -13,6 +13,7 @@ import { Badge } from "../ui/badge";
 import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
 import ProblemDrawer from "../drawers/ProblemDrawer";
+// import ProblemDialog from "./ProblemDialog";
 
 import type { SelectedProblem } from "@/types/problem/problem";
 import type { CreateRoomRequest } from "@/types/room/roomRequest";
@@ -27,7 +28,8 @@ const CreateRoomDialog = () => {
   const [timeLimit, setTimeLimit] = useState<string>("");
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
-  const roomId = useRoomStore(state => state.roomId);
+  const roomId = useRoomStore((state) => state.roomId);
+  const [creating, setCreating] = useState(false); // 중복 클릭 방지용
 
   // ProblemDrawer에서 선택된 사건 정보를 받는 핸들러
   const handleProblemSelect = (problem: SelectedProblem) => {
@@ -52,23 +54,14 @@ const CreateRoomDialog = () => {
     try {
       console.log("방 생성 데이터:", roomData);
 
+      setCreating(true)
       // 실제 API 호출 로직 필요
       sendCreateRoom(Number(maxPlayers), Number(timeLimit), {
         problemId: String(selectedProblem.problemId),
         problemType: selectedProblem.problemType,
       });
 
-      // 테스트용 alert
-      alert(
-        `방 생성 완료!\n` +
-          `사건: ${selectedProblem.title}\n` +
-          `인원: ${maxPlayers}명\n` +
-          `시간: ${timeLimit}분`
-      );
-
       handleCloseDialog();
-
-      navigate(`/room/${roomId}`);
     } catch (error) {
       console.error("사건 파일 생성 실패:", error);
       alert("사건 파일 생성에 실패했습니다.");
@@ -96,7 +89,18 @@ const CreateRoomDialog = () => {
   };
 
   // 버튼 활성화 조건
-  const isCreateButtonEnabled = selectedProblem && maxPlayers && timeLimit;
+  const isCreateButtonEnabled = (selectedProblem && maxPlayers && timeLimit) && !creating;
+
+  useEffect(() => {
+    if (!isOpen && roomId > 0) {
+      navigate(`/room/${roomId}`, { replace: true });
+      // 필요 시 다이얼로그 초기화
+      setSelectedProblem(null);
+      setMaxPlayers("");
+      setTimeLimit("");
+      setCreating(false);
+    }
+  }, [roomId, isOpen, navigate]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
