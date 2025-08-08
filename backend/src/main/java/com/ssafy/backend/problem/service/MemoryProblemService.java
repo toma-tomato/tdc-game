@@ -72,6 +72,29 @@ public class MemoryProblemService {
                 .orElseThrow(() -> new IllegalArgumentException("해당 메모리 문제를 찾을 수 없습니다: " + problemId));
     }
 
+    public ProblemCreateResponseDto getDetailById(String problemId) {
+        Problem problem = memoryProblemRepository.findById(problemId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 메모리 문제를 찾을 수 없습니다: " + problemId));
+
+        return ProblemCreateResponseDto.builder()
+                .problemId(problem.getProblemId())
+                .title(problem.getTitle())
+                .content(problem.getContent())
+                .answer(problem.getAnswer())
+                .genres(problem.getGenre())
+                .difficulty(problem.getDifficulty().name())
+                .creator(
+                        ProblemCreateResponseDto.CreatorInfo.builder()
+                                .id(problem.getCreatorId())
+                                .nickname(problem.getNickname())
+                                .build()
+                )
+                .createdAt(problem.getCreatedAt())
+                .storageType(ProblemCreateResponseDto.StorageType.MEMORY)
+                .build();
+    }
+
+
     /**
      * 메모리에서 문제 삭제
      */
