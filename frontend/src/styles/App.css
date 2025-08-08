@@ -39,6 +39,15 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+/* 게임 테마 커스텀 색상 - 간단한 클래스명 */
+--color-primary: #1B2C37;        /* bg-primary - 메인 배경 */
+--color-secondary: #ECE5D0;      /* bg-secondary - 카드 배경 */
+--color-border: #5A6C73;         /* border-border - 테두리 */
+--color-white: #FFFFFF;          /* text-white - 제목 텍스트 */
+--color-gray: #21363B;           /* text-gray - 본문 텍스트 */
+--color-accent: #94BD8C;         /* bg-accent - 강조색 */
+--color-accent-dark: #7FA170;    /* bg-accent-dark - 호버색 */
 }
 
 :root {
@@ -113,8 +122,12 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    font-family: 'Pretendard', sans-serif;
   }
   body {
     @apply bg-background text-foreground;
+  }
+   button {
+    @apply cursor-pointer;
   }
 }

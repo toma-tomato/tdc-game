@@ -20,6 +20,21 @@ function Router() {
     openConnect(); // 앱 시작 시 WebSocket 연결 시도
   }, []);
 
+  // 보호된 라우트 정의
+  const protectedRoutes = [
+    { path: "/lobby", element: <LobbyPage /> },
+    { path: "/room/:id", element: <RoomPage /> },
+    { path: "/users/:userId", element: <ProfilePage /> },
+    { path: "/rankings", element: <RankingPage /> },
+  ];
+
+  // 공개 라우트 정의
+  const publicRoutes = [
+    { path: "/", element: <IndexPage /> },
+    { path: "/login", element: <LoginPage /> },
+    { path: "/signup", element: <SignupPage /> },
+  ];
+
   return (
     <Suspense
       fallback={
@@ -29,37 +44,24 @@ function Router() {
       }
     >
       <Routes>
-        <Route path="/" element={<IndexPage />} />
+        {/* 공개 라우트 */}
+        {publicRoutes.map(({ path, element }) => (
+          <Route key={path} path={path} element={element} />
+        ))}
 
-        <Route
-          path="/lobby"
-          element={
-            <ProtectedRoute>
-              <LobbyPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/room/:id"
-          element={
-            <ProtectedRoute>
-              <RoomPage />
-            </ProtectedRoute>
-          }
-        />
+        {/* 보호된 라우트 */}
+        {protectedRoutes.map(({ path, element }) => (
+          <Route
+            key={path}
+            path={path}
+            element={<ProtectedRoute>{element}</ProtectedRoute>}
+          />
+        ))}
 
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-
-          <Route path="/users/:userId" element={<ProfilePage />} />
-
-          <Route path="/rankings" element={<RankingPage />} />
-
-          {/* Fallback */}
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
-    
+        {/* Fallback */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }
 
