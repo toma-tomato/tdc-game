@@ -20,6 +20,7 @@ const useUserStore = create<UserStoreType>()((set) => ({
         if (!jsonData) return state;
 
         const userData = JSON.parse(jsonData).state.user;
+        console.log("userData", userData);
         return {
           userId: userData.userId,
           userName: userData.nickname,

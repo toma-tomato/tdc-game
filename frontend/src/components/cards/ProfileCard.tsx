@@ -14,6 +14,8 @@ import { apiClient } from "@/services/api/apiClient";
 import type { User } from "@/types/auth";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "../ui/alert";
+import { LogoutButton } from "@/components/buttons/LogoutButton";
+import { refreshToken } from "@/services/api/auth/refreshApi";
 
 const ProfileCard = () => {
   const { userId } = useUserStore();
@@ -39,6 +41,16 @@ const ProfileCard = () => {
       setUser(null);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const testRefresh = async () => {
+    try {
+      // 아무 protected API 호출
+      const result = await refreshToken();
+      console.log('테스트 성공:', result);
+    } catch (error) {
+      console.log('테스트 실패:', error);
     }
   };
 
@@ -153,6 +165,10 @@ const ProfileCard = () => {
             로비로 돌아가기
           </Button>
         </Link>
+        <LogoutButton variant="default" className="w-full max-w-xs">
+          로그아웃
+        </LogoutButton>
+        <button onClick={testRefresh}>토큰 갱신 테스트</button>
       </CardFooter>
     </Card>
   );
