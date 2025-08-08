@@ -228,11 +228,18 @@ const LobbyTemplate = () => {
         {/* 방만들기, 프로필 보기 */}
         <div className="text-center gap-4">
           <CreateRoomDialog />
-          <Link to={`/users/${userId}`}>
-            <Button variant="outline" className="space-y-4">
-              내 프로필 보기
+          {/* userId 사용으로 수정 */}
+          {userId ? (
+            <Link to={`/users/${userId}`}>
+              <Button variant="outline" className="space-y-4">
+                내 프로필 보기
+              </Button>
+            </Link>
+          ) : (
+            <Button variant="outline" className="space-y-4" disabled>
+              로그인 필요
             </Button>
-          </Link>
+          )}
         </div>
 
         {/* 필터 상태 표시 */}

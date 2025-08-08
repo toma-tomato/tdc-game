@@ -7,6 +7,7 @@ import { AlertCircle } from "lucide-react";
 import { signup } from "@/services/api/auth/signupApi";
 import { checkNicknameDuplicate } from "@/services/api/auth/nicknameApi";
 import { useAuthStore } from "@/stores/authStore";
+import useUserStore from "@/stores/userStore";
 import { validateNickname } from "@/utils";
 
 const SignupCard = () => {
@@ -18,6 +19,7 @@ const SignupCard = () => {
   
   const navigate = useNavigate();
   const { setUser, setAccessToken } = useAuthStore();
+  const { setUser: setUserStore } = useUserStore();
 
   const handleCheckDuplicate = async () => {
     const validation = validateNickname(nickname);
@@ -87,6 +89,9 @@ const SignupCard = () => {
       
       // accessToken 저장
       setAccessToken(response.accessToken);
+      
+      // userStore도 동기화
+      setUserStore(response.user.userId, response.user.nickname);
       
       // 임시 Google ID 제거
       sessionStorage.removeItem('tempGoogleId');
