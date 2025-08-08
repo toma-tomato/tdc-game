@@ -102,13 +102,12 @@ export function onPersonalGame(response: WebsocketResponse) {
   }
 }
 
-// 방 설정 WS 수신
+// 방 설정 개인 WS 수신
 // /user/queue/room
 export function onRoomSetting(response: WebsocketResponse) {
   console.log("Room status Changed: ", response.eventType);
   const payload = response.payload;
-  const setRoom = useRoomStore.getState().setRoom;
-  const resetRoom = useRoomStore.getState().resetRoom;
+  const { setRoom, resetRoom } = useRoomStore.getState();
   const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
 
   console.log(payload);
@@ -137,7 +136,7 @@ export function onRoomSetting(response: WebsocketResponse) {
       break;
     }
 
-    // 방 입장
+    // 방 입장 (참가자)
     case "ROOM_JOINED": {
       const problem = payload.problem;
 
@@ -166,6 +165,7 @@ export function onRoomSetting(response: WebsocketResponse) {
     case "ROOM_LEFT":
       resetRoom();
       resetProblem();
+      break;
 
     // 대상자에게 방장 권한 요청 알림
     case "HOST_TRANSFER_REQUEST": {
@@ -291,17 +291,26 @@ export function onLobby(response: WebsocketResponse) {
 export function onWaitingRoom(response: WebsocketResponse) {
   console.log("Waiting Msg: ", response.eventType);
   const payload = response.payload;
-  const joinPlayer = useRoomStore.getState().joinPlayer;
+  const { joinPlayer, leavePlayer, leaveHost } = useRoomStore.getState();
 
   switch (response.eventType) {
-    case "PLAYER_JOINED": {
-      const newPlayer = payload.newPlayer;
+    // 참가자 입장
+    case "PLAYER_JOINED":
       joinPlayer(
-        { ...newPlayer, isHost: newPlayer.role === "HOST" },
+        {
+          id: payload.userId,
+          name: payload.nickname,
+          isHost: payload.role === "HOST",
+          status: payload.readyState,
+        },
         payload.currentPlayers
       );
       break;
-    }
+
+    // 참가자 퇴장
+    case "PLAYER_LEAVING":
+      leavePlayer(payload);
+      break;
 
     // 방장 권한 요청 수락한 경우 -> 방장 변경 알림
     case "HOST_CHANGED": {
@@ -319,6 +328,12 @@ export function onWaitingRoom(response: WebsocketResponse) {
         //     // ...
         // }
       });
+      leaveHost(payload.room.players.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST",
+          status: "READY",
+        })), payload.newHostId)
       break;
     }
   }
