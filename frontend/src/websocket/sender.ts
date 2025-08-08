@@ -65,7 +65,7 @@ export function sendReady(roomId: number, isReady: boolean) {
 
 // 게임 시작 발신 WS
 export function sendGameStart(roomId: number) {
-  publishWS(`/app/games/${roomId}/start`);
+  publishWS(`/app/games/${roomId}/start`, {});
 }
 
 // 질문 발신 WS
@@ -108,7 +108,7 @@ export function sendJudgement(
 
 // 턴 넘기기 발신 WS
 export function sendTurnOver(roomId: number) {
-  publishWS(`/app/games/${roomId}/pass-turn`);
+  publishWS(`/app/games/${roomId}/pass-turn`, {});
 }
 
 // 방장 권한 이양 발신 WS

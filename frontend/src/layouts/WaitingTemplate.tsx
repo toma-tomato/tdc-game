@@ -4,14 +4,11 @@ import WaitingProblemInfo from "@/components/layout/WaitingProblemInfo";
 import PlayerListPanel from "@/components/layout/PlayerListPanel";
 import HostButtonSet from "@/components/buttons/HostButtonSet";
 import PlayerButtonSet from "@/components/buttons/PlayerButtonSet";
-import type { User } from "@/types/user";
 import useUserStore from "@/stores/userStore";
+import useRoomStore from "@/stores/roomStore";
 
-interface WaitingTemplateProps {
-  players: User[];
-}
-
-function WaitingTemplate({ players }: WaitingTemplateProps) {
+function WaitingTemplate() {
+  const players = useRoomStore((state) => state.players);
   const myUserId = useUserStore((state) => state.userId);
   const isHost =
     players.find((player) => player.id === myUserId)?.isHost ?? false;
