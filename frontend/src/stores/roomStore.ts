@@ -9,7 +9,7 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
   gameState: "WAITING",
   numPlayers: 0,
   maxPlayers: 0,
-  hostId: -1,
+  hostId: 0,
   players: [],
   chattings: [],
   nextChatlogId: 0,
@@ -30,11 +30,11 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
   // 방 퇴장
   resetRoom: () =>
     set(() => ({
-      roomId: -1,
+      roomId: 0,
       gameState: "WAITING",
       maxPlayers: 0,
       numPlayers: 0,
-      hostId: -1,
+      hostId: 0,
       players: [],
       chattings: [],
       nextChatlogId: 0,

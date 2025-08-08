@@ -5,8 +5,6 @@ import { useEffect, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import useRoomStore from "@/stores/roomStore";
 import { joinRoom, leaveRoom } from "@/websocket/subscription";
-import { mockDataDefaultProblem, mockDataPlayerList } from "@/mockdata";
-import useProblemStore from "@/stores/problemStore";
 import useWebsocketStore from "@/stores/useWebSocketStore";
 import useUserStore from "@/stores/userStore";
 
@@ -15,34 +13,15 @@ const RoomPage = () => {
   const gameState = useRoomStore((state) => state.gameState);
   const hostId = useRoomStore((state) => state.hostId);
   const userId = useUserStore((state) => state.userId);
-  const setRoom = useRoomStore.getState().setRoom;
-  const setProblem = useProblemStore.getState().joinAsHost;
-  const players = mockDataPlayerList;
+  const players = useRoomStore(state => state.players);
 
-  // const params = useParams();
-  // const roomId = Number(params.id);
-  const roomId = 0;
+  const params = useParams();
+  const roomId = Number(params.id);
 
   useEffect(() => {
     useWebsocketStore.getState().setCurrentRoomId(roomId);
-    setRoom({
-      roomId: 0,
-      gameState: "WAITING",
-      maxPlayers: 6,
-      numPlayers: 3,
-      hostId: 1,
-      participants: players.map((player) => ({
-        id: player.id,
-        name: player.name,
-        isHost: player.isHost,
-        status: "READY",
-      })),
-      timeLimit: 15,
-    });
     joinRoom(roomId);
-    setProblem({
-      ...mockDataDefaultProblem,
-    });
+
     return () => {
       leaveRoom(roomId);
       useWebsocketStore.getState().setCurrentRoomId(null);

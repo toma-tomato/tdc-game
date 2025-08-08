@@ -35,9 +35,9 @@ export function sendGetRoomList() {
 export function sendCreateRoom(
   maxPlayers: number,
   timeLimit: number,
-  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" | "AI" }
+  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" }
 ) {
-  publishWS("app/room/create", { maxPlayers, timeLimit, problemInfo });
+  publishWS("/app/room/create", { maxPlayers, timeLimit, problemInfo });
 }
 
 // 방 입장 발신 WS

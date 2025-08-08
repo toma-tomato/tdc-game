@@ -26,9 +26,7 @@ export function openConnect(): void {
   try {
     addSystemMessage(`연결 시도 중...`, "system");
 
-    // SockJS endpoint로 등록한 주소를 포함하여 기입
-    const socket = new SockJS("https://i13a607.p.ssafy.io/ws");
-    // const socket = new SockJS("http://70.12.247.130:8080/ws");
+    const socket = new SockJS(import.meta.env.VITE_WS_BASE_URL);
 
     const storageString = localStorage.getItem("auth-storage");
     if (!storageString) {

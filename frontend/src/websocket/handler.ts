@@ -4,16 +4,15 @@ import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
-// 개인 메시지 수신 WS
+// 개인 메시지 WS 수신
 // /user/queue/game
-export function onPersonal(response: WebsocketResponse) {
+export function onPersonalGame(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
-  
+
   const payload = response.payload;
   const myUserId = useUserStore.getState().userId;
   const addInteraction = useGameStore.getState().addInteraction;
   const setRoom = useRoomStore.getState().setRoom;
-  const joinAsHost = useProblemStore.getState().joinAsHost;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
   const turnOver = useGameStore.getState().turnOver;
 
@@ -44,33 +43,6 @@ export function onPersonal(response: WebsocketResponse) {
       console.log(useRoomStore.getState().players);
       console.log(useProblemStore.getState().title);
       console.log(useProblemStore.getState().answer);
-      break;
-    }
-
-    // 방 생성 및 입장 (방장)
-    case "ROOM_CREATED": {
-      const problem = payload.problem;
-
-      setRoom({
-        ...payload,
-        participants: payload.players.map((player) => ({
-          id: player.userId,
-          name: player.nickname,
-          isHost: player.role === "HOST" ? true : false,
-          status: "READY",
-        })),
-        numPlayers: payload.currentPlayers,
-      });
-      // 문제 정보 설정 (참가자 기준)
-      joinAsHost({
-        ...problem,
-        createdBy: problem.creator.nickname,
-        problemType: problem.source, // 추후 AI 추가 예정
-      });
-      // console.log(useRoomStore.getState().roomId);
-      // console.log(useRoomStore.getState().players);
-      // console.log(useProblemStore.getState().title);
-      // console.log(useProblemStore.getState().answer);
       break;
     }
 
@@ -125,6 +97,42 @@ export function onPersonal(response: WebsocketResponse) {
     case "ERROR":
       console.error(payload);
       break;
+  }
+}
+
+// 방 설정 WS 수신
+// /user/queue/room
+export function onRoomSetting(response: WebsocketResponse) {
+  console.log("Room status Changed: ", response.eventType)
+  const payload = response.payload;
+  const setRoom = useRoomStore.getState().setRoom;
+  const joinAsHost = useProblemStore.getState().joinAsHost;
+
+  console.log(payload);
+  switch (response.eventType) {
+    // 방 생성 및 입장 (방장)
+    case "ROOM_CREATED": {
+      const problem = payload.problem;
+
+      setRoom({
+        ...payload,
+        participants: payload.players.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST" ? true : false,
+          status: "READY",
+        })),
+        numPlayers: payload.currentPlayers,
+      });
+      // 문제 정보 설정 (참가자 기준)
+      joinAsHost({
+        ...problem,
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      console.log(useRoomStore.getState().roomId);
+      break;
+    }
   }
 }
 
