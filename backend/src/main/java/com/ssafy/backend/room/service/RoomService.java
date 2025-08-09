@@ -434,7 +434,7 @@ public class RoomService {
                 .content(dto.getContent())
                 .answer(dto.getAnswer())
                 .genre(dto.getGenres())
-                .difficulty(com.ssafy.backend.memory.type.Difficulty.valueOf(dto.getDifficulty()))
+                .difficulty(dto.getDifficulty())
                 .creatorId(Long.valueOf(dto.getCreator().getId()))
                 .nickname(dto.getCreator().getNickname())
                 .source(com.ssafy.backend.common.enums.Source.valueOf(dto.getSource().toUpperCase()))

@@ -2,6 +2,7 @@ package com.ssafy.backend.room.dto.response;
 
 import com.ssafy.backend.memory.Problem;
 import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.memory.type.Difficulty;
 import com.ssafy.backend.memory.type.RoomState;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -33,7 +34,7 @@ public class RoomResponse {
         private String content;
         private String answer; // 방장에게만 제공, 로비에서는 null
         private List<String> genres;
-        private String difficulty;
+        private Difficulty difficulty;
         private CreatorInfo creator;
         private String source;
 
@@ -62,7 +63,7 @@ public class RoomResponse {
                     .content(problem.getContent())
                     .answer(includeAnswer ? problem.getAnswer() : null)
                     .genres(problem.getGenre())
-                    .difficulty(problem.getDifficulty().name())
+                    .difficulty(problem.getDifficulty())
                     .creator(ProblemResponse.CreatorInfo.builder()
                             .id(problem.getCreatorId().toString())
                             .nickname(problem.getNickname())

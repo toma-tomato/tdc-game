@@ -1,5 +1,6 @@
 package com.ssafy.backend.problem.dto.Request;
 
+import com.ssafy.backend.memory.type.Difficulty;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -10,7 +11,7 @@ import java.util.List;
 public class ProblemSearchRequestDto {
 
     private List<String> genre = List.of();
-    private String difficulty;
+    private Difficulty difficulty;
     private String source;
     private String sort = "latest";
     private String keyword;
