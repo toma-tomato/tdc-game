@@ -2,7 +2,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { sendGameStart } from "@/websocket/sender";
 import useRoomStore from "@/stores/roomStore";
-import ChangeRoomDialog from "../dialogs/ChangeRoomDialog";
+import ChangeRoomSettingDialog from "../dialogs/ChangeRoomSettingDialog";
+import ChangeProblemDrawer from "../drawers/ChangeProblemDrawer";
 
 const HostButtonSet = () => {
   const roomId = useRoomStore((s) => s.roomId);
@@ -13,8 +14,9 @@ const HostButtonSet = () => {
   };
 
   return (
-    <Card className="p-6 grid grid-rows-2 gap-8">
-      <ChangeRoomDialog />
+    <Card className="p-6 grid grid-rows-3 gap-8">
+      <ChangeRoomSettingDialog />
+      <ChangeProblemDrawer />      
       <Button
         variant="outline"
         className="h-full text-[24px] cursor-pointer"
