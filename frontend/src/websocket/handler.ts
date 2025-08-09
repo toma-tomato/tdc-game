@@ -322,8 +322,8 @@ export function onLobby(response: WebsocketResponse) {
     // 방 삭제됨
     case "ROOM_DELETED": {
       console.log("방 삭제됨:", payload);
-      if (payload.roomId) {
-        deleteRoom(payload.roomId);
+      if (payload) {
+        deleteRoom(payload);
       }
       break;
     }
@@ -353,6 +353,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
     updateSetting,
   } = useRoomStore.getState();
 
+  console.log(payload);
   switch (response.eventType) {
     // 참가자 입장
     case "PLAYER_JOINED":
@@ -374,28 +375,14 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
     // 방장이 바뀐 경우 (방장 퇴장, 권한 넘기기)
     case "HOST_CHANGED": {
-      // todo; state와 연결 -> 필요한 정보는 꺼내서 사용
-      console.log({
-        roomId: payload.roomId,
-        oldHostId: payload.oldHostId,
-        newHostId: payload.newHostId,
-        newHostNickname: payload.newHostNickname,
-        // "room": {
-        //     // 업데이트된 방 정보 (RoomResponse)
-        //     "roomId": 123,
-        //     "hostId": 456,
-        //     "players": [...],
-        //     // ...
-        // }
-      });
       updateHost(
-        payload.room.players.map((player) => ({
-          id: player.userId,
-          name: player.nickname,
-          isHost: player.role === "HOST",
-          status: "READY",
-        })),
-        payload.newHostId
+        {
+          id: payload.userId,
+          name: payload.nickname,
+          isHost: payload.role === "HOST",
+          status: payload.readyState,
+        },
+        payload.userId
       );
       break;
     }
