@@ -2,7 +2,8 @@
 import { Link, useNavigate } from "react-router-dom";
 import useUserStore from "@/stores/userStore";
 import { useEffect } from "react";
-import profile_white from "@/assets/profile_white.png";
+import TDC_logo from "@/assets/TDC_logo.svg";
+import TDC_image from "@/assets/TDC_image.svg";
 
 const Header = () => {
   const navigate = useNavigate();
@@ -22,7 +23,15 @@ const Header = () => {
     <div className="flex items-center justify-between px-10 py-6 bg-primary text-white border-b border-white/20">
       <div className="flex items-center">
         <Link to="/" className="flex items-center">
-          <span className="text-3xl font-bold ml-1">🔎 TDC</span>
+          <img
+            src={TDC_logo}
+            style={{
+              width: "80px",
+              height: "40px",
+              padding: "4px",
+            }}
+            alt="Logo"
+          />
         </Link>
       </div>
 
@@ -35,12 +44,11 @@ const Header = () => {
             >
               <div className="flex items-center">
                 <img
-                  src={profile_white}
+                  src={TDC_image}
                   style={{
-                    width: "30px",
-                    height: "30px",
+                    width: "40px",
+                    height: "40px",
                     padding: "4px",
-                    marginBottom: "4px",
                   }}
                   alt="Logo"
                 />
