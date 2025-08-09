@@ -347,7 +347,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
   console.log("Waiting Msg: ", response.eventType);
   const payload = response.payload;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
-  const { joinPlayer, leavePlayer, updateHost, updateStatus, updateSetting } =
+  const { joinPlayer, leavePlayer, updateHost, updatePlayerStatus, updateSetting } =
     useRoomStore.getState();
 
   switch (response.eventType) {
@@ -400,7 +400,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
     // 준비 상태 업데이트
     case "ROOM_READY_STATUS_UPDATED":
       console.log(payload.participants);
-      updateStatus(
+      updatePlayerStatus(
         payload.participants.map((player) => ({
           id: player.userId,
           name: player.nickname,
@@ -437,6 +437,7 @@ export function onRoom(response: WebsocketResponse) {
   console.log("Room Msg: ", response.eventType);
 
   const payload = response.payload;
+  const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
   const { gameStart, gameOver } = useGameStore.getState();
 
   switch (response.eventType) {
@@ -461,6 +462,7 @@ export function onRoom(response: WebsocketResponse) {
           status: "PLAYING",
         }
       );
+      updateRoomStatus(payload.roomState);
       break;
     }
     // 정답을 맞춘 경우

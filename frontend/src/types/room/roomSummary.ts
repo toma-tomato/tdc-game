@@ -3,7 +3,7 @@ export type RoomSummary = {
   title: string;
   currentPlayers: number;
   maxPlayers: number;
-  gameState: "WAITING" | "IN_GAME";
+  gameState: "WAITING" | "PLAYING";
   problemType: "ORIGINAL" | "CUSTOM";
   genres: string[]; // 1~3개
   difficulty: 'EASY' | 'NORMAL' | 'HARD';

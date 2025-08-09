@@ -111,8 +111,11 @@ const useRoomStore = create<RoomStoreType>()(
           })),
         })),
 
-      // 준비 상태 변경...?
-      updateStatus: (players) => set(() => ({ players })),
+      // 플레이어 준비 상태 변경
+      updatePlayerStatus: (players) => set(() => ({ players })),
+
+      // 방 게임 진행 상태 변경
+      updateRoomStatus: (gameState) => set(() => ({ gameState })),
     }),
     {
       name: "room-storage", // localStorage key
