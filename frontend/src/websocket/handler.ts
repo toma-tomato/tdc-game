@@ -249,7 +249,8 @@ export function onRoom(response: WebsocketResponse) {
 
     // 게임 종료
     case "END_GAME":
-      console.log("Game ended");
+      openAnswer(payload.problem.answer);
+      updateRoomStatus("WAITING");
       break;
   }
 }

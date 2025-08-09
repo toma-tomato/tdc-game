@@ -53,17 +53,33 @@ const evaluateProblem = async ({
   }
 };
 
-const ResultDialog = ({
-  open,
-  onOpenChange,
-  result,
-}: ResultProps & { open: boolean; onOpenChange: (open: boolean) => void }) => {
+const ResultDialog = () => {
+  const problemId = useProblemStore((state) => state.problemId);
+  const totalPlayers = useRoomStore((state) => state.numPlayers);
+
+  const endReason = useGameStore((state) => state.endReason);
+  const winnerName = useGameStore((state) => state.winnerName);
+  const answerContent = useGameStore((state) => state.submitted_answer);
+  const totalQuestionCount = useGameStore((state) => state.totalQuestionCount);
+  const playTime = useGameStore((state) => state.playTime);
+
+  const problemContent = useProblemStore((state) => state.content);
+  const problemAnswer = useProblemStore((state) => state.answer);
+
+  const resultOpen = useGameStore((s) => s.resultOpen);
+  const setResultOpen = useGameStore((s) => s.setResultOpen);
+  const clearGameData = useGameStore((s) => s.clearGameData); // <-- 추가
+
+  // Modal이 닫힌 경우 로직
+  const handleOpenChange = (open: boolean) => {
+    setResultOpen(open);
+    if (!open) {
+      clearGameData(); // 게임 관련 일시 데이터 초기화
+    }
+  };
+
   return (
     <Dialog open={resultOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button>게임 종료</Button>
-      </DialogTrigger>
-
       <DialogContent className="w-full max-w-lg">
         <DialogHeader>
           <DialogTitle>수사 결과</DialogTitle>
