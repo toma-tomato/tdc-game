@@ -92,7 +92,7 @@ export function onPersonal(response: WebsocketResponse) {
 
     // 추리한 정답 수신 (방장)
     case "GUESS_SEND":
-      addInteraction("GUESS", payload.senderId, payload.guess);
+      // addInteraction("GUESS", payload.senderId, payload.guess);
       break;
 
     // 질문 이후 가장 오래된 정답 시도 수신 (방장)
@@ -180,6 +180,38 @@ export function onRoom(response: WebsocketResponse) {
 
       break;
 
+    // 방 설정 변경 알림
+    case "ROOM_SETTINGS_CHANGED": {
+      const updatedSettings = payload.updatedSettings;
+      updateSetting(updatedSettings.maxPlayers, updatedSettings.timeLimit);
+      break;
+    }
+
+    // 방 문제 변경 알림
+    case "ROOM_PROBLEM_UPDATED": {
+      const problem = payload.problem;
+      joinAsPlayer({
+        ...problem,
+        answer: "",
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      break;
+    }
+  }
+}
+
+// 게임 진행 상태 방 내부 정보 WS 수신
+// /topic/games/${roomId}
+export function onRoom(response: WebsocketResponse) {
+  console.log("Room Msg: ", response.eventType);
+
+  const payload = response.payload;
+  const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
+  const { gameStart, gameOver } = useGameStore.getState();
+
+  console.log(payload);
+  switch (response.eventType) {
     // 게임 시작
     case "GAME_STARTED": {
       const gameData = payload.gameInfoResponseDto;
@@ -203,6 +235,7 @@ export function onRoom(response: WebsocketResponse) {
       );
       break;
     }
+
     // 정답을 맞춘 경우
     case "RESPOND_QUESTION":
       gameOver(
@@ -216,7 +249,7 @@ export function onRoom(response: WebsocketResponse) {
 
     // 게임 종료
     case "END_GAME":
-      console.log("Game ended:", payload);
+      console.log("Game ended");
       break;
   }
 }
@@ -229,6 +262,7 @@ export function onChat(response: WebsocketResponse) {
   const payload = response.payload;
   const playerList = useGameStore.getState().players;
   const addChatting = useRoomStore.getState().addChatting;
+  // 임시 Interaction 추가 코드
 
   const getPlayerName = (id: number): string =>
     playerList.find((player) => player.id === id)?.name ?? "Unknown";

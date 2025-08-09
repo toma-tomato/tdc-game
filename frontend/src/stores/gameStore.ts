@@ -16,15 +16,15 @@ const useGameStore = create<GameStoreType>()((set) => ({
   gameHistory: [],
   currentTimer: 0,
 
-  // 결과 정보
-  winnerId: 0,
-  winnerName: "",
-  submitted_answer: "",
-  playTime: "",
-  totalQuestionCount: 0,
+      // 결과 정보
+      winnerId: 0,
+      winnerName: "",
+      submitted_answer: "",
+      playTime: "",
+      totalQuestionCount: 0,
 
-  // 기타 정보
-  nextInteractionId: 1,
+      // 기타 정보
+      nextInteractionId: 1,
 
   gameStart: (
     roomId,
@@ -96,25 +96,37 @@ const useGameStore = create<GameStoreType>()((set) => ({
       currentPlayer: state.players.find((p) => p.id === targetUserId) ?? null,
     })),
 
-  syncTimer: (remainingTime) => set({ currentTimer: remainingTime }),
+      syncTimer: (remainingTime) => set({ currentTimer: remainingTime }),
 
-  gameOver: (userId, nickname, content, questionCnt, playTime) =>
-    set(() => ({
-      winnerId: userId,
-      winnerName: nickname,
-      submitted_answer: content,
-      playTime: playTime,
-      totalQuestionCount: questionCnt,
-    })),
+      gameOver: (userId, nickname, content, questionCnt, playTime) =>
+        set(() => ({
+          winnerId: userId,
+          winnerName: nickname,
+          submitted_answer: content,
+          playTime: playTime,
+          totalQuestionCount: questionCnt,
+        })),
 
-  gameClosed: () =>
-    set(() => ({
-      players: [],
-      currentQuestion: null,
-      gameHistory: [],
-      currentTimer: 0,
-      nextInteractionId: 1,
-    })),
-}));
+      gameClosed: () =>
+        set(() => ({
+          players: [],
+          currentQuestion: null,
+          gameHistory: [],
+          currentTimer: 0,
+          nextInteractionId: 1,
+        })),
+    }),
+    {
+      name: "game-storage",
+      partialize: (state) => ({
+        roomId: state.roomId,
+        players: state.players,
+        remainingQuestions: state.remainingQuestions,
+        totalQuestions: state.totalQuestions,
+        currentPlayer: state.currentPlayer,
+      }),
+    }
+  )
+);
 
 export default useGameStore;

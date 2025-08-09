@@ -9,6 +9,7 @@ import { mockDataDefaultProblem, mockDataPlayerList } from "@/mockdata";
 import useProblemStore from "@/stores/problemStore";
 import useWebsocketStore from "@/stores/useWebSocketStore";
 import useUserStore from "@/stores/userStore";
+import { sendJoinRoom, sendLeaveRoom } from "@/websocket/sender";
 
 const RoomPage = () => {
   // const players = useRoomStore((state) => state.players);
@@ -62,7 +63,7 @@ const RoomPage = () => {
     }
   };
 
-  return <div className="max-w-[1440px] mx-auto p-10">{templateStatus()}</div>;
+  return templateStatus();
 };
 
 export default RoomPage;
