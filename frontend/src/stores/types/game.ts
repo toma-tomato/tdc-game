@@ -46,7 +46,7 @@ export interface GameStoreType {
     content: string,
     replyContent: AnswerStatus
   ) => void;
-  turnOver: (targetUserId: number) => void;
+  turnOver: (targetUserId: number, nextPlayerNickname: string) => void;
   syncTimer: (remainingTime: number) => void;
   gameOver: (
     userId: number,

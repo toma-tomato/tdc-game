@@ -94,11 +94,17 @@ const useGameStore = create<GameStoreType>()(
           };
         }),
 
-      turnOver: (targetUserId) =>
-        set((state) => ({
-          currentPlayer:
-            state.players.find((p) => p.id === targetUserId) ?? null,
-        })),
+      turnOver: (targetUserId, nextPlayerNickname) =>
+        set((state) => {
+          if (
+            nextPlayerNickname ==
+            state.players.find((p) => p.id === targetUserId)?.name
+          ) {
+            return { currentPlayer: nextPlayerNickname };
+          } else {
+            return { currentPlayer: "Unknown" };
+          }
+        }),
 
       syncTimer: (remainingTime) => set({ currentTimer: remainingTime }),
 
