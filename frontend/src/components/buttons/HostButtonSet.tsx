@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { sendGameStart } from "@/websocket/sender";
 import useRoomStore from "@/stores/roomStore";
 import ChangeRoomSettingDialog from "../dialogs/ChangeRoomSettingDialog";
+import ChangeProblemDrawer from "../drawers/ChangeProblemDrawer";
 
 const HostButtonSet = () => {
   const roomId = useRoomStore((s) => s.roomId);
@@ -15,15 +16,7 @@ const HostButtonSet = () => {
   return (
     <Card className="p-6 grid grid-rows-3 gap-8">
       <ChangeRoomSettingDialog />
-
-      {/* ProblemDialog 자리. 현재는 임시로 버튼 넣어둠 */}
-      <Button
-        variant="outline"
-        className="h-full text-[24px] cursor-pointer"
-      >
-        사건 변경
-      </Button>
-      
+      <ChangeProblemDrawer />      
       <Button
         variant="outline"
         className="h-full text-[24px] cursor-pointer"

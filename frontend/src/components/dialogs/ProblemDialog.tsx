@@ -18,9 +18,19 @@ import { apiClient } from "@/services/api/apiClient";
 
 interface ProblemDialogProps {
   onProblemSelect: (problem: SelectedProblem) => void;
+  triggerText?: string;
+  triggerVariant?: "default" | "outline" | "ghost" | "destructive" | "secondary";
+  triggerClassName?: string;
+  dialogTitle?: string;
 }
 
-const ProblemDialog = ({ onProblemSelect }: ProblemDialogProps) => {
+const ProblemDialog = ({ 
+  onProblemSelect, 
+  triggerText = "사건 선택하기",
+  triggerVariant = "outline",
+  triggerClassName = "",
+  dialogTitle = "사건 선택하기"
+ }: ProblemDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
 
@@ -51,21 +61,27 @@ const ProblemDialog = ({ onProblemSelect }: ProblemDialogProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">사건 선택하기</Button>
+        <Button 
+          variant={triggerVariant} 
+          className={triggerClassName}
+        >
+          {triggerText}
+        </Button>
+
       </DialogTrigger>
       <DialogContent className="px-6 py-4">
         <DialogHeader className="flex flex-row justify-between text-center">
-          <DialogTitle className="text-xl">사건 선택하기</DialogTitle>
+          <DialogTitle className="text-xl">{dialogTitle}</DialogTitle>
         </DialogHeader>
 
-        <Tabs defaultValue="existing" className="mt-4 w-full h-full">
+        <Tabs defaultValue="ORIGINAL" className="mt-4 w-full h-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="existing">기존 사건</TabsTrigger>
-            <TabsTrigger value="custom">새로운 사건</TabsTrigger>
+            <TabsTrigger value="ORIGINAL">기존 사건</TabsTrigger>
+            <TabsTrigger value="CUSTOM">새로운 사건</TabsTrigger>
           </TabsList>
 
           {/* 기존 사건 탭 */}
-          <TabsContent value="existing" className="h-full mt-4">
+          <TabsContent value="ORIGINAL" className="h-full mt-4">
             <div className="flex h-full gap-4">
               <ExistingProblemList onSelect={handleSelect} />
               <ProblemDetail
@@ -77,7 +93,7 @@ const ProblemDialog = ({ onProblemSelect }: ProblemDialogProps) => {
 
           {/* 새로운 사건 탭 */}
           <TabsContent
-            value="custom"
+            value="CUSTOM"
             className="pt-4 space-y-4 h-full overflow-y-auto"
           >
             <CustomProblemForm onSubmit={handleCustomSubmit} />
