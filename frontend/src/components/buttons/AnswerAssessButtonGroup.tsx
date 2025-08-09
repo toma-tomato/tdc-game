@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import useRoomStore from "@/stores/roomStore";
 import { AnswerStatus, type Interaction, type PlayAction } from "@/types/game/game";
 import { sendJudgement } from "@/websocket/sender";
 
@@ -9,7 +10,7 @@ interface AnswerAssessButtonGroupProps {
 const AnswerAssessButtonGroup = ({
   question,
 }: AnswerAssessButtonGroupProps) => {
-  const roomId = 0;
+  const roomId = useRoomStore(state => state.roomId);
 
   const buttons: PlayAction[] = [
     {

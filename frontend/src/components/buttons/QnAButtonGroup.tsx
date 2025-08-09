@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import useRoomStore from "@/stores/roomStore";
 import {
   AnswerStatus,
   type Interaction,
@@ -11,7 +12,7 @@ interface QnAButtonGroupProps {
 }
 
 const QnAButtonGroup = ({ question }: QnAButtonGroupProps) => {
-  const roomId = 0;
+  const roomId = useRoomStore(state => state.roomId);
 
   const isDisabled =
     !question ||
