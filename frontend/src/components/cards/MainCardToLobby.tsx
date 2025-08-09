@@ -31,10 +31,10 @@ const MainCardToLobby = () => {
     </Card>
 =======
     <div className="relative group">
-      {/* ACTIVE 라벨 */}
+      {/* 진행중 라벨 */}
       <div className="absolute -top-2 -right-2 z-10">
         <div className="bg-green-600 text-white text-xs px-3 py-1 rounded-full font-semibold shadow-lg animate-pulse">
-          ACTIVE
+          진행중
         </div>
       </div>
 
