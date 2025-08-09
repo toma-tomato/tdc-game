@@ -79,7 +79,7 @@ const ChangeRoomSettingDialog = () => {
   useEffect(() => {
     const newMaxPlayers = Number(maxPlayers);
     if (Number.isFinite(newMaxPlayers) && newMaxPlayers < storeMaxPlayers) {
-      setValidationError(`최대 인원수는 방 생성시 선택한 인원수(${storeMaxPlayers}명) 이상이어야 합니다.`);
+      setValidationError(`최대 인원수는 파일 생성 시 선택한 인원수(${storeMaxPlayers}명) 이상이어야 합니다.`);
     } else {
       setValidationError("");
     }
