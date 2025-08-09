@@ -67,15 +67,26 @@ deploy:
     - scp docker-compose.yml ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
     - scp nginx.conf ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
 
-    # 프론트엔드 파일 복사
-    - rsync -avz --delete frontend/dist/ ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/frontend/ || true
+    # 프론트엔드 파일 복사 (조건부 - 파일이 있을 때만)
+    - |
+      if [ -d "frontend/dist" ]; then
+        rsync -avz --delete frontend/dist/ ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/frontend/
+      else
+        echo "프론트엔드 빌드 파일이 없습니다. 기존 파일을 유지합니다."
+      fi
 
-    # 기존 컨테이너 정리
+    # 기존 Redis 컨테이너를 app-network에 연결 (이미 연결되어 있으면 에러 무시)
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker network create app_app-network --driver bridge --subnet 172.20.0.0/16 || true"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker network connect app_app-network my-redis || true"
+
+    # Docker Compose 정리 (orphan 컨테이너 제거)
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down --remove-orphans || true"
+
+    # 기존 애플리케이션 컨테이너만 정리 (Redis는 건드리지 않음)
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker stop tdc-app nginx || true"
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker rm tdc-app nginx || true"
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down || true"
 
-    # 환경변수 전달
+    # 환경변수 전달하여 새로 시작
     - |
       ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "
         cd /home/ubuntu/app && 
@@ -87,6 +98,11 @@ deploy:
         GMS_API_KEY='${GMS_API_KEY}' \
         docker compose up -d --build
       "
+
+    # 배포 상태 확인
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker compose ps"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker ps | grep -E '(my-redis|tdc-app|nginx)'"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker logs tdc-app --tail 20 || true"
 
     # 사용하지 않는 이미지 정리
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker image prune -f"

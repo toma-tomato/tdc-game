@@ -1,23 +1,4 @@
 services:
-  # Redis 서비스 (랭킹 캐시용)
-  my-redis:
-    image: redis:7-alpine
-    container_name: my-redis
-    ports:
-      - "6379:6379"
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    restart: unless-stopped
-    networks:
-      - app-network
-    healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-
   # Spring Boot 백엔드 애플리케이션
   tdc-app:
     build:
@@ -36,11 +17,9 @@ services:
     restart: unless-stopped
     networks:
       - app-network
-    depends_on:
-      my-redis:
-        condition: service_healthy
+    # 기존 Redis 컨테이너 사용하므로 depends_on 제거
     healthcheck:
-      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/health || exit 1" ]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -69,7 +48,7 @@ services:
     networks:
       - app-network
     healthcheck:
-      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost || exit 1" ]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -77,8 +56,6 @@ services:
 
 # 데이터 영속성을 위한 볼륨
 volumes:
-  redis_data:
-    driver: local
   nginx_logs:
     driver: local
 
