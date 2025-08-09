@@ -140,7 +140,7 @@ public class GameController {
             webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND", result);
 
             // 정답 시도를 모든 사용자 채팅에 broadcast
-            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_GUESS", result);
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "GUESS_SEND", result);
 
             log.info("정답 시도 senderId={}, message={}", result.getSenderId(), result.getMessage());
         } catch (Exception e) {
