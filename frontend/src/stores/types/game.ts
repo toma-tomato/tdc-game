@@ -52,6 +52,7 @@ export interface GameStoreType {
   syncTimer: (remainingTime: number) => void;
   setResultOpen: (open: boolean) => void;
   gameOver: (
+    endReason: "CORRECT_ANSWER" | "TIMEOUT" | "MANUAL",
     userId: number,
     nickname: string,
     content: string,
