@@ -20,7 +20,7 @@ const Header = () => {
   };
 
   return (
-    <div className="flex items-center justify-between px-12 py-6 bg-primary">
+    <div className="relative flex items-center justify-between px-12 py-6 bg-primary">
       <div className="flex items-center">
         <Link to="/" className="flex items-center">
           <img
@@ -35,7 +35,15 @@ const Header = () => {
         </Link>
       </div>
 
-      <div className="flex items-center gap-10 pr-6">
+      <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center gap-10 text-gray font-ownglyph text-xl font-bold">
+        <button onClick={() => navigate("/rankings")}>인기 사건 랭킹</button>
+        <span>|</span>
+        <button onClick={() => navigate("/lobby")}>사건 파일 목록</button>
+        <span>|</span>
+        <button onClick={() => navigate("/")}>오늘의 사건 의뢰</button>
+      </div>
+
+      <div className="flex items-center gap-10">
         {userId !== 0 ? (
           <>
             <button
@@ -61,10 +69,7 @@ const Header = () => {
             </button>
           </>
         ) : (
-          <button
-            onClick={() => navigate("/signup")}
-            className="text-white hover:underline"
-          >
+          <button onClick={() => navigate("/signup")} className="text-gray">
             회원가입
           </button>
         )}
