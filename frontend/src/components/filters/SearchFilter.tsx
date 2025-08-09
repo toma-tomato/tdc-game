@@ -22,7 +22,7 @@ const SearchFilter = ({
         placeholder={placeholder}
         value={searchQuery}
         onChange={(e) => onSearchChange(e.target.value)}
-        className="bg-white text-black placeholder-gray-400 rounded px-3 py-1"
+        className="bg-white text-black placeholder-gray-400 border-border rounded-md px-3 py-1"
       />
       {searchQuery && (
         <Button
