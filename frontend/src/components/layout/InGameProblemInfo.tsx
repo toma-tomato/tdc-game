@@ -10,7 +10,7 @@ const InGameProblemInfo = () => {
     <>
       <Card className="grid grid-flow-col grid-rows-4 p-4">
         <Card className="align-center p-4">
-          <span className="align-center text-center text-xl">
+          <span className="align-center text-center text-[20px] overflow-y-auto">
             {problemContent}
           </span>
         </Card>
