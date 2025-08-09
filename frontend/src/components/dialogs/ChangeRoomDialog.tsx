@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
-
+import { useState, useEffect, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
-  // DialogTrigger,
+  DialogTrigger,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -15,20 +14,72 @@ import TimeSelect from "../selects/TimeSelect";
 import ProblemDrawer from "../drawers/ProblemDrawer";
 
 import type { SelectedProblem } from "@/types/problem/problem";
-import type { RoomDetailResponse } from "@/types/room/roomDetail";
 import useProblemStore from "@/stores/problemStore";
+import useRoomStore from "@/stores/roomStore";
+import { sendChangeProblem, sendChangeSettings } from "@/websocket/sender";
 
-interface ChangeRoomDialogProps {
-  roomInfo: RoomDetailResponse;
-  // 웹소켓 전송 함수 추가 필요
-}
+const ChangeRoomDialog = () => {
+  // roomStore 정보 스냅샷
+  const roomId = useRoomStore((s) => s.roomId);
+  const storeMaxPlayers = useRoomStore((s) => s.maxPlayers);
+  const storeTimeLimit = useRoomStore((s) => s.timeLimit);
 
-const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
-  const [selectedProblem, setSelectedProblem] = useState<SelectedProblem | null>(roomInfo.problemInfo || null);
-  const [maxPlayers, setMaxPlayers] = useState<string>(roomInfo.maxPlayers.toString());
-  const [timeLimit, setTimeLimit] = useState<string>("");
+  // problemStore 정보 스냅샷
+  const currentProblemId = useProblemStore((s) => s.problemId);
+  const currentTitle = useProblemStore((s) => s.title);
+  const currentContent = useProblemStore((s) => s.content);
+  const currentAnswer = useProblemStore((s) => s.answer);
+  const currentDifficulty = useProblemStore((s) => s.difficulty);
+  const currentGenres = useProblemStore((s) => s.genres);
+  const currentCreatedBy = useProblemStore((s) => s.createdBy);
+  const currentProblemType = useProblemStore((s) => s.problemType);
+
+  // 기존 문제 (Store에서 가져오기)
+  const originProblem = useMemo<SelectedProblem | null>(() => {
+    if (!currentProblemId) return null;
+    return {
+      problemId: currentProblemId,
+      title: currentTitle,
+      content: currentContent,
+      answer: currentAnswer,
+      difficulty: currentDifficulty,
+      genres: currentGenres,
+      createdBy: currentCreatedBy,
+      problemType: currentProblemType,
+    };
+  }, [
+    currentProblemId,
+    currentTitle,
+    currentContent,
+    currentAnswer,
+    currentDifficulty,
+    currentGenres,
+    currentCreatedBy,
+    currentProblemType,
+  ]);
+
+  // 로컬 임시 상태
+  const [selectedProblem, setSelectedProblem] =
+    useState<SelectedProblem | null>(originProblem);
+  const [maxPlayers, setMaxPlayers] = useState<string>(
+    storeMaxPlayers.toString()
+  );
+  const [timeLimit, setTimeLimit] = useState<string>(storeTimeLimit.toString());
   const [isOpen, setIsOpen] = useState(false);
   const [isProblemChanged, setIsProblemChanged] = useState(false);
+
+  // 버튼 활성화 Boolean
+  const isSettingsChanged =
+    Number(timeLimit) !== storeTimeLimit ||
+    Number(maxPlayers) !== storeMaxPlayers;
+  const isUpdateButtonEnabled = isProblemChanged || isSettingsChanged;
+
+  // 난이도 분류
+  const difficultyConfig = {
+    EASY: { icon: "🌱", label: "쉬움" },
+    NORMAL: { icon: "⚡", label: "보통" },
+    HARD: { icon: "🔥", label: "어려움" },
+  };
 
   // 기존 문제 정보와 비교하여 변경 여부 판단
   useEffect(() => {
@@ -38,14 +89,18 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
     }
 
     // 제목, 내용, 정답, 좋아요 수 비교
-    const origin = roomInfo.problemInfo;
     const changed =
-      selectedProblem.title !== origin.title ||
-      selectedProblem.content !== origin.content ||
-      selectedProblem.answer !== origin.answer ||
-      selectedProblem.likes !== origin.likes;
-    setIsProblemChanged(changed);
-  }, [selectedProblem, roomInfo.problemInfo]);
+      selectedProblem.problemId !== originProblem?.problemId ||
+      selectedProblem.title !== originProblem?.title ||
+      selectedProblem.content !== originProblem?.content ||
+      selectedProblem.answer !== originProblem?.answer ||
+      selectedProblem.difficulty !== originProblem?.difficulty ||
+      (selectedProblem.genres ?? []).join("|") !==
+        (originProblem?.genres ?? []).join("|") ||
+      selectedProblem.createdBy !== originProblem?.createdBy ||
+      selectedProblem.problemType !== originProblem?.problemType;
+    if (isProblemChanged !== changed) setIsProblemChanged(changed);
+  }, [selectedProblem, originProblem, isProblemChanged]);
 
   // ProblemDrawer에서 선택된 사건 정보 받기
   const handleProblemSelect = (problem: SelectedProblem) => {
@@ -55,8 +110,7 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
   // 다이얼로그 닫기 및 상태 초기화
   const handleCloseDialog = () => {
     setIsOpen(false);
-    setSelectedProblem(roomInfo.problemInfo || null);
-    setMaxPlayers(roomInfo.maxPlayers.toString());
+    setSelectedProblem(originProblem);
     setTimeLimit("");
   };
 
@@ -65,46 +119,52 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
     setSelectedProblem(null);
   };
 
-  const difficultyConfig = {
-    "EASY": { icon: "🌱", label: "쉬움" },
-    "NORMAL": { icon: "⚡", label: "보통" },
-    "HARD": { icon: "🔥", label: "어려움" },
-  };
-
   // 설정 완료 버튼 활성화 조건: 문제 정보가 변경된 경우만
-  const isUpdateButtonEnabled = isProblemChanged;
 
   const handleUpdateRoom = () => {
     if (!selectedProblem) {
       alert("문제 정보를 선택해주세요.");
       return;
     }
-    // 웹소켓 전송 함수 구현 필요
-    // });
-    alert(
-      `방 정보 변경 완료!\n` +
-        `사건: ${selectedProblem.title}\n` +
-        `인원: ${roomInfo.maxPlayers}명\n` +
-        `방 ID: ${roomInfo.roomId}`
-    );
+    
+    if (isProblemChanged && selectedProblem) {
+      sendChangeProblem(selectedProblem.problemId, selectedProblem.problemType);
+    }
+
+    if (isSettingsChanged) {
+      const nextMax = Number(maxPlayers);
+      const nextTime = Number(timeLimit);
+      sendChangeSettings(
+        roomId,
+        Number.isFinite(nextMax) ? nextMax : storeMaxPlayers,
+        Number.isFinite(nextTime) ? nextTime : storeTimeLimit
+      );
+    }
+    // joinAsHost(selectedProblem);
     handleCloseDialog();
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      {/* "맞습니다" 버튼에 props 설정 필요 */}
-      {/* <DialogTrigger asChild>
+      "맞습니다" 버튼에 props 설정 필요
+      <DialogTrigger asChild>
         <Button>사건 파일 변경</Button>
-      </DialogTrigger> */}
+      </DialogTrigger>
       <DialogContent className="w-full max-w-lg">
         <DialogHeader>
           <DialogTitle>파일 정보 변경</DialogTitle>
         </DialogHeader>
-        
+
         <div className="space-y-3">
           <div className="flex gap-2">
-            <PersonSelect value={maxPlayers} readOnly />  // 인원수는 변경 불가
-            <TimeSelect value={timeLimit} onValueChange={setTimeLimit} />
+            <PersonSelect
+              value={maxPlayers.toString()}
+              onValueChange={setMaxPlayers}
+            />
+            <TimeSelect
+              value={timeLimit.toString()}
+              onValueChange={setTimeLimit}
+            />
           </div>
         </div>
 
@@ -132,7 +192,8 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="text-xs">
-                    {difficultyConfig[selectedProblem.difficulty].icon} {difficultyConfig[selectedProblem.difficulty].label}
+                    {difficultyConfig[selectedProblem.difficulty].icon}{" "}
+                    {difficultyConfig[selectedProblem.difficulty].label}
                   </Badge>
                   <Badge variant="outline" className="text-xs">
                     {selectedProblem.problemType === "ORIGINAL"
@@ -166,7 +227,7 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
             </div>
           )}
         </div>
-        
+
         {/* 사건 고르기 버튼 */}
         <ProblemDrawer onProblemSelect={handleProblemSelect} />
         <div className="flex justify-end gap-2 mt-6">
@@ -176,11 +237,15 @@ const ChangeRoomDialog = ({ roomInfo }: ChangeRoomDialogProps) => {
           <Button
             onClick={handleUpdateRoom}
             disabled={!isUpdateButtonEnabled}
-            className={!isUpdateButtonEnabled ? "opacity-50 cursor-not-allowed" : ""}
+            className={
+              !isUpdateButtonEnabled ? "opacity-50 cursor-not-allowed" : ""
+            }
           >
             설정 완료
             {!isUpdateButtonEnabled && (
-              <span className="ml-1 text-xs">(문제를 변경하세요)</span>
+              <span className="ml-1 text-xs">
+                (문제 또는 설정을 변경하세요)
+              </span>
             )}
           </Button>
         </div>
