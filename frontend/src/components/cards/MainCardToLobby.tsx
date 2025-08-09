@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "../ui/button";
 import { Link } from "react-router-dom";
+import file from "@/assets/file.png";
 
 const MainCardToLobby = () => {
   return (
@@ -25,18 +26,18 @@ const MainCardToLobby = () => {
       </div>
 
       <Link to={"/lobby"} className="block">
-        <Card className="w-full min-w-xs text-center border-2 border-yellow-400 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:rotate-1">
+        <Card className="w-full min-w-xs text-center border-2 border-yellow-400 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:rotate-1 gap-3">
           <CardHeader>
             <CardTitle className="text-pc-title-sm font-ownglyph">
               사건 파일 목록
             </CardTitle>
             <CardDescription>
-              다른 탐정들과 함께 사건을 조사합니다.
+              다른 탐정들과 함께 사건을 조사해보세요!
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-6xl group-hover:scale-110 transition-transform duration-300">
-              📁
+            <div className="flex justify-center items-center group-hover:scale-110 transition-transform duration-300">
+              <img src={file} alt="file" className="w-24 h-24 object-cover" />
             </div>
             <div className="h-6"></div>
           </CardContent>

@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "../ui/button";
 import { Link } from "react-router-dom";
+import ranking from "@/assets/ranking.png";
 
 const MainCardToRanking = () => {
   return (
@@ -25,7 +26,7 @@ const MainCardToRanking = () => {
       </div>
 
       <Link to={"/rankings"} className="block">
-        <Card className="w-full min-w-xs text-center border-2 border-yellow-400 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:rotate-1">
+        <Card className="w-full min-w-xs text-center border-2 border-yellow-400 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:rotate- gap-3">
           <CardHeader>
             <CardTitle className="text-pc-title-sm font-ownglyph">
               인기 사건 랭킹
@@ -33,12 +34,16 @@ const MainCardToRanking = () => {
             <CardDescription>
               지금까지 플레이된 사건의
               <br />
-              인기 랭킹을 볼 수 있습니다.
+              인기 랭킹을 확인해보세요!
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-6xl group-hover:scale-110 transition-transform duration-300">
-              🏆
+            <div className="flex justify-center items-center group-hover:scale-110 transition-transform duration-300">
+              <img
+                src={ranking}
+                alt="ranking"
+                className="w-24 h-24 object-cover"
+              />
             </div>
           </CardContent>
           <CardFooter className="flex-col gap-2">
