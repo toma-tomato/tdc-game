@@ -7,14 +7,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import ComingSoonDialog from "../dialogs/ComingSoonDialog";
 import { useState } from "react";
+import policeLine from "@/assets/policeline.png";
+import mail from "@/assets/mail.png";
 
 const MainCardToToday = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -37,19 +33,19 @@ const MainCardToToday = () => {
         className="block cursor-pointer"
         onClick={() => setIsDialogOpen(true)}
       >
-        <Card className="w-full min-w-xs text-center border-2 border-border shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:-rotate-0.5 relative overflow-hidden">
+        <Card className="w-full min-w-xs text-center border-2 border-border shadow-lg group-hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform group-hover:scale-105 group-hover:-rotate-0.5 group-hover:-translate-y-1 relative overflow-hidden gap-3">
           {/* 폴리스 라인들 */}
           <div className="absolute inset-0 z-20 pointer-events-none">
             {/* 왼쪽 대각선 위 폴리스 라인 */}
             <img
-              src="/src/assets/policeline.png"
+              src={policeLine}
               alt="police line"
               className="absolute top-1 -left-20 w-54 h-12 object-cover transform -rotate-45 opacity-80 group-hover:scale-110 group-hover:opacity-100 transition-all duration-300 filter brightness-110 group-hover:brightness-125"
             />
 
             {/* 오른쪽 대각선 아래 폴리스 라인 */}
             <img
-              src="/src/assets/policeline.png"
+              src={policeLine}
               alt="police line"
               className="absolute -bottom-2 -right-15 w-54 h-12 object-cover transform -rotate-60 opacity-80 group-hover:scale-110 group-hover:opacity-100 transition-all duration-300 filter brightness-110 group-hover:brightness-125"
             />
@@ -59,11 +55,13 @@ const MainCardToToday = () => {
             <CardTitle className="text-pc-title-sm font-ownglyph">
               오늘의 사건 의뢰
             </CardTitle>
-            <CardDescription>매일 변경되는 사건을 조사합니다.</CardDescription>
+            <CardDescription>
+              매일 변경되는 사건을 조사해보세요!
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-6xl group-hover:scale-110 transition-transform duration-300">
-              📮
+            <div className="flex justify-center items-center group-hover:scale-110 transition-transform duration-300">
+              <img src={mail} alt="mail" className="w-24 h-24 object-cover" />
             </div>
             <p className="text-sm text-gray/70 mt-2 font-ownglyph">(공사 중)</p>
           </CardContent>
@@ -80,26 +78,12 @@ const MainCardToToday = () => {
         </Card>
       </div>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              🚧 오늘의 사건 의뢰
-            </DialogTitle>
-            <DialogDescription>
-              이 기능은 현재 준비 중입니다. 곧 만나보실 수 있어요! 🔧
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end">
-            <Button
-              onClick={() => setIsDialogOpen(false)}
-              className="bg-slate-700 hover:bg-slate-800"
-            >
-              확인
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ComingSoonDialog
+        isOpen={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        title="🚧 오늘의 사건 의뢰"
+        description="이 기능은 현재 준비 중입니다. 곧 만나보실 수 있어요! 🔧"
+      />
     </div>
   );
 };

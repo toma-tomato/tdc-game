@@ -169,7 +169,7 @@ export function onRoomSetting(response: WebsocketResponse) {
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST" ? true : false,
-          status: player.state,
+          status: "WAITING",
         })),
         numPlayers: payload.currentPlayers,
       });

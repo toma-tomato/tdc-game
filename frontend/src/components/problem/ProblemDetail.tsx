@@ -39,7 +39,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
       <div className="flex justify-between items-center text-sm text-muted-foreground pt-4 border-t">
         <span>{difficultyConfig[difficultyKey].icon} {difficultyConfig[difficultyKey].label}</span>
       </div>
-      <Button className="w-full mt-6" size="lg" onClick={onConfirm}>이 사건 선택</Button>
+      <Button className="w-full mt-6" size="lg" onClick={onConfirm} variant="secondary">이 사건 선택</Button>
     </div>
   );
 };

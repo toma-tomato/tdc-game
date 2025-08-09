@@ -105,7 +105,7 @@ const CreateRoomDialog = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>사건 파일 만들기</Button>
+        <Button variant="secondary">사건 파일 만들기</Button>
       </DialogTrigger>
 
       <DialogContent className="w-full max-w-lg">
@@ -190,6 +190,7 @@ const CreateRoomDialog = () => {
             취소
           </Button>
           <Button
+            variant="secondary"
             onClick={handleCreateRoom}
             disabled={!isCreateButtonEnabled}
             className={
