@@ -486,6 +486,14 @@ export function onRoom(response: WebsocketResponse) {
     case "END_GAME":
       openAnswer(payload.problem.answer);
       updateRoomStatus("WAITING");
+      gameOver(
+        payload.endReason,
+        payload.winnerInfo?.winnerId ?? 0,
+        payload.winnerInfo?.nickname ?? "",
+        payload.problem?.guess ?? "",
+        payload.totalQuestionCount ?? 0,
+        payload.playTime ?? ""
+      );
       break;
   }
 }
