@@ -29,32 +29,6 @@ public class GameService {
      */
     @Transactional
     public void startGame(Long roomId, Long userId) {
-        // todo 삭제 예정 -> 임시 방생성
-        Long testRoomNum = roomRepository.getNextRoomId();
-        Room testRoom = new Room(testRoomNum, 6, 15);
-        testRoom.setState(RoomState.WAITING);
-        testRoom.setHostId(1L);
-        Player p1 = new Player(1L, "1번");
-        p1.setReadyState(ReadyState.READY);
-        Player p2 = new Player(2L, "2번");
-        p2.setReadyState(ReadyState.READY);
-        Player p3 = new Player(3L, "3번");
-        p3.setReadyState(ReadyState.READY);
-        testRoom.getPlayers().put(1L, p1);
-        testRoom.getPlayers().put(2L, p2);
-        testRoom.getPlayers().put(3L, p3);
-        testRoom.getPlayerOrder().add(1L);
-        testRoom.getPlayerOrder().add(2L);
-        testRoom.getPlayerOrder().add(3L);
-        roomRepository.setUserRoom(1L, testRoomNum);
-        roomRepository.setUserRoom(2L, testRoomNum);
-        roomRepository.setUserRoom(3L, testRoomNum);
-        testRoom.setSelectedProblem(Problem.builder().title("문제 테스트").build());
-        roomRepository.save(testRoom);
-
-        log.info("방 테스트 {}", roomRepository.findById(testRoomNum));
-        log.info("방 번호 test: {}", testRoomNum);
-
         // 방 조회
         Room room = roomRepository.findById(roomId);
         if (room == null) {
