@@ -66,12 +66,10 @@ const ResultDialog = () => {
     }
   };
 
+  console.log(endReason, winnerName)
+
   return (
     <Dialog open={resultOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button>게임 종료</Button>
-      </DialogTrigger>
-
       <DialogContent className="w-full max-w-lg">
         <DialogHeader>
           <DialogTitle>수사 결과</DialogTitle>

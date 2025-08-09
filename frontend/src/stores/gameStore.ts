@@ -112,8 +112,9 @@ const useGameStore = create<GameStoreType>()(
 
       setResultOpen: (open) => set(() => ({ resultOpen: open })),
 
-      gameOver: (userId, nickname, content, questionCnt, playTime) =>
+      gameOver: (endReason, userId, nickname, content, questionCnt, playTime) =>
         set(() => ({
+          endReason,
           winnerId: userId,
           winnerName: nickname,
           submitted_answer: content ?? "",
@@ -140,6 +141,14 @@ const useGameStore = create<GameStoreType>()(
         remainingQuestions: state.remainingQuestions,
         totalQuestions: state.totalQuestions,
         currentPlayer: state.currentPlayer,
+
+        // 결과 저장
+        resultOpen: state.resultOpen,
+        winnerId: state.winnerId,
+        winnerName: state.winnerName,
+        submitted_answer: state.submitted_answer,
+        playTime: state.playTime,
+        totalQuestionCount: state.totalQuestionCount,
       }),
     }
   )
