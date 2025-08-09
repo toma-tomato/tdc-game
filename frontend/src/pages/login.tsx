@@ -1,7 +1,9 @@
 import AuthTemplate from "@/layouts/AuthTemplate";
 
 const LoginPage = () => {
-  return <AuthTemplate />;
+  return <div className="max-w-[1440px] mx-auto p-10">
+    <AuthTemplate />
+  </div>;
 };
 
 export default LoginPage;

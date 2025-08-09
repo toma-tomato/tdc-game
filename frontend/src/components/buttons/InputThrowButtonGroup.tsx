@@ -1,14 +1,16 @@
 import { Button } from "@/components/ui/button";
-import useRoomStore from "@/stores/roomStore";
 import type { PlayAction } from "@/types/game/game";
 import { sendAnswer, sendQuestion, sendTurnOver } from "@/websocket/sender";
+// import { useParams } from "react-router-dom";
 
 interface InputThrowButtonGroupProps {
   content: string;
 }
 
 const InputThrowButtonGroup = ({ content }: InputThrowButtonGroupProps) => {
-  const roomId = useRoomStore(state => state.roomId);
+  // 여기에 zustand 요청 함수가 전달됩니다.
+  // const roomId = Number(useParams().roomId);
+  const roomId = 0;
 
   const buttons: PlayAction[] = [
     {

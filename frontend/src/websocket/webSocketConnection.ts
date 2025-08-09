@@ -1,6 +1,6 @@
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
-import useWebsocketStore from "@/stores/useWebSocketStore";
+import useWebsocket from "@/stores/useWebSocketStore";
 import { joinMyMsg, joinRoom } from "./subscription";
 
 // 시스템 메시지를 출력하는 유틸 함수
@@ -9,137 +9,114 @@ function addSystemMessage(message: string, type: "system" | "user" = "system") {
 }
 
 export function openConnect(): void {
-  const {
-    client,
-    connectionStatus,
-    setClient,
-    setConnectionStatus,
-    clearAllSubscriptions,
-  } = useWebsocketStore.getState();
-
-  // 이미 연결 중/연결됨이면 재호출 방지 (idempotent)
-  if (connectionStatus === "connecting" || connectionStatus === "connected")
-    return;
-
-  // 기존 커넥션이 살아있으면 재사용
-  if (client && client.active) {
-    setConnectionStatus("connected");
+  // 라이브러리 로딩 확인
+  if (typeof SockJS === "undefined") {
+    addSystemMessage("SockJS 라이브러리가 로드되지 않았습니다.", "system");
     return;
   }
 
-  // 인증 스토리지 선검증 (SockJS 생성 전에)
-  const storageString = localStorage.getItem("auth-storage");
-  if (!storageString) {
-    addSystemMessage("인증 정보가 없습니다. WebSocket 연결을 중단합니다.");
-    setConnectionStatus("idle");
+  // Client가 제대로 import되었는지 체크
+  if (typeof Client === "undefined") {
+    addSystemMessage("Client 라이브러리가 로드되지 않았습니다.", "system");
     return;
   }
 
-  let storageItems: any;
+  const { setClient } = useWebsocket.getState();
 
   try {
-    storageItems = JSON.parse(storageString);
-  } catch {
-    addSystemMessage("인증 정보 파싱 실패. 연결 중단");
-    setConnectionStatus("idle");
-    return;
-  }
+    addSystemMessage(`연결 시도 중...`, "system");
 
-  // accessToken 존재 여부 확인
-  const accessToken = storageItems.state.accessToken;
-  const socialId = storageItems.state.user.socialId;
-  const nickname = storageItems.state.user.nickname;
+    // SockJS endpoint로 등록한 주소를 포함하여 기입
+    const socket = new SockJS("https://i13a607.p.ssafy.io/ws");
+    // const socket = new SockJS("http://70.12.247.130:8080/ws");
 
-  if (!accessToken || !socialId || !nickname) {
-    addSystemMessage("인증 정보가 불완전합니다. 연결 중단");
-    setConnectionStatus("idle");
-    return;
-  }
+    const storageString = localStorage.getItem("auth-storage");
+    if (!storageString) {
+      addSystemMessage(
+        "🔒 인증 정보가 없습니다. WebSocket 연결을 중단합니다.",
+        "system"
+      );
+      return;
+    }
 
-  try {
-    setConnectionStatus("connecting");
+    let storageItems;
+    try {
+      storageItems = JSON.parse(storageString);
+    } catch {
+      addSystemMessage("🔒 인증 정보 파싱 실패. 연결 중단", "system");
+      return;
+    }
+
+    // accessToken 존재 여부 확인
+    const accessToken = storageItems.state.accessToken;
+    const socialId = storageItems.state.user.socialId;
+    const nickname = storageItems.state.user.nickname;
 
     // Client 정의
-    const socket = new SockJS(import.meta.env.VITE_WS_BASE_URL);
     const stompClient = new Client({
-      webSocketFactory: () => socket,
-
+      webSocketFactory: () => {
+        return socket;
+      },
       // ✅ userId를 헤더에 담아 서버로 전달
       connectHeaders: {
-        socialId: String(socialId),
-        nickname: String(nickname),
+        socialId: socialId,
+        nickname: nickname,
         Authorization: `Bearer ${accessToken}`,
       },
+
+      // // 디버그 Logging 설정
+      // debug: (str: string) => {
+      //   console.log("STOMP DEBUG:", str);
+      // },
+
+      // 연결 성공
+      onConnect: () => {
+        addSystemMessage(`Websocket 연결 성공`, "system");
+        setClient(stompClient);
+        joinMyMsg();
+
+        const { currentRoomId } = useWebsocket.getState();
+        if (currentRoomId !== null) {
+          joinRoom(currentRoomId); // 🔁 새로고침 후 재접속 시 구독 복원
+        }
+      },
+
+      // Stomp 에러
+      onStompError: (frame) => {
+        addSystemMessage(`STOMP 에러: ${frame.headers["message"]}`, "system");
+      },
+
+      // webSocket 에러
+      onWebSocketError: (event) => {
+        addSystemMessage(`WebSocket 연결 오류: ${event}`, "system");
+      },
+
+      // 연결 끊어짐
+      onDisconnect: () => {
+        addSystemMessage("연결이 끊어졌습니다.", "system");
+        setClient(null);
+      },
+      // STOMP Protocol 표준: 연결 해제 시 귀속된 모든 구독은
+      // Client/Server 양쪽에서 제거됩니다.
 
       // 하트비트 설정
       reconnectDelay: 2000,
       heartbeatIncoming: 20000,
       heartbeatOutgoing: 20000,
-
-      // 연결 성공
-      onConnect: () => {
-        addSystemMessage(`Websocket 연결 성공`);
-        setClient(stompClient);
-
-        joinMyMsg();
-
-        const { currentRoomId } = useWebsocketStore.getState();
-        if (currentRoomId !== null) {
-          joinRoom(currentRoomId); // 🔁 새로고침 후 재접속 시 구독 복원
-        }
-        setConnectionStatus("connected");
-      },
-
-      // Stomp 에러
-      onStompError: (frame) => {
-        addSystemMessage(
-          `STOMP 에러: ${frame.headers["message"] ?? "unknown"}`
-        );
-        // STOMP 프레임 에러 시 상태 정리
-        setConnectionStatus("idle");
-      },
-
-      // webSocket 에러
-      onWebSocketError: (event) => {
-        addSystemMessage(`WebSocket 연결 오류: ${String(event)}`);
-        // 소켓 에러 시에도 idle 전이
-        setConnectionStatus("idle");
-      },
-
-      // 연결 끊어짐
-      // STOMP Protocol 표준: 연결 해제 시 귀속된 모든 구독은
-      // Client/Server 양쪽에서 제거됩니다.
-      onWebSocketClose: () => {
-        addSystemMessage("WebSocket이 종료되었습니다.");
-        // 구독/클라이언트 정리
-        clearAllSubscriptions();
-        setClient(null);
-        setConnectionStatus("idle");
-      },
-
-      // DISCONNECT 프레임을 정상 교환했을 때(수동 종료 등)
-      onDisconnect: () => {
-        addSystemMessage("STOMP Disconnect 처리 완료");
-        clearAllSubscriptions();
-        setClient(null);
-        setConnectionStatus("idle");
-      },
     });
 
     // 연결 시작
     stompClient.activate();
   } catch (error) {
-    addSystemMessage(
-      "연결 중 에러: " +
-        (error instanceof Error ? error.message : "알 수 없는 에러")
-    );
-    // 실패 시 상태 되돌리기
-    setConnectionStatus("idle");
+    if (error instanceof Error) {
+      addSystemMessage("연결 중 에러: " + error.message, "system");
+    } else {
+      addSystemMessage("알 수 없는 에러 발생", "system");
+    }
   }
 }
 
 export function closeConnect(): void {
-  const { client } = useWebsocketStore.getState();
-  // deactivate()는 내부적으로 DISCONNECT → 소켓 종료까지 수행
+  const client = useWebsocket.getState().client;
   client?.deactivate();
 }

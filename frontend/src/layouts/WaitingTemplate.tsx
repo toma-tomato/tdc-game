@@ -4,15 +4,14 @@ import WaitingProblemInfo from "@/components/layout/WaitingProblemInfo";
 import PlayerListPanel from "@/components/layout/PlayerListPanel";
 import HostButtonSet from "@/components/buttons/HostButtonSet";
 import PlayerButtonSet from "@/components/buttons/PlayerButtonSet";
-import useUserStore from "@/stores/userStore";
-import useRoomStore from "@/stores/roomStore";
+import type { User } from "@/types/user";
 
-function WaitingTemplate() {
-  const players = useRoomStore((state) => state.players);
-  const myUserId = useUserStore((state) => state.userId);
-  const isHost =
-    players.find((player) => player.id === myUserId)?.isHost ?? false;
+interface WaitingTemplateProps {
+  players: User[];
+}
 
+function WaitingTemplate({ players }: WaitingTemplateProps) {
+  const currentPlayer: User = players[0];
   return (
     <div className="grid gap-4">
       {/* 상단 고정 헤더 + 하부 (고정 크기 + 상대 크기) */}
@@ -34,7 +33,7 @@ function WaitingTemplate() {
             <PlayerListPanel />
 
             {/* 버튼 영역 */}
-            {isHost ? <HostButtonSet /> : <PlayerButtonSet />}
+            {currentPlayer.isHost ? <HostButtonSet /> : <PlayerButtonSet />}
           </div>
         </div>
       </div>
