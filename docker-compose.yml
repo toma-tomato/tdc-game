@@ -15,15 +15,6 @@ services:
       - SPRING_JWT_SECRET=${SPRING_JWT_SECRET}
       - GMS_API_KEY=${GMS_API_KEY}
     restart: unless-stopped
-    networks:
-      - app-network
-    # 기존 Redis 컨테이너 사용하므로 depends_on 제거
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/health || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 60s
 
   # Nginx 웹 서버 및 리버스 프록시
   nginx:
@@ -42,27 +33,15 @@ services:
       # 로그 파일 (디버깅용)
       - nginx_logs:/var/log/nginx
     depends_on:
-      tdc-app:
-        condition: service_healthy
+      - tdc-app
     restart: unless-stopped
-    networks:
-      - app-network
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 15s
 
 # 데이터 영속성을 위한 볼륨
 volumes:
   nginx_logs:
     driver: local
 
-# 컨테이너간 통신을 위한 네트워크
+# 기본 네트워크 (Docker가 자동으로 IP 할당)
 networks:
-  app-network:
+  default:
     driver: bridge
-    ipam:
-      config:
-        - subnet: 172.20.0.0/16
