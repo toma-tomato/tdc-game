@@ -6,231 +6,299 @@ import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
 import ProblemFilter from "@/components/filters/ProblemFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
-import logo from "@/assets/logo_title_black.png";
-import type { RoomSummary } from "@/types/room/roomSummary";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
-import { Link, useNavigate } from "react-router-dom";
-import useUserStore from "@/stores/userStore";
+import { useNavigate } from "react-router-dom";
+import { RefreshCw, Search } from "lucide-react";
+import useLobbyStore from "@/stores/lobbyStore";
+import { sendGetRoomList, sendJoinRoom } from "@/websocket/sender";
+import { useCallback, useEffect } from "react";
+import { joinLobby, leaveLobby } from "@/websocket/subscription";
+import TDC_image from "@/assets/TDC_image.svg";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
-// 테스트용 방 정보
-const mockRooms: RoomSummary[] = [
-  {
-    roomId: 1,
-    title: "비 오는 밤의 살인사건",
-    currentPlayers: 3,
-    maxPlayers: 6,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["스릴러", "범죄"],
-    difficulty: "normal",
-    timeLimit: 15,
-    hostName: "탐정김",
-  },
-  {
-    roomId: 2,
-    title: "도서관의 비밀",
-    currentPlayers: 2,
-    maxPlayers: 4,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["미스터리", "판타지"],
-    difficulty: "easy",
-    timeLimit: 10,
-    hostName: "셜록홈즈",
-  },
-  {
-    roomId: 3,
-    title: "사라진 다이아몬드",
-    currentPlayers: 4,
-    maxPlayers: 4,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["추리"],
-    difficulty: "hard",
-    timeLimit: 15,
-    hostName: "명탐정코난",
-  },
-  {
-    roomId: 4,
-    title: "카페의 수상한 손님",
-    currentPlayers: 1,
-    maxPlayers: 3,
-    gameState: "WAITING",
-    problemType: "EXISTING",
-    genres: ["일상"],
-    difficulty: "easy",
-    timeLimit: 12,
-    hostName: "추리왕",
-  },
-  {
-    roomId: 5,
-    title: "학교 괴담의 진실",
-    currentPlayers: 5,
-    maxPlayers: 6,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["공포"],
-    difficulty: "hard",
-    timeLimit: 15,
-    hostName: "고스트헌터",
-  },
-  {
-    roomId: 6,
-    title: "회사 기밀 유출 사건",
-    currentPlayers: 3,
-    maxPlayers: 5,
-    gameState: "IN_GAME",
-    problemType: "EXISTING",
-    genres: ["스릴러"],
-    difficulty: "normal",
-    timeLimit: 13,
-    hostName: "비즈니스탐정",
-  },
-];
+// 취소 가능한 타임아웃
+const createCancellableTimeout = (ms: number) => {
+  const controller = new AbortController();
+  const promise = new Promise<void>((resolve, reject) => {
+    const timeoutId = setTimeout(() => {
+      if (!controller.signal.aborted) {
+        resolve();
+      }
+    }, ms);
+
+    controller.signal.addEventListener("abort", () => {
+      clearTimeout(timeoutId);
+      reject(new Error("Timeout cancelled"));
+    });
+  });
+
+  return { promise, cancel: () => controller.abort() };
+};
 
 const LobbyTemplate = () => {
+  const {
+    roomList,
+    isLoading,
+    isRefreshing,
+    isLoadingMore,
+    hasNextPage,
+    currentPage,
+    // lastUpdated,
+    setLoading,
+    setRefreshing,
+    setLoadingMore,
+    setLoadingTimeoutCancel,
+    setRefreshTimeoutCancel,
+    resetPagination,
+  } = useLobbyStore();
+
+  const displayRooms = roomList;
+
   const {
     filters,
     filteredData: filteredRooms,
     updateFilter,
-    clearFilters,
     hasActiveFilters,
-  } = useRoomFilter(mockRooms);
+  } = useRoomFilter(displayRooms);
 
   const navigate = useNavigate();
 
+  // 다음 페이지 로드 함수
+  const loadMoreRooms = useCallback(() => {
+    console.log(`다음 페이지 로드: ${currentPage + 1}`);
+    setLoadingMore(true);
+    sendGetRoomList();
+  }, [currentPage, setLoadingMore]);
+
+  // 무한 스크롤 훅 사용
+  const { lastElementRef, isFetching } = useInfiniteScroll({
+    hasNextPage,
+    isLoading: isLoadingMore,
+    onLoadMore: loadMoreRooms,
+    rootMargin: "200px",
+    threshold: 0.1,
+  });
+
+  // 방 목록 새로고침
+  const refreshRoomList = useCallback(async () => {
+    console.log("방 목록 새로고침 요청");
+    setRefreshing(true);
+    resetPagination(); // 페이지네이션 리셋
+
+    // 새로운 취소 가능한 타임아웃 생성
+    const { promise, cancel } = createCancellableTimeout(5000);
+    setRefreshTimeoutCancel(cancel);
+
+    try {
+      sendGetRoomList(); // 첫 페이지부터 다시 로드
+
+      // 5초 후 타임아웃 또는 데이터 수신 시 로딩 해제 (store에서 자동 처리)
+      await promise;
+
+      // 타임아웃이 완료되면 강제로 로딩 해제
+      setRefreshing(false);
+      console.log("새로고침 타임아웃 완료");
+    } catch {
+      console.log("새로고침 타임아웃 취소됨");
+    }
+  }, [setRefreshing, setRefreshTimeoutCancel, resetPagination]);
+
+  // 방 목록 요청
+  useEffect(() => {
+    const initializeAsync = async () => {
+      setLoading(true);
+
+      // 취소 가능한 타임아웃 생성
+      const { promise, cancel } = createCancellableTimeout(2000);
+      setLoadingTimeoutCancel(cancel);
+
+      try {
+        joinLobby();
+        sendGetRoomList();
+
+        // 2초 후 타임아웃 또는 데이터 수신 시 로딩 해제 (store에서 자동 처리)
+        await promise;
+
+        setLoading(false);
+        console.log("초기 로딩 타임아웃 완료");
+      } catch {
+        console.log("초기 로딩 타임아웃 취소됨");
+      }
+    };
+
+    initializeAsync();
+
+    return () => {
+      leaveLobby();
+    };
+  }, [setLoading, setLoadingTimeoutCancel]);
+
+  // 주기적 새로고침 (1분마다)
+  useEffect(() => {
+    const refreshInterval = setInterval(() => {
+      console.log("1분이 지나 새로고침 실행");
+      refreshRoomList();
+    }, 60000); // 1분마다 새로고침
+
+    return () => {
+      clearInterval(refreshInterval);
+    };
+  }, [refreshRoomList]);
+
+  // 수동 새로고침 핸들러
+  const handleManualRefresh = () => {
+    console.log("새로고침 버튼 클릭");
+    refreshRoomList();
+  };
+
   const handleRoomClick = (roomId: number) => {
     console.log(`방 ${roomId}번에 입장 시도`);
+    sendJoinRoom(roomId);
     navigate(`/room/${roomId}`);
   };
 
-  const { userId } = useUserStore();
-
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-120px)]">
-      {/* 좌측: 방 목록 (3/4 너비) */}
-      <div className="lg:col-span-3 bg-white rounded-lg border p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">사건 파일 목록</h2>
-        </div>
-
-        <ScrollArea className="h-[calc(100vh-320px)]">
-          {filteredRooms.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-gray-500">
-              <div className="text-6xl mb-4">🔍</div>
-              <h3 className="text-lg font-medium mb-2">
-                검색 결과가 없습니다.
-              </h3>
-              <p className="text-sm text-center">
-                {hasActiveFilters
-                  ? "다른 필터 조건을 시도해보세요."
-                  : "현재 진행 중인 사건이 없습니다."}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {filteredRooms.map((room) => (
-                <RoomCard
-                  key={room.roomId}
-                  room={room}
-                  onClick={handleRoomClick}
-                />
-              ))}
-            </div>
-          )}
-        </ScrollArea>
+    <div className="min-h-screen bg-primary">
+      <div className="text-center py-1 px-4">
+        <h1 className="text-gray text-pc-title-lg md:text-5xl font-bold mb-4 font-ownglyph">
+          사건 파일 보관소
+        </h1>
       </div>
 
-      {/* 우측: 검색 + 필터 + 액션 (1/4 너비) */}
-      <div className="bg-white rounded-lg border p-6 space-y-6">
-        <div className="text-center">
-          <h3 className="font-semibold text-gray-900">검색 & 필터</h3>
-        </div>
-
-        {hasActiveFilters && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={clearFilters}
-            className="text-red-600 border-red-200 hover:bg-red-50"
-          >
-            모든 필터 해제
-          </Button>
-        )}
-
-        {/* 검색바 - 우측 상단에 위치 */}
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium text-gray-700">검색</h4>
-          <SearchFilter
-            searchQuery={filters.searchQuery}
-            onSearchChange={(query) => updateFilter("searchQuery", query)}
-            placeholder="사건 제목, 장르, 탐정 이름으로 검색..."
-          />
-        </div>
-
-        {/* 필터들 */}
-        <div className="space-y-4">
-          <DifficultyFilter
-            selectedDifficulties={filters.difficulties}
-            onDifficultyChange={(difficulties) =>
-              updateFilter("difficulties", difficulties)
-            }
-          />
-
-          <GenreFilter
-            selectedGenres={filters.genres}
-            onGenreChange={(genres) => updateFilter("genres", genres)}
-          />
-
-          <ProblemFilter
-            selectedProblemTypes={filters.problemTypes}
-            onProblemTypeChange={(problemTypes) =>
-              updateFilter("problemTypes", problemTypes)
-            }
-          />
-        </div>
-
-        {/* 방만들기, 프로필 보기 */}
-        <div className="content-center gap-4">
-          <CreateRoomDialog />
-          <Link to={`/users/${userId}`}>
-            <Button variant="outline" className="space-y-4">
-              내 프로필 보기
-            </Button>
-          </Link>
-        </div>
-
-        {/* 필터 상태 표시 */}
-        {hasActiveFilters && (
-          <div className="pt-4 border-t">
-            <h4 className="text-sm font-medium text-gray-700 mb-2">
-              활성 필터
-            </h4>
-            <div className="space-y-1 text-xs text-gray-600">
-              {filters.difficulties.length > 0 && (
-                <div>난이도: {filters.difficulties.join(", ")}</div>
-              )}
-              {filters.genres.length > 0 && (
-                <div>장르: {filters.genres.join(", ")}</div>
-              )}
-              {filters.problemTypes.length > 0 && (
-                <div>
-                  유형:{" "}
-                  {filters.problemTypes
-                    .map((type) =>
-                      type === "existing" ? "기존 사건" : "새로운 사건"
-                    )
-                    .join(", ")}
-                </div>
-              )}
-              {filters.searchQuery && <div>검색: "{filters.searchQuery}"</div>}
+      {/* 필터 및 액션 섹션 */}
+      <div className="max-w-[1440px] mx-auto px-4 mb-4">
+        {/* 필터 섹션 - 오른쪽 정렬 */}
+        <div className="flex justify-end mb-4">
+          <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-3">
+            <div className="flex items-center gap-2">
+              {/* 필터 */}
+              <div className="w-28">
+                <DifficultyFilter
+                  selectedDifficulties={filters.difficulties}
+                  onDifficultyChange={(difficulties) =>
+                    updateFilter("difficulties", difficulties)
+                  }
+                />
+              </div>
+              <div className="w-28">
+                <ProblemFilter
+                  selectedProblemTypes={filters.problemTypes}
+                  onProblemTypeChange={(problemTypes) =>
+                    updateFilter("problemTypes", problemTypes)
+                  }
+                />
+              </div>
+              <div className="w-28">
+                <GenreFilter
+                  selectedGenres={filters.genres}
+                  onGenreChange={(genres) => updateFilter("genres", genres)}
+                />
+              </div>
+              <div className="w-48">
+                <SearchFilter
+                  searchQuery={filters.searchQuery}
+                  onSearchChange={(query) => updateFilter("searchQuery", query)}
+                  placeholder="사건명 검색"
+                />
+              </div>
             </div>
-            )
           </div>
-        )}
+        </div>
+      </div>
 
-        <div className="text-center">
-          <img src={logo} alt="로고" className="mx-auto" />
+      {/* 메인 컨텐츠 영역 */}
+      <div className="max-w-[1440px] mx-auto px-4 pb-16">
+        {/* 방 목록 카드 */}
+        <div className="bg-white rounded-xl border border-white/10 p-8">
+          {/* 상단 액션 버튼들 */}
+          <div className="flex justify-between items-center mb-4">
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={handleManualRefresh}
+                variant="ghost"
+                size="sm"
+                disabled={isRefreshing}
+                className="text-gray hover:bg-white/10 flex items-center gap-2 bg-white/5 backdrop-blur-sm border border-white/20 "
+              >
+                <RefreshCw
+                  size={16}
+                  className={isRefreshing ? "animate-spin" : ""}
+                />
+                새로고침
+              </Button>
+            </div>
+            <CreateRoomDialog />
+          </div>
+
+          {/* 방 목록 컨텐츠 */}
+          <ScrollArea className="h-[65vh]">
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center py-20 text-gray">
+                <div className="relative mb-6">
+                  <div className="animate-spin rounded-full h-16 w-16 border-4 border-white/20 border-t-gray"></div>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Search className="text-gray-500" size={20} />
+                  </div>
+                </div>
+                <h3 className="text-lg font-medium mb-2">
+                  사건 파일을 불러오는 중...
+                </h3>
+                <p className="text-sm text-white/50 text-center">
+                  보관소에서 사건 파일들을 정리하고 있습니다
+                </p>
+              </div>
+            ) : filteredRooms.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 text-gray">
+                <div className="bg-white/5 p-8 rounded-full mb-6">
+                  <img src={TDC_image} alt="TDC_image" className="w-40 h-40" />
+                </div>
+                <h3 className="text-2xl font-medium mb-3 font-ownglyph">
+                  {hasActiveFilters
+                    ? "조건에 맞는 사건이 없습니다"
+                    : "현재 진행 중인 사건이 없습니다"}
+                </h3>
+                <p className="text-lg text-center text-gray mb-6 max-w-md font-ownglyph">
+                  {hasActiveFilters
+                    ? "다른 검색 조건으로 시도해보시거나, 새로운 사건을 만들어보세요."
+                    : "첫 번째 탐정이 되어 새로운 사건을 시작해보세요!"}
+                </p>
+              </div>
+            ) : (
+              <div className="p-7">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {filteredRooms.map((room, index) => {
+                    // 무한 스크롤 감지용 감지
+                    if (index === filteredRooms.length - 1) {
+                      return (
+                        <div key={room.roomId} ref={lastElementRef}>
+                          <RoomCard room={room} onClick={handleRoomClick} />
+                        </div>
+                      );
+                    }
+                    return (
+                      <RoomCard
+                        key={room.roomId}
+                        room={room}
+                        onClick={handleRoomClick}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* 무한 스크롤 로딩 */}
+                {(isLoadingMore || isFetching) && (
+                  <div className="flex justify-center items-center py-8">
+                    <div className="flex items-center gap-2 text-gray">
+                      <div className="animate-spin rounded-full h-6 w-6 border-2 border-gray/20 border-t-gray"></div>
+                      <span className="text-sm">
+                        더 많은 사건을 불러오는 중...
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </ScrollArea>
         </div>
       </div>
     </div>
