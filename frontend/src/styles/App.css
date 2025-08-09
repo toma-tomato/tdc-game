@@ -1,5 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@font-face {
+  font-family: "Ownglyph_ryurue-Rg";
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/2405-2@1.0/Ownglyph_ryurue-Rg.woff2")
+    format("woff2");
+  font-weight: normal;
+  font-style: normal;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -246,4 +253,9 @@
     font-size: var(--font-size-pc-caption);
     line-height: var(--line-height-pc-caption);
   }
+}
+
+/* 커스텀 폰트 클래스 */
+.font-ownglyph {
+  font-family: "Ownglyph_ryurue-Rg", sans-serif !important;
 }
