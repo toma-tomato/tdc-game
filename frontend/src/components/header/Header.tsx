@@ -20,7 +20,7 @@ const Header = () => {
   };
 
   return (
-    <div className="flex items-center justify-between px-10 py-6 bg-primary text-white border-b border-white/20">
+    <div className="flex items-center justify-between px-12 py-6 bg-primary">
       <div className="flex items-center">
         <Link to="/" className="flex items-center">
           <img
@@ -35,14 +35,14 @@ const Header = () => {
         </Link>
       </div>
 
-      <div className="flex items-center gap-8 pr-6">
+      <div className="flex items-center gap-10 pr-6">
         {userId !== 0 ? (
           <>
             <button
               onClick={() => navigate("/profile")}
               className="hover:underline"
             >
-              <div className="flex items-center">
+              <div className="flex items-center gap-1">
                 <img
                   src={TDC_image}
                   style={{
@@ -52,14 +52,11 @@ const Header = () => {
                   }}
                   alt="Logo"
                 />
-                <span className="text-white">{userName}</span>
+                <span className="text-gray">{userName}</span>
               </div>
             </button>
 
-            <button
-              onClick={handleLogout}
-              className="text-white hover:underline"
-            >
+            <button onClick={handleLogout} className="text-gray">
               로그아웃
             </button>
           </>
