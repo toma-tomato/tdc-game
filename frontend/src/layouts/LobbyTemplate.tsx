@@ -6,24 +6,23 @@ import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
 import ProblemFilter from "@/components/filters/ProblemFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
-import logo from "@/assets/logo_title_black.png";
+import logo from "@/assets/logo_title_white.png";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
-import { Link, useNavigate } from "react-router-dom";
-import useUserStore from "@/stores/userStore";
-import { LogOut, RefreshCw } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { RefreshCw, ArrowLeft } from "lucide-react";
 import useLobbyStore from "@/stores/lobbyStore";
 import { sendGetRoomList, sendJoinRoom } from "@/websocket/sender";
 import { useCallback, useEffect } from "react";
 import { joinLobby, leaveLobby } from "@/websocket/subscription";
 
 const LobbyTemplate = () => {
-  const { 
-    roomList, 
-    isLoading, 
-    isRefreshing, 
+  const {
+    roomList,
+    isLoading,
+    isRefreshing,
     // lastUpdated,
-    setLoading, 
-    setRefreshing 
+    setLoading,
+    setRefreshing,
   } = useLobbyStore();
   // const roomList = useLobbyStore(state => state.roomList);
 
@@ -36,7 +35,6 @@ const LobbyTemplate = () => {
   } = useRoomFilter(roomList);
 
   const navigate = useNavigate();
-  const { userId } = useUserStore();
 
   // 방 목록 새로고침
   const refreshRoomList = useCallback(() => {
@@ -103,173 +101,137 @@ const LobbyTemplate = () => {
     }
   };
 
-  const onRefresh = () => {
-    sendGetRoomList();
-  }
-
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-120px)]">
-      {/* 좌측: 방 목록 (3/4 너비) */}
-      <div className="lg:col-span-3 bg-white rounded-lg border p-6 ">
-        <div className="flex justify-between items-center mb-6 flex-row">
-          <h2 className="text-2xl font-bold text-gray-900">사건 파일 목록</h2>
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={handleManualRefresh}
-              variant="ghost"
-              size="sm"
-              disabled={isRefreshing}
-              className="flex items-center gap-2"
-            >
-              <RefreshCw
-                size={16}
-                className={isRefreshing ? "animate-spin" : ""}
-                onClick={onRefresh}
-              />
-              새로고침
-            </Button>
-          </div>
+    <div className="min-h-screen bg-primary">
+      {/* 헤더 섹션 */}
+      <div className="text-center py-16 px-4">
+        {/* 이전으로 돌아가기 버튼 */}
+        <div className="absolute top-8 left-8">
           <Button
             onClick={onLeave}
             variant="ghost"
             size="sm"
-            className="flex items-center gap-2"
+            className="text-white hover:bg-white/10 flex items-center gap-2"
           >
-            홈으로
-            <LogOut size={20} />
+            <ArrowLeft size={20} />
+            탐정 사무소로
           </Button>
         </div>
 
-        <ScrollArea className="h-[calc(100vh-320px)]">
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-16 text-gray-500">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mb-4"></div>
-              <p className="text-sm">방 목록을 불러오는 중...</p>
-              <p className="text-xs mt-2 text-gray-400">
-                연결 및 데이터 로딩 중입니다.
-              </p>
-            </div>
-          ) : filteredRooms.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-gray-500">
-              <div className="text-6xl mb-4">🔍</div>
-              <h3 className="text-lg font-medium mb-2">
-                검색 결과가 없습니다.
-              </h3>
-              <p className="text-sm text-center">
-                {hasActiveFilters
-                  ? "다른 필터 조건을 시도해보세요."
-                  : "현재 진행 중인 사건이 없습니다."}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {filteredRooms.map((room) => (
-                <RoomCard
-                  key={room.roomId}
-                  room={room}
-                  onClick={handleRoomClick}
-                />
-              ))}
-            </div>
-          )}
-        </ScrollArea>
+        <h1 className="text-white text-3xl md:text-4xl font-bold mb-4">
+          📁 사건 파일 보관소
+        </h1>
+        <p className="text-white/80 text-xl font-light">
+          진행 중인 사건들을 확인하고 수사에 참여하세요
+        </p>
       </div>
 
-      {/* 우측: 검색 + 필터 + 액션 (1/4 너비) */}
-      <div className="bg-white rounded-lg border p-6 space-y-6">
-        <div className="text-center">
-          <h3 className="font-semibold text-gray-900">검색 & 필터</h3>
-        </div>
-
-        {hasActiveFilters && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={clearFilters}
-            className="text-red-600 border-red-200 hover:bg-red-50"
-          >
-            모든 필터 해제
-          </Button>
-        )}
-
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium text-gray-700">검색</h4>
-          <SearchFilter
-            searchQuery={filters.searchQuery}
-            onSearchChange={(query) => updateFilter("searchQuery", query)}
-            placeholder="사건 제목, 장르, 탐정이름으로 검색..."
-          />
-        </div>
-
-        {/* 필터 */}
-        <div className="space-y-4">
-          <DifficultyFilter
-            selectedDifficulties={filters.difficulties}
-            onDifficultyChange={(difficulties) =>
-              updateFilter("difficulties", difficulties)
-            }
-          />
-
-          <GenreFilter
-            selectedGenres={filters.genres}
-            onGenreChange={(genres) => updateFilter("genres", genres)}
-          />
-
-          <ProblemFilter
-            selectedProblemTypes={filters.problemTypes}
-            onProblemTypeChange={(problemTypes) =>
-              updateFilter("problemTypes", problemTypes)
-            }
-          />
-        </div>
-
-        {/* 방만들기, 프로필 보기 */}
-        <div className="text-center gap-4">
-          <CreateRoomDialog />
-          {/* userId 사용으로 수정 */}
-          {userId ? (
-            <Link to={`/users/${userId}`}>
-              <Button variant="outline" className="space-y-4">
-                내 프로필 보기
-              </Button>
-            </Link>
-          ) : (
-            <Button variant="outline" className="space-y-4" disabled>
-              로그인 필요
-            </Button>
-          )}
-        </div>
-
-        {/* 필터 상태 표시 */}
-        {/* {hasActiveFilters && (
-          <div className="pt-4 border-t">
-            <h4 className="text-sm font-medium text-gray-700 mb-2">
-              활성 필터
-            </h4>
-            <div className="space-y-1 text-xs text-gray-600">
-              {filters.difficulties.length > 0 && (
-                <div>난이도: {filters.difficulties.join(", ")}</div>
-              )}
-              {filters.genres.length > 0 && (
-                <div>장르: {filters.genres.join(", ")}</div>
-              )}
-              {filters.problemTypes.length > 0 && (
-                <div>
-                  유형:{" "}
-                  {filters.problemTypes
-                    .map((type) =>
-                      type === "ORIGINAL" ? "기존 사건" : "새로운 사건"
-                    )
-                    .join(", ")}
-                </div>
-              )}
-              {filters.searchQuery && <div>검색: "{filters.searchQuery}"</div>}
-            </div>
+      {/* 필터 섹션 */}
+      <div className="max-w-[1440px] mx-auto px-4 mb-8">
+        <div className="flex flex-wrap items-center justify-end gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <DifficultyFilter
+              selectedDifficulties={filters.difficulties}
+              onDifficultyChange={(difficulties) =>
+                updateFilter("difficulties", difficulties)
+              }
+            />
           </div>
-        )} */}
+          <div className="flex flex-wrap items-center gap-4">
+            <ProblemFilter
+              selectedProblemTypes={filters.problemTypes}
+              onProblemTypeChange={(problemTypes) =>
+                updateFilter("problemTypes", problemTypes)
+              }
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <GenreFilter
+              selectedGenres={filters.genres}
+              onGenreChange={(genres) => updateFilter("genres", genres)}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <SearchFilter
+              searchQuery={filters.searchQuery}
+              onSearchChange={(query) => updateFilter("searchQuery", query)}
+              placeholder="검색어"
+            />
+            {hasActiveFilters && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={clearFilters}
+                className="text-white border-white/30 hover:bg-white/10"
+              ></Button>
+            )}
+          </div>
+        </div>
+      </div>
 
-        <div className="text-center">
-          <img src={logo} alt="로고" className="mx-auto" />
+      {/* 메인 컨텐츠 영역 */}
+      <div className="max-w-[1440px] mx-auto px-4 pb-16">
+        {/* 방 목록 */}
+        <div className="bg-white/5 backdrop-blur-sm rounded-lg border border-white/10 p-6">
+          {/* 방 목록과 액션 버튼들 */}
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={handleManualRefresh}
+                  variant="ghost"
+                  size="sm"
+                  disabled={isRefreshing}
+                  className="text-white hover:bg-white/10 flex items-center gap-2"
+                >
+                  <RefreshCw
+                    size={16}
+                    className={isRefreshing ? "animate-spin" : ""}
+                  />
+                  새 사건 등록
+                </Button>
+              </div>
+            </div>
+            <CreateRoomDialog />
+          </div>
+          <ScrollArea className="h-[60vh]">
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center py-16 text-white/70">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mb-4"></div>
+                <p className="text-sm">방 목록을 불러오는 중...</p>
+                <p className="text-xs mt-2 text-white/50">
+                  연결 및 데이터 로딩 중입니다.
+                </p>
+              </div>
+            ) : filteredRooms.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-white/70">
+                <div className="text-6xl mb-4">🔍</div>
+                <h3 className="text-lg font-medium mb-2">
+                  검색 결과가 없습니다.
+                </h3>
+                <p className="text-sm text-center">
+                  {hasActiveFilters
+                    ? "다른 필터 조건을 시도해보세요."
+                    : "현재 진행 중인 사건이 없습니다."}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filteredRooms.map((room) => (
+                  <RoomCard
+                    key={room.roomId}
+                    room={room}
+                    onClick={handleRoomClick}
+                  />
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </div>
+
+        {/* 하단 로고 */}
+        <div className="text-center mt-8">
+          <img src={logo} alt="로고" className="mx-auto opacity-70" />
         </div>
       </div>
     </div>
