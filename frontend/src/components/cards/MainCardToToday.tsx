@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useState } from "react";
+import policeLine from "@/assets/policeline.png";
 
 const MainCardToToday = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -42,14 +43,14 @@ const MainCardToToday = () => {
           <div className="absolute inset-0 z-20 pointer-events-none">
             {/* 왼쪽 대각선 위 폴리스 라인 */}
             <img
-              src="/src/assets/policeline.png"
+              src={policeLine}
               alt="police line"
               className="absolute top-1 -left-20 w-54 h-12 object-cover transform -rotate-45 opacity-80 group-hover:scale-110 group-hover:opacity-100 transition-all duration-300 filter brightness-110 group-hover:brightness-125"
             />
 
             {/* 오른쪽 대각선 아래 폴리스 라인 */}
             <img
-              src="/src/assets/policeline.png"
+              src={policeLine}
               alt="police line"
               className="absolute -bottom-2 -right-15 w-54 h-12 object-cover transform -rotate-60 opacity-80 group-hover:scale-110 group-hover:opacity-100 transition-all duration-300 filter brightness-110 group-hover:brightness-125"
             />
