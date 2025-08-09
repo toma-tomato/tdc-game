@@ -48,7 +48,7 @@ const RoomPage = () => {
       leaveRoom(roomId);
       useWebsocketStore.getState().setCurrentRoomId(null);
     };
-  }, []);
+  }, [client, roomId, isHost]);
 
   const templateStatus = (): ReactNode => {
     switch (gameState) {
