@@ -5,19 +5,34 @@ interface LobbyStoreType {
   roomList: RoomSummary[];
   isLoading: boolean;
   isRefreshing: boolean;
+  isLoadingMore: boolean;
+  hasNextPage: boolean;
+  currentPage: number;
+  totalPages: number;
   lastUpdated: Date | null;
   loadingTimeoutCancel: (() => void) | null;
   refreshTimeoutCancel: (() => void) | null;
 
-  getRoomList: (rooms: RoomSummary[]) => void;
+  getRoomList: (
+    rooms: RoomSummary[],
+    totalPages?: number,
+    currentPage?: number
+  ) => void;
+  appendRoomList: (
+    rooms: RoomSummary[],
+    totalPages?: number,
+    currentPage?: number
+  ) => void;
   changeNumPlayer: (targetRoomId: number, nowCurrentPlayers: number) => void;
   deleteRoom: (deletedRoomId: number) => void;
   createRoom: (newRoom: RoomSummary) => void;
   updateRoom: (targetRoomId: number, updatedRoom: RoomSummary) => void;
   setLoading: (loading: boolean) => void;
   setRefreshing: (refreshing: boolean) => void;
+  setLoadingMore: (loading: boolean) => void;
   setLoadingTimeoutCancel: (cancel: (() => void) | null) => void;
   setRefreshTimeoutCancel: (cancel: (() => void) | null) => void;
+  resetPagination: () => void;
   clearRoomList: () => void;
 }
 
@@ -25,11 +40,15 @@ const useLobbyStore = create<LobbyStoreType>()((set, get) => ({
   roomList: [],
   isLoading: false,
   isRefreshing: false,
+  isLoadingMore: false,
+  hasNextPage: true,
+  currentPage: 0,
+  totalPages: 1,
   lastUpdated: null,
   loadingTimeoutCancel: null,
   refreshTimeoutCancel: null,
 
-  getRoomList: (rooms) => {
+  getRoomList: (rooms, totalPages = 1, currentPage = 1) => {
     // 기존 타임아웃들 취소
     const state = get();
     if (state.loadingTimeoutCancel) {
@@ -43,9 +62,25 @@ const useLobbyStore = create<LobbyStoreType>()((set, get) => ({
       roomList: rooms,
       isLoading: false,
       isRefreshing: false,
+      isLoadingMore: false,
+      hasNextPage: currentPage < totalPages,
+      currentPage,
+      totalPages,
       lastUpdated: new Date(),
       loadingTimeoutCancel: null,
       refreshTimeoutCancel: null,
+    }));
+  },
+
+  appendRoomList: (rooms, totalPages = 1, currentPage = 1) => {
+    const state = get();
+    set(() => ({
+      roomList: [...state.roomList, ...rooms],
+      isLoadingMore: false,
+      hasNextPage: currentPage < totalPages,
+      currentPage,
+      totalPages,
+      lastUpdated: new Date(),
     }));
   },
 
@@ -80,17 +115,31 @@ const useLobbyStore = create<LobbyStoreType>()((set, get) => ({
 
   setRefreshing: (refreshing) => set(() => ({ isRefreshing: refreshing })),
 
+  setLoadingMore: (loading) => set(() => ({ isLoadingMore: loading })),
+
   setLoadingTimeoutCancel: (cancel) =>
     set(() => ({ loadingTimeoutCancel: cancel })),
 
   setRefreshTimeoutCancel: (cancel) =>
     set(() => ({ refreshTimeoutCancel: cancel })),
 
+  resetPagination: () =>
+    set(() => ({
+      currentPage: 0,
+      totalPages: 1,
+      hasNextPage: true,
+      roomList: [],
+    })),
+
   clearRoomList: () =>
     set(() => ({
       roomList: [],
       isLoading: false,
       isRefreshing: false,
+      isLoadingMore: false,
+      hasNextPage: true,
+      currentPage: 0,
+      totalPages: 1,
       lastUpdated: null,
       loadingTimeoutCancel: null,
       refreshTimeoutCancel: null,

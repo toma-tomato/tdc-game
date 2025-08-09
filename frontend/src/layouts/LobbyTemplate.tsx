@@ -14,8 +14,9 @@ import { sendGetRoomList, sendJoinRoom } from "@/websocket/sender";
 import { useCallback, useEffect } from "react";
 import { joinLobby, leaveLobby } from "@/websocket/subscription";
 import TDC_image from "@/assets/TDC_image.svg";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
-// AbortController를 사용한 취소 가능한 타임아웃
+// 취소 가능한 타임아웃
 const createCancellableTimeout = (ms: number) => {
   const controller = new AbortController();
   const promise = new Promise<void>((resolve, reject) => {
@@ -39,14 +40,18 @@ const LobbyTemplate = () => {
     roomList,
     isLoading,
     isRefreshing,
+    isLoadingMore,
+    hasNextPage,
+    currentPage,
     // lastUpdated,
     setLoading,
     setRefreshing,
+    setLoadingMore,
     setLoadingTimeoutCancel,
     setRefreshTimeoutCancel,
+    resetPagination,
   } = useLobbyStore();
 
-  // 목 데이터를 실제 데이터와 결합 (목 데이터 우선)
   const displayRooms = roomList;
 
   const {
@@ -58,17 +63,34 @@ const LobbyTemplate = () => {
 
   const navigate = useNavigate();
 
+  // 다음 페이지 로드 함수
+  const loadMoreRooms = useCallback(() => {
+    console.log(`다음 페이지 로드: ${currentPage + 1}`);
+    setLoadingMore(true);
+    sendGetRoomList();
+  }, [currentPage, setLoadingMore]);
+
+  // 무한 스크롤 훅 사용
+  const { lastElementRef, isFetching } = useInfiniteScroll({
+    hasNextPage,
+    isLoading: isLoadingMore,
+    onLoadMore: loadMoreRooms,
+    rootMargin: "200px",
+    threshold: 0.1,
+  });
+
   // 방 목록 새로고침
   const refreshRoomList = useCallback(async () => {
     console.log("방 목록 새로고침 요청");
     setRefreshing(true);
+    resetPagination(); // 페이지네이션 리셋
 
     // 새로운 취소 가능한 타임아웃 생성
     const { promise, cancel } = createCancellableTimeout(5000);
     setRefreshTimeoutCancel(cancel);
 
     try {
-      sendGetRoomList();
+      sendGetRoomList(); // 첫 페이지부터 다시 로드
 
       // 5초 후 타임아웃 또는 데이터 수신 시 로딩 해제 (store에서 자동 처리)
       await promise;
@@ -79,9 +101,9 @@ const LobbyTemplate = () => {
     } catch {
       console.log("새로고침 타임아웃 취소됨");
     }
-  }, [setRefreshing, setRefreshTimeoutCancel]);
+  }, [setRefreshing, setRefreshTimeoutCancel, resetPagination]);
 
-  // 컴포넌트 마운트 시 로비 구독 및 방 목록 요청 - Promise 기반
+  // 방 목록 요청
   useEffect(() => {
     const initializeAsync = async () => {
       setLoading(true);
@@ -97,11 +119,9 @@ const LobbyTemplate = () => {
         // 2초 후 타임아웃 또는 데이터 수신 시 로딩 해제 (store에서 자동 처리)
         await promise;
 
-        // 타임아웃이 완료되면 강제로 로딩 해제
         setLoading(false);
         console.log("초기 로딩 타임아웃 완료");
       } catch {
-        // 취소된 경우 아무것도 하지 않음
         console.log("초기 로딩 타임아웃 취소됨");
       }
     };
@@ -151,7 +171,7 @@ const LobbyTemplate = () => {
         <div className="flex justify-end mb-4">
           <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-3">
             <div className="flex items-center gap-2">
-              {/* 필터들 - 작은 크기 */}
+              {/* 필터 */}
               <div className="w-28">
                 <DifficultyFilter
                   selectedDifficulties={filters.difficulties}
@@ -244,14 +264,38 @@ const LobbyTemplate = () => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 p-7">
-                {filteredRooms.map((room) => (
-                  <RoomCard
-                    key={room.roomId}
-                    room={room}
-                    onClick={handleRoomClick}
-                  />
-                ))}
+              <div className="p-7">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {filteredRooms.map((room, index) => {
+                    // 무한 스크롤 감지용 감지
+                    if (index === filteredRooms.length - 1) {
+                      return (
+                        <div key={room.roomId} ref={lastElementRef}>
+                          <RoomCard room={room} onClick={handleRoomClick} />
+                        </div>
+                      );
+                    }
+                    return (
+                      <RoomCard
+                        key={room.roomId}
+                        room={room}
+                        onClick={handleRoomClick}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* 무한 스크롤 로딩 */}
+                {(isLoadingMore || isFetching) && (
+                  <div className="flex justify-center items-center py-8">
+                    <div className="flex items-center gap-2 text-gray">
+                      <div className="animate-spin rounded-full h-6 w-6 border-2 border-gray/20 border-t-gray"></div>
+                      <span className="text-sm">
+                        더 많은 사건을 불러오는 중...
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </ScrollArea>
