@@ -128,7 +128,7 @@ const ChangeRoomDialog = () => {
     }
     
     if (isProblemChanged && selectedProblem) {
-      sendChangeProblem(selectedProblem.problemId, selectedProblem.problemType);
+      sendChangeProblem(selectedProblem.problemId!, selectedProblem.problemType!);
     }
 
     if (isSettingsChanged) {
