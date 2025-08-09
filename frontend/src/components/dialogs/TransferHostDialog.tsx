@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { sendRespondHostTransfer } from "@/websocket/sender"
+import useRoomStore from "@/stores/roomStore"
 
 // 외부에서 호출할 수 있는 함수 저장용 변수
 let openDialogExternal: (() => void) | null = null
@@ -14,6 +15,7 @@ export function openHostAcceptDialog() {
 }
 
 const HostAcceptDialog = () => {
+  const roomId = useRoomStore(s => s.roomId);
   const [open, setOpen] = useState(false)
 
   // 외부 호출 함수에 setOpen 연결
@@ -30,13 +32,11 @@ const HostAcceptDialog = () => {
 
   // 수락/거절 버튼 핸들러
   const handleAccept = () => {
-    const roomId = 22 // todo; roomId 연결해야 함
     sendRespondHostTransfer(roomId, true)
     setOpen(false)
   }
 
   const handleReject = () => {
-    const roomId = 22 // todo; roomId 연결해야 함
     sendRespondHostTransfer(roomId, false)
     setOpen(false)
   }

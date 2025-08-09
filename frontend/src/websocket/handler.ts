@@ -471,17 +471,6 @@ export function onRoom(response: WebsocketResponse) {
       break;
     }
 
-    // 정답을 맞춘 경우
-    case "RESPOND_QUESTION":
-      gameOver(
-        payload.winnerInfo.winnerId,
-        payload.winnerInfo.nickname,
-        payload.problem.guess,
-        payload.totalQuestionCount,
-        payload.playTime
-      );
-      break;
-
     // 게임 종료
     case "END_GAME":
       openAnswer(payload.problem.answer);
