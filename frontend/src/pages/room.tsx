@@ -7,6 +7,7 @@ import { joinRoom, leaveRoom } from "@/websocket/subscription";
 import useWebsocketStore from "@/stores/useWebSocketStore";
 import useUserStore from "@/stores/userStore";
 import { sendJoinRoom, sendLeaveRoom } from "@/websocket/sender";
+import ResultDialog from "@/components/dialogs/ResultDialog";
 
 const RoomPage = () => {
   const client = useWebsocketStore((s) => s.client);
@@ -48,7 +49,12 @@ const RoomPage = () => {
     }
   };
 
-  return templateStatus();
+  return (
+    <>
+      {templateStatus()}
+      <ResultDialog />
+    </>
+  );
 };
 
 export default RoomPage;

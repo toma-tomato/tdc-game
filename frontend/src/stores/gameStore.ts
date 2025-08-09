@@ -20,6 +20,7 @@ const useGameStore = create<GameStoreType>()(
       currentTimer: 0,
 
       // 결과 정보
+      endReason: "TIMEOUT",
       winnerId: 0,
       winnerName: "",
       submitted_answer: "",
@@ -27,7 +28,8 @@ const useGameStore = create<GameStoreType>()(
       totalQuestionCount: 0,
 
       // 기타 정보
-      nextInteractionId: 1,
+      nextInteractionId: 1, // Interaction 표시용
+      resultOpen: false, // Modal Open 용
 
       gameStart: (
         roomId,
@@ -108,22 +110,26 @@ const useGameStore = create<GameStoreType>()(
 
       syncTimer: (remainingTime) => set({ currentTimer: remainingTime }),
 
+      setResultOpen: (open) => set(() => ({ resultOpen: open })),
+
       gameOver: (userId, nickname, content, questionCnt, playTime) =>
         set(() => ({
           winnerId: userId,
           winnerName: nickname,
-          submitted_answer: content,
+          submitted_answer: content ?? "",
           playTime: playTime,
           totalQuestionCount: questionCnt,
+          resultOpen: true,
         })),
 
-      gameClosed: () =>
+      clearGameData: () =>
         set(() => ({
           players: [],
           currentQuestion: null,
           gameHistory: [],
           currentTimer: 0,
           nextInteractionId: 1,
+          resultOpen: false,
         })),
     }),
     {

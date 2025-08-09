@@ -66,7 +66,7 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 추리한 정답 수신 (방장)
     case "GUESS_SEND":
-      addInteraction("GUESS", payload.senderId, payload.guess);
+      // addInteraction("GUESS", payload.senderId, payload.guess);
       break;
 
     // 질문 이후 가장 오래된 정답 시도 수신 (방장)
@@ -441,6 +441,7 @@ export function onRoom(response: WebsocketResponse) {
 
   const payload = response.payload;
   const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
+  const openAnswer = useProblemStore.getState().openAnswer;
   const { gameStart, gameOver } = useGameStore.getState();
 
   console.log(payload);
@@ -469,6 +470,7 @@ export function onRoom(response: WebsocketResponse) {
       updateRoomStatus(gameData.roomState);
       break;
     }
+
     // 정답을 맞춘 경우
     case "RESPOND_QUESTION":
       gameOver(
@@ -482,7 +484,8 @@ export function onRoom(response: WebsocketResponse) {
 
     // 게임 종료
     case "END_GAME":
-      console.log("Game ended");
+      openAnswer(payload.problem.answer);
+      updateRoomStatus("WAITING");
       break;
   }
 }
@@ -495,6 +498,7 @@ export function onChat(response: WebsocketResponse) {
   const payload = response.payload;
   const playerList = useGameStore.getState().players;
   const addChatting = useRoomStore.getState().addChatting;
+  // 임시 Interaction 추가 코드
 
   const getPlayerName = (id: number): string =>
     playerList.find((player) => player.id === id)?.name ?? "Unknown";
@@ -561,11 +565,7 @@ export function onChat(response: WebsocketResponse) {
       const player =
         playerList.find((player) => player.id === payload.senderId)?.name ??
         "Unknown";
-      addChatting(
-        player,
-        displayAnswerWait(player),
-        new Date().toISOString()
-      );
+      addChatting(player, displayAnswerWait(player), new Date().toISOString());
       break;
     }
 
