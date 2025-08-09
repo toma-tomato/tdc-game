@@ -91,10 +91,6 @@ deploy:
     # 기존 Redis를 같은 네트워크에 연결 (Docker Compose 기본 네트워크 사용)
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker network connect app_default my-redis || true"
 
-    # 상태 확인
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker compose ps"
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker ps"
-
     # 정리
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker image prune -f"
 
