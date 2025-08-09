@@ -130,9 +130,9 @@ export function useGoogleAuth() {
       // userStore도 동기화
       setUserStore(response.user.userId, response.user.nickname);
 
-      // 5. 성공 시 로비로 이동
-      console.log("✅ 로비로 이동");
-      navigate("/lobby");
+      // 5. 성공 시 메인으로 이동 이동
+      console.log("✅ 메인으로 이동");
+      navigate("/");
     } catch (error: Error | unknown) {
       console.error("Google 로그인 오류:", error);
 
