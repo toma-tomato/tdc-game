@@ -33,7 +33,7 @@ const MainCardToToday = () => {
         className="block cursor-pointer"
         onClick={() => setIsDialogOpen(true)}
       >
-        <Card className="w-full min-w-xs text-center border-2 border-border shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:-rotate-0.5 relative overflow-hidden gap-3">
+        <Card className="w-full min-w-xs text-center border-2 border-border shadow-lg group-hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform group-hover:scale-105 group-hover:-rotate-0.5 group-hover:-translate-y-1 relative overflow-hidden gap-3">
           {/* 폴리스 라인들 */}
           <div className="absolute inset-0 z-20 pointer-events-none">
             {/* 왼쪽 대각선 위 폴리스 라인 */}

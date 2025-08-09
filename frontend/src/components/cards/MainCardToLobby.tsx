@@ -26,7 +26,7 @@ const MainCardToLobby = () => {
       </div>
 
       <Link to={"/lobby"} className="block">
-        <Card className="w-full min-w-xs text-center border-2 border-yellow-400 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:rotate-1 gap-3">
+        <Card className="w-full min-w-xs text-center border-2 border-yellow-400 shadow-lg group-hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform group-hover:scale-105 group-hover:rotate-1 group-hover:-translate-y-1 gap-3">
           <CardHeader>
             <CardTitle className="text-pc-title-sm font-ownglyph">
               사건 파일 목록
