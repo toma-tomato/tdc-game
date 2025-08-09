@@ -1,5 +1,6 @@
 package com.ssafy.backend.problem.dto.Request;
 
+import com.ssafy.backend.memory.type.Difficulty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -32,7 +33,7 @@ public class ProblemSubmitRequestDto {
     private List<String> genres;
 
     @NotBlank(message = "난이도는 필수입니다")
-    private String difficulty; // EASY, NORMAL, HARD
+    private Difficulty difficulty; // EASY, NORMAL, HARD
 
     @NotNull(message = "생성자 정보는 필수입니다")
     private CreatorDto creator;

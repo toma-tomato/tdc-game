@@ -35,7 +35,7 @@ public class MemoryProblemService {
                 .content(dto.getContent())
                 .answer(dto.getAnswer())
                 .genre(dto.getGenres())
-                .difficulty(Difficulty.valueOf(dto.getDifficulty().toUpperCase()))
+                .difficulty(dto.getDifficulty())
                 .creatorId(dto.getCreator().getId())
                 .nickname(dto.getCreator().getNickname())
                 .source(Source.valueOf("CUSTOM"))
@@ -82,7 +82,7 @@ public class MemoryProblemService {
                 .content(problem.getContent())
                 .answer(problem.getAnswer())
                 .genres(problem.getGenre())
-                .difficulty(problem.getDifficulty().name())
+                .difficulty(problem.getDifficulty())
                 .creator(
                         ProblemCreateResponseDto.CreatorInfo.builder()
                                 .id(problem.getCreatorId())

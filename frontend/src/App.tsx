@@ -1,12 +1,12 @@
-import './App.css'
+import Router from "@/router/Router";
 
 function App() {
 
   return (
-    <h1>
-      Hello Tomato!
-    </h1>
-  )
+      <>
+        <Router />
+      </>
+  );
 }
 
-export default App
+export default App;
