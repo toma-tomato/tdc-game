@@ -2,11 +2,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Send } from "lucide-react";
-import useRoomStore from "@/stores/roomStore";
+// import useRoomStore from "@/stores/roomStore";
 import { sendChat } from "@/websocket/sender";
 
 const ChatInputBar = () => {
-  const roomId = useRoomStore(state => state.roomId);
+  // const roomId = useRoomStore(state => state.roomId);
   const [chatInput, setChatInput] = useState("");
 
   const onContentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -17,7 +17,8 @@ const ChatInputBar = () => {
   const onAddChat = () => {
     const chatContent = chatInput.trim();
     if (chatContent !== "") {
-      sendChat(roomId, chatContent);
+      // sendChat(roomId, chatContent);
+      sendChat(0, chatContent);
       setChatInput("");
     }
   };

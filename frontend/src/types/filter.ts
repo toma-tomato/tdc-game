@@ -2,15 +2,15 @@
 // 난이도, 장르(태그), 문제유형
 
 export type FilterState = {
-  difficulties: ('EASY' | 'NORMAL' | 'HARD')[];
+  difficulties: ('easy' | 'normal' | 'hard')[];
   genres: string[];
-  problemTypes: ('ORIGINAL' | 'CUSTOM' | 'AI')[];
+  problemTypes: ('existing' | 'custom')[];
   searchQuery: string;
 }
 
 export type FilterOptions = {
   difficulties: Array<{
-    value: 'EASY' | 'NORMAL' | 'HARD';
+    value: 'easy' | 'normal' | 'hard';
     label: string;
     icon: string;
   }>;
@@ -19,7 +19,7 @@ export type FilterOptions = {
     label: string;
   }>;
   problemTypes: Array<{
-    value: 'ORIGINAL' | 'CUSTOM' | 'AI';
+    value: 'existing' | 'custom';
     label: string;
   }>;
 }

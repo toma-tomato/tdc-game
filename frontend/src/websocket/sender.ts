@@ -4,7 +4,7 @@ import { AnswerStatus } from "@/types/game/game";
 // 방 입장 요청을 WebSocket을 통해 서버에 발신하는 함수
 function publishWS(destination: string, body?: object) {
   const stompClient = useWebsocketStore.getState().client;
-
+  
   const storageString = localStorage.getItem("auth-storage");
   if (!storageString) {
     console.warn("저장된 정보가 없습니다.");
@@ -28,16 +28,16 @@ function publishWS(destination: string, body?: object) {
 
 // 방 조회 발신 WS
 export function sendGetRoomList() {
-  publishWS("/app/room/list", {});
+  publishWS("/app/room/list");
 }
 
 // 방 생성 발신 WS
 export function sendCreateRoom(
   maxPlayers: number,
   timeLimit: number,
-  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" }
+  problemInfo: { problemId: string; problemType: "CUSTOM" | "ORIGINAL" | "AI" }
 ) {
-  publishWS("/app/room/create", { maxPlayers, timeLimit, problemInfo });
+  publishWS("app/room/create", { maxPlayers, timeLimit, problemInfo });
 }
 
 // 방 입장 발신 WS
@@ -57,48 +57,13 @@ export function sendChat(roomId: number, content: string) {
 
 // 준비 상태 발신 WS
 export function sendReady(roomId: number, isReady: boolean) {
-  publishWS(`/app/room/ready`, {
-    roomId,
-    readyState: isReady ? "READY" : "WAITING",
-  });
-}
-
-// 문제 변경 발신 WS
-export function sendChangeProblem(
-  problemId: string,
-  problemType: "ORIGINAL" | "CUSTOM"
-) {
-  publishWS(`/app/room/problem/update`, { problemId, problemType });
-}
-
-// 방 설정 변경 발신 WS
-export function sendChangeSettings(
-  roomId: number,
-  maxPlayers: number,
-  timeLimit: number
-) {
-  publishWS(`/app/room/ready`, { roomId, maxPlayers, timeLimit });
-}
-
-// 방장 권한 이양 발신 WS
-export function sendTransferHost(roomId: number, targetUserId: number) {
-  publishWS(`/app/room/transfer-host`, {
-    roomId,
-    targetUserId,
-  });
-}
-
-// 방장 권한 응답 발신 WS
-export function sendRespondHostTransfer(roomId: number, accept: boolean) {
-  publishWS(`/app/room/respond-host-transfer`, {
-    roomId,
-    accept,
-  });
+  publishWS(`/app/games/${roomId}`, { readyState: isReady ? "READY" : "WAITING" });
+  // 준비 해제 했을 때 명칭은...?
 }
 
 // 게임 시작 발신 WS
 export function sendGameStart(roomId: number) {
-  publishWS(`/app/games/${roomId}/start`, {});
+  publishWS(`/app/games/${roomId}/start`);
 }
 
 // 질문 발신 WS
@@ -141,5 +106,5 @@ export function sendJudgement(
 
 // 턴 넘기기 발신 WS
 export function sendTurnOver(roomId: number) {
-  publishWS(`/app/games/${roomId}/pass-turn`, {});
+  publishWS(`/app/games/${roomId}/pass-turn`);
 }

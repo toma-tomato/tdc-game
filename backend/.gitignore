@@ -38,6 +38,3 @@ out/
 
 ### application-local.properties ###
 application-local.properties
-
-### test ###
-test.html

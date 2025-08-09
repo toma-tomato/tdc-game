@@ -10,7 +10,7 @@ import { FILTER_OPTIONS } from "@/constants/filterOptions";
 
 interface DifficultySelectProps {
   value?: string;
-  onValueChange?: (value: 'EASY' | 'NORMAL' | 'HARD') => void;
+  onValueChange?: (value: 'easy' | 'normal' | 'hard') => void;
   placeholder?: string;
 }
 

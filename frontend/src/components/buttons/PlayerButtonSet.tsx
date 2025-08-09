@@ -7,13 +7,11 @@ import { sendReady } from "@/websocket/sender";
 const PlayerButtonSet = () => {
   const players = useRoomStore((state) => state.players);
   const myUserId = useUserStore(state => state.userId);
-  const roomId = useRoomStore(state => state.roomId);
 
   const isReady = players.find((player) => player.id === myUserId)?.status === "READY";
   
   const onToggleReady = () => {
-    console.log("sended");
-    sendReady(roomId, !isReady);
+    sendReady(0, !isReady);
   };
 
   return (
@@ -26,7 +24,7 @@ const PlayerButtonSet = () => {
         className="h-full text-[24px]"
         onClick={onToggleReady}
       >
-        {isReady ? "준비 취소" : "게임 준비"}
+        {isReady ? "게임 준비" : "준비 취소"}
       </Button>
     </Card>
   );

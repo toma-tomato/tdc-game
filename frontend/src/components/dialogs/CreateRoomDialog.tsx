@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   Dialog,
@@ -13,13 +13,10 @@ import { Badge } from "../ui/badge";
 import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
 import ProblemDrawer from "../drawers/ProblemDrawer";
-// import ProblemDialog from "./ProblemDialog";
 
 import type { SelectedProblem } from "@/types/problem/problem";
 import type { CreateRoomRequest } from "@/types/room/roomRequest";
 import { sendCreateRoom } from "@/websocket/sender";
-import { useNavigate } from "react-router-dom";
-import useRoomStore from "@/stores/roomStore";
 
 const CreateRoomDialog = () => {
   const [selectedProblem, setSelectedProblem] =
@@ -27,9 +24,6 @@ const CreateRoomDialog = () => {
   const [maxPlayers, setMaxPlayers] = useState<string>("");
   const [timeLimit, setTimeLimit] = useState<string>("");
   const [isOpen, setIsOpen] = useState(false);
-  const navigate = useNavigate();
-  const roomId = useRoomStore((state) => state.roomId);
-  const [creating, setCreating] = useState(false); // 중복 클릭 방지용
 
   // ProblemDrawer에서 선택된 사건 정보를 받는 핸들러
   const handleProblemSelect = (problem: SelectedProblem) => {
@@ -39,11 +33,13 @@ const CreateRoomDialog = () => {
 
   // 방 생성 핸들러
   const handleCreateRoom = () => {
+    // 입력 다 되었는지 검증
     if (!selectedProblem || !maxPlayers || !timeLimit) {
       alert("모든 정보를 입력해주세요.");
       return;
     }
 
+    // 방 생성 API 호출
     const roomData: CreateRoomRequest = {
       title: selectedProblem.title,
       maxPlayers: parseInt(maxPlayers),
@@ -54,14 +50,22 @@ const CreateRoomDialog = () => {
     try {
       console.log("방 생성 데이터:", roomData);
 
-      setCreating(true);
       // 실제 API 호출 로직 필요
+      // await createRoom(roomData);
+
+      // 테스트용 alert
+      alert(
+        `방 생성 완료!\n` +
+          `사건: ${selectedProblem.title}\n` +
+          `인원: ${maxPlayers}명\n` +
+          `시간: ${timeLimit}분`
+      );
+
+      handleCloseDialog();
       sendCreateRoom(Number(maxPlayers), Number(timeLimit), {
         problemId: String(selectedProblem.problemId),
         problemType: selectedProblem.problemType,
       });
-
-      handleCloseDialog();
     } catch (error) {
       console.error("사건 파일 생성 실패:", error);
       alert("사건 파일 생성에 실패했습니다.");
@@ -83,34 +87,22 @@ const CreateRoomDialog = () => {
 
   // 난이도 표기
   const difficultyConfig = {
-    EASY: { icon: "🌱", label: "쉬움" },
-    NORMAL: { icon: "⚡", label: "보통" },
-    HARD: { icon: "🔥", label: "어려움" },
+    easy: { icon: "🌱", label: "쉬움" },
+    normal: { icon: "⚡", label: "보통" },
+    hard: { icon: "🔥", label: "어려움" },
   };
 
   // 버튼 활성화 조건
-  const isCreateButtonEnabled =
-    selectedProblem && maxPlayers && timeLimit && !creating;
-
-  useEffect(() => {
-    if (!isOpen && roomId > 0) {
-      navigate(`/room/${roomId}`, { replace: true });
-      // 필요 시 다이얼로그 초기화
-      setSelectedProblem(null);
-      setMaxPlayers("");
-      setTimeLimit("");
-      setCreating(false);
-    }
-  }, [roomId, isOpen, navigate]);
+  const isCreateButtonEnabled = selectedProblem && maxPlayers && timeLimit;
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary">사건 파일 만들기</Button>
+        <Button>사건 파일 만들기</Button>
       </DialogTrigger>
 
       <DialogContent className="w-full max-w-lg">
-        <DialogHeader className="text-center">
+        <DialogHeader>
           <DialogTitle>파일 정보 입력</DialogTitle>
         </DialogHeader>
 
@@ -150,7 +142,7 @@ const CreateRoomDialog = () => {
                     {difficultyConfig[selectedProblem.difficulty].label}
                   </Badge>
                   <Badge variant="outline" className="text-xs">
-                    {selectedProblem.problemType === "ORIGINAL"
+                    {selectedProblem.problemType === "existing"
                       ? "기존 사건"
                       : "새로운 사건"}
                   </Badge>
@@ -191,7 +183,6 @@ const CreateRoomDialog = () => {
             취소
           </Button>
           <Button
-            variant="secondary"
             onClick={handleCreateRoom}
             disabled={!isCreateButtonEnabled}
             className={

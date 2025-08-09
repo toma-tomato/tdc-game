@@ -5,7 +5,7 @@ export interface RoomDetailResponse {
   maxPlayers: number;
   numPlayers: number;
   timeLimit: number;
-  gameState: "WAITING" | "PLAYING";
+  gameState: "WAITING" | "IN_GAME";
   hostId: number;
   participants: User[];
 }

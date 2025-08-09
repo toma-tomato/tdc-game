@@ -1,14 +1,14 @@
 import type { SelectedProblem } from "@/types/problem/problem";
 
 export interface ProblemStoreType {
-  problemId: string;
+  problemId: number;
   title: string;
   content: string;
   answer: string;
   difficulty: 'EASY' | 'NORMAL' | 'HARD';
   genres: string[]; // 1~3개
   createdBy: string;
-  problemType: 'ORIGINAL' | 'CUSTOM';
+  problemType: 'EXISTING' | 'CUSTOM' | 'AI';
   joinAsHost: (problem: SelectedProblem) => void;
   joinAsPlayer: (problem: SelectedProblem) => void;
   resetProblem: () => void;

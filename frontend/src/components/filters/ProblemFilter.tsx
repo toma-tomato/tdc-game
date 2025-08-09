@@ -34,7 +34,7 @@ const ProblemFilter = ({
   };
 
   const getButtonText = () => {
-    if (selectedProblemTypes.length === 0) return "사건 유형";
+    if (selectedProblemTypes.length === 0) return "사건 유형 필터";
     if (selectedProblemTypes.length === 1) {
       const problemType = FILTER_OPTIONS.problemTypes.find(
         (qt) => qt.value === selectedProblemTypes[0]

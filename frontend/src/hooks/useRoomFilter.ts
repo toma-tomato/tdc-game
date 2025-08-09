@@ -2,9 +2,9 @@ import { useState, useMemo } from 'react';
 import type { RoomSummary } from '@/types/room/roomSummary';
 
 interface FilterState {
-  difficulties: ('EASY' | 'NORMAL' | 'HARD')[];
+  difficulties: ('easy' | 'normal' | 'hard')[];
   genres: string[];
-  problemTypes: ('ORIGINAL' | 'CUSTOM' | 'AI')[];
+  problemTypes: ('existing' | 'custom')[];
   searchQuery: string;
 }
 
