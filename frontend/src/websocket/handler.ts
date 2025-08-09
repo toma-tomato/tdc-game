@@ -28,7 +28,7 @@ export function onPersonalGame(response: WebsocketResponse) {
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST",
-          status: "READY",
+          status: player.state,
         })),
         numPlayers: payload.currentPlayers,
       });
@@ -107,11 +107,34 @@ export function onPersonalGame(response: WebsocketResponse) {
 export function onRoomSetting(response: WebsocketResponse) {
   console.log("Room status Changed: ", response.eventType);
   const payload = response.payload;
+  const getRoomList = useLobbyStore.getState().getRoomList;
   const { setRoom, resetRoom } = useRoomStore.getState();
   const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
 
   console.log(payload);
   switch (response.eventType) {
+    // 방 목록 전체 수신
+    case "ROOM_LIST": {
+      const rooms = payload.rooms ?? [];
+      getRoomList(
+        rooms.map((room) => ({
+          roomId: room.roomId,
+          title: room.problem.title,
+          currentPlayers: room.currentPlayers,
+          maxPlayers: room.maxPlayers,
+          gameState: room.state,
+          problemType: room.problem.source,
+          genres: room.problem.genres,
+          difficulty: room.problem.difficulty,
+          timeLimit: room.timeLimit,
+          hostName:
+            room.players.find((player) => player.userId === payload.hostId)
+              ?.name ?? "",
+        }))
+      );
+      break;
+    }
+
     // 방 생성 및 입장 (방장)
     case "ROOM_CREATED": {
       const problem = payload.problem;
@@ -291,7 +314,8 @@ export function onLobby(response: WebsocketResponse) {
 export function onWaitingRoom(response: WebsocketResponse) {
   console.log("Waiting Msg: ", response.eventType);
   const payload = response.payload;
-  const { joinPlayer, leavePlayer, updateHost, updateStatus } = useRoomStore.getState();
+  const { joinPlayer, leavePlayer, updateHost, updateStatus } =
+    useRoomStore.getState();
 
   switch (response.eventType) {
     // 참가자 입장
@@ -342,12 +366,13 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
     // 준비 상태 업데이트
     case "ROOM_READY_STATUS_UPDATED":
+      console.log(payload.participants);
       updateStatus(
         payload.participants.map((player) => ({
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST",
-          status: player.state,
+          status: player.readyState === "READY" ? "READY" : "WAITING",
         }))
       );
       break;
