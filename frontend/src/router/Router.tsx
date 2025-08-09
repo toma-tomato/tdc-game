@@ -25,6 +25,7 @@ function Router() {
   const protectedRoutes = [
     { path: "/lobby", element: <LobbyPage />, showHeader: true },
     { path: "/room/:id", element: <RoomPage />, showHeader: true },
+    { path: "/profile", element: <ProfilePage />, showHeader: true },
     { path: "/users/:userId", element: <ProfilePage />, showHeader: true },
     { path: "/rankings", element: <RankingPage />, showHeader: true },
   ];

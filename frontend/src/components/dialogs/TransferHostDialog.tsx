@@ -13,7 +13,7 @@ export function openHostAcceptDialog() {
   }
 }
 
-export function HostAcceptDialog() {
+const HostAcceptDialog = () => {
   const [open, setOpen] = useState(false)
 
   // 외부 호출 함수에 setOpen 연결
@@ -59,3 +59,5 @@ export function HostAcceptDialog() {
     </Dialog>
   )
 }
+
+export default HostAcceptDialog;

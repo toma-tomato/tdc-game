@@ -41,7 +41,7 @@ const RoomPage = () => {
 
   const templateStatus = (): ReactNode => {
     switch (gameState) {
-      case "IN_GAME":
+      case "PLAYING":
         return isHost ? <GameHostTemplate /> : <GamePlayerTemplate />;
       default:
         return <WaitingTemplate />;
