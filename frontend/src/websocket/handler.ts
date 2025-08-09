@@ -440,6 +440,7 @@ export function onRoom(response: WebsocketResponse) {
   const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
   const { gameStart, gameOver } = useGameStore.getState();
 
+  console.log(payload);
   switch (response.eventType) {
     // 게임 시작
     case "GAME_STARTED": {
@@ -462,7 +463,7 @@ export function onRoom(response: WebsocketResponse) {
           status: "PLAYING",
         }
       );
-      updateRoomStatus(payload.roomState);
+      updateRoomStatus(gameData.roomState);
       break;
     }
     // 정답을 맞춘 경우

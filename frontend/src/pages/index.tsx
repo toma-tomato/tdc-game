@@ -1,23 +1,20 @@
 import MainTemplate from "@/layouts/MainTemplate";
+import TDCImage from "@/assets/TDC_image.svg";
 
 const IndexPage = () => {
   return (
     <div className="min-h-screen bg-primary">
       {/* 헤더 섹션 */}
       <div className="text-center py-16 px-4">
-        <div className="flex justify-center items-center gap-4 mb-6">
-          <span className="text-6xl">🕵️</span>
-          <span className="text-6xl">🐢</span>
+        <div className="flex justify-center items-center gap-4">
+          <img src={TDCImage} alt="TDC" className="w-32 h-32" />
         </div>
-        <h1 className="text-white text-5xl md:text-6xl font-bold mb-4">
-          거북이 탐정과 사건파일
+        <h1 className="text-gray text-pc-title-lg md:text-6xl font-bold mb-4 font-ownglyph">
+          거북 탐정과 사건파일
         </h1>
-        <p className="text-white/80 text-xl md:text-2xl font-light">
+        <p className="text-gray/80 text-pc-title-sm md:text-2xl font-light font-ownglyph">
           진실을 찾아가는 추리 게임의 세계
         </p>
-        <div className="mt-8 text-white/60 text-lg italic">
-          "오늘도 고개를 숙이고 진실을 마주합니다..."
-        </div>
       </div>
 
       {/* 메인 템플릿 */}
