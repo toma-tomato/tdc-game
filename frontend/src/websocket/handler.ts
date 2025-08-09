@@ -322,8 +322,8 @@ export function onLobby(response: WebsocketResponse) {
     // 방 삭제됨
     case "ROOM_DELETED": {
       console.log("방 삭제됨:", payload);
-      if (payload.roomId) {
-        deleteRoom(payload.roomId);
+      if (payload) {
+        deleteRoom(payload);
       }
       break;
     }
