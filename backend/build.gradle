@@ -21,13 +21,6 @@ configurations {
 
 repositories {
     mavenCentral()
-    mavenCentral()
-    maven { url 'https://repo.spring.io/milestone' }
-    maven { url 'https://repo.spring.io/snapshot' }
-    maven {
-        name = 'Central Portal Snapshots'
-        url = 'https://central.sonatype.com/repository/maven-snapshots/'
-    }
 }
 
 dependencies {
@@ -61,9 +54,9 @@ dependencies {
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
 
-    // spring ai
-    implementation platform("org.springframework.ai:spring-ai-bom:1.0.0-SNAPSHOT")
-    implementation 'org.springframework.ai:spring-ai-openai'
+    // WebClient
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+
 }
 
 def querydslDir = layout.buildDirectory.dir("generated/querydsl").get().asFile
