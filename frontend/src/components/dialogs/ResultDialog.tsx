@@ -7,21 +7,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "../ui/badge";
 import { apiClient } from "@/services/api/apiClient";
-
-interface Result {
-  winner: string;
-  time: number; //소요 시간 n분
-  turn: number; //시도 턴 수 m턴
-  content: string;
-  answer: string;
-  isCorrect: boolean;
-  problemId: string;
-}
-
-interface ResultProps {
-  result: Result;
-  totalPlayers: number;
-}
+import useProblemStore from "@/stores/problemStore";
+import useRoomStore from "@/stores/roomStore";
+import useGameStore from "@/stores/gameStore";
 
 const evaluateProblem = async ({
   problemId, // string (숫자 or uuid)
@@ -52,31 +40,11 @@ const evaluateProblem = async ({
   }
 };
 
-const ResultDialog = () => {
-  const problemId = useProblemStore((state) => state.problemId);
-  const totalPlayers = useRoomStore((state) => state.numPlayers);
-
-  const endReason = useGameStore((state) => state.endReason);
-  const winnerName = useGameStore((state) => state.winnerName);
-  const answerContent = useGameStore((state) => state.submitted_answer);
-  const totalQuestionCount = useGameStore((state) => state.totalQuestionCount);
-  const playTime = useGameStore((state) => state.playTime);
-
-  const problemContent = useProblemStore((state) => state.content);
-  const problemAnswer = useProblemStore((state) => state.answer);
-
-  const resultOpen = useGameStore((s) => s.resultOpen);
-  const setResultOpen = useGameStore((s) => s.setResultOpen);
-  const clearGameData = useGameStore((s) => s.clearGameData); // <-- 추가
-
-  // Modal이 닫힌 경우 로직
-  const handleOpenChange = (open: boolean) => {
-    setResultOpen(open);
-    if (!open) {
-      clearGameData(); // 게임 관련 일시 데이터 초기화
-    }
-  };
-
+const ResultDialog = ({
+  open,
+  onOpenChange,
+  result,
+}: ResultProps & { open: boolean; onOpenChange: (open: boolean) => void }) => {
   return (
     <Dialog open={resultOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="w-full max-w-lg">
@@ -93,10 +61,10 @@ const ResultDialog = () => {
         <div className="flex flex-col items-center space-y-4">
           <div className="justify-between">
             <Badge className="bg-gradient-to-r from-orange-400 to-orange-500 text-white shadow-md">
-              소요시간: {result.time}분
+              소요시간: {playTime}
             </Badge>
             <Badge className="bg-gradient-to-r from-green-400 to-green-500 text-white shadow-md">
-              시도 턴 수: {result.turn}턴
+              시도 턴 수: {totalQuestionCount}턴
             </Badge>
             <Badge className="bg-gradient-to-r from-gray-400 to-gray-500 text-white shadow-md">
               정답자: {winnerName !== "" ? winnerName : "없음"}
@@ -119,10 +87,11 @@ const ResultDialog = () => {
         <Button
           onClick={() =>
             evaluateProblem({
-              problemId: result.problemId,
-              totalPlayers: 2,
+              problemId: problemId,
+              totalPlayers: totalPlayers,
             })
           }
+          className="mx-auto"
         >
           👍 이 문제 좋아요
         </Button>

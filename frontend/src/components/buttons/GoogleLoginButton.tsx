@@ -8,8 +8,7 @@ const GoogleLoginButton = () => {
 
   return (
     <Button
-      variant="outline"
-      className="flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 transition-colors duration-300 hover:bg-gray-100 disabled:opacity-50"
+      className="flex w-full items-center justify-center gap-2 rounded-md bg-point-200 text-sm font-medium text-white transition-colors duration-300 hover:bg-point-200/90 disabled:opacity-50"
       onClick={handleGoogleLogin}
       disabled={isLoading}
     >

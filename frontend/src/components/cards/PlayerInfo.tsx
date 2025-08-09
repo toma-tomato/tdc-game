@@ -9,6 +9,8 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { sendTransferHost } from "@/websocket/sender";
+import useRoomStore from "@/stores/roomStore";
+import useUserStore from "@/stores/userStore";
 
 interface PlayerInfoProps {
   user: User;
@@ -26,24 +28,19 @@ const PlayerInfo = ({ user }: PlayerInfoProps) => {
 
   // 방장 넘기기 Logic 작성
   const onTransferRequest = async () => {
-    const roomId = 7; // todo; roomId 연결
-    const userId = 1; // todo; userId 연결
-    sendTransferHost(roomId, userId); // 방장 이양 요청
+    if (disabled) return;
+    sendTransferHost(roomId, myUserId); // 방장 이양 요청
   };
 
   // Player의 현 상태에 따른 Icon 표시
   const playerStatusIcon = (user: User) => {
     if (user.name !== "") {
-      return (
-        <div>
-          {user.isHost ? (
-            <Crown className="w-5 h-5 text-yellow-500" />
-          ) : (
-            user.status === "READY" && (
-              <CircleCheckBig className="w-5 h-5 text-green-500" />
-            )
-          )}
-        </div>
+      return user.isHost ? (
+        <Crown className="w-5 h-5 text-yellow-500" />
+      ) : (
+        user.status === "READY" && (
+          <CircleCheckBig className="w-5 h-5 text-green-500" />
+        )
       );
     } else {
       return <></>;

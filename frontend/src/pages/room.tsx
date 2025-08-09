@@ -10,6 +10,7 @@ import useProblemStore from "@/stores/problemStore";
 import useWebsocketStore from "@/stores/useWebSocketStore";
 import useUserStore from "@/stores/userStore";
 import { sendJoinRoom, sendLeaveRoom } from "@/websocket/sender";
+import ResultDialog from "@/components/dialogs/ResultDialog";
 
 const RoomPage = () => {
   // const players = useRoomStore((state) => state.players);
@@ -48,7 +49,7 @@ const RoomPage = () => {
       leaveRoom(roomId);
       useWebsocketStore.getState().setCurrentRoomId(null);
     };
-  }, [client, roomId, isHost]);
+  }, [client, roomId]);
 
   const templateStatus = (): ReactNode => {
     switch (gameState) {
@@ -63,7 +64,12 @@ const RoomPage = () => {
     }
   };
 
-  return templateStatus();
+  return (
+    <>
+      {templateStatus()}
+      <ResultDialog />
+    </>
+  );
 };
 
 export default RoomPage;

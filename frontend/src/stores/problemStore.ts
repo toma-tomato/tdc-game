@@ -26,9 +26,13 @@ const useProblemStore = create<ProblemStoreType>()((set) => ({
   createdBy: "",
   problemType: "EXISTING",
 
+      // 방장 입장 관련, 정답 있음
       joinAsHost: (problem) => set(() => applyProblem(problem, true)),
+
+      // 참가자 입장 관련, 정답 없음
       joinAsPlayer: (problem) => set(() => applyProblem(problem, false)),
 
+      // 게임 종료 후, 문제 내용 초기화
       resetProblem: () =>
         set(() => ({
           problemId: "",
@@ -41,7 +45,7 @@ const useProblemStore = create<ProblemStoreType>()((set) => ({
           problemType: "ORIGINAL",
         })),
 
-      endGame: (problem) => set(() => applyProblem(problem, true)),
+      openAnswer: (answerContent) => set(() => ({ answer: answerContent })),
     }),
     {
       name: "problem-storage",

@@ -12,5 +12,5 @@ export interface ProblemStoreType {
   joinAsHost: (problem: SelectedProblem) => void;
   joinAsPlayer: (problem: SelectedProblem) => void;
   resetProblem: () => void;
-  openAnswer: (answerContent: string) => void;
+  endGame: (problem: SelectedProblem) => void;
 }
