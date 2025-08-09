@@ -126,9 +126,12 @@ const ChangeRoomDialog = () => {
       alert("문제 정보를 선택해주세요.");
       return;
     }
-    
+
     if (isProblemChanged && selectedProblem) {
-      sendChangeProblem(selectedProblem.problemId, selectedProblem.problemType);
+      sendChangeProblem(
+        selectedProblem.problemId!,
+        selectedProblem.problemType!
+      );
     }
 
     if (isSettingsChanged) {
