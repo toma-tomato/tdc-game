@@ -48,7 +48,7 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
       color: "bg-blue-100 text-blue-800",
       label: "🟢 대기 중",
     },
-    "IN_GAME": {
+    "PLAYING": {
       icon: "🔴",
       color: "bg-red-100 text-red-800",
       label: "🔴 수사 중",
