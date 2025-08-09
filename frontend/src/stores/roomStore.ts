@@ -58,10 +58,12 @@ const useRoomStore = create<RoomStoreType>()(
         })),
 
       // 방장 변경 (방장 퇴장, 방장 넘기기 등)
-      updateHost: (playersNewList, newHostId) =>
-        set(() => ({
-          players: playersNewList,
+      updateHost: (newHostUser, newHostId) =>
+        set((state) => ({
           hostId: newHostId,
+          players: state.players.map((player) =>
+            player.id === newHostId ? newHostUser : player
+          ),
         })),
 
       updateSetting: (maxPlayers, timeLimit) =>
