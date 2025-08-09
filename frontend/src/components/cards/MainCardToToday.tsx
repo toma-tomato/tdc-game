@@ -7,13 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import ComingSoonDialog from "../dialogs/ComingSoonDialog";
 import { useState } from "react";
 
 const MainCardToToday = () => {
@@ -78,26 +72,12 @@ const MainCardToToday = () => {
         </Card>
       </div>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              🚧 오늘의 사건 의뢰
-            </DialogTitle>
-            <DialogDescription>
-              이 기능은 현재 준비 중입니다. 곧 만나보실 수 있어요! 🔧
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end">
-            <Button
-              onClick={() => setIsDialogOpen(false)}
-              className="bg-slate-700 hover:bg-slate-800"
-            >
-              확인
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ComingSoonDialog
+        isOpen={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        title="🚧 오늘의 사건 의뢰"
+        description="이 기능은 현재 준비 중입니다. 곧 만나보실 수 있어요! 🔧"
+      />
     </div>
   );
 };
