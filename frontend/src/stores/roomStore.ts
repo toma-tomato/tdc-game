@@ -54,11 +54,18 @@ const useRoomStore = create<RoomStoreType>()((set) => ({
       numPlayers: state.numPlayers - 1,
     })),
 
-  // 방장 퇴장
-  leaveHost: (playersNewList, newHostId) => set(() => ({
-    players: playersNewList,
-    hostId: newHostId
-  })),
+  // 방장 변경 (방장 퇴장, 방장 넘기기 등)
+  updateHost: (playersNewList, newHostId) =>
+    set(() => ({
+      players: playersNewList,
+      hostId: newHostId,
+    })),
+
+  updateSetting: (maxPlayers, timeLimit) =>
+    set(() => ({
+      maxPlayers,
+      timeLimit,
+    })),
 
   // 채팅 내역 추가
   addChatting: (username, content, timestamp) =>
