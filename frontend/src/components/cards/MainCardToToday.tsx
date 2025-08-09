@@ -9,6 +9,11 @@ import {
 import { Button } from "../ui/button";
 import ComingSoonDialog from "../dialogs/ComingSoonDialog";
 import { useState } from "react";
+<<<<<<< HEAD
+=======
+import policeLine from "@/assets/policeline.png";
+import mail from "@/assets/mail.png";
+>>>>>>> 6c5408d (feat(fe): 이모티콘 -> 이미지로 변경 (S13P11A607-273))
 
 const MainCardToToday = () => {
   return (
@@ -29,7 +34,7 @@ const MainCardToToday = () => {
         className="block cursor-pointer"
         onClick={() => setIsDialogOpen(true)}
       >
-        <Card className="w-full min-w-xs text-center border-2 border-border shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:-rotate-0.5 relative overflow-hidden">
+        <Card className="w-full min-w-xs text-center border-2 border-border shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform hover:scale-105 hover:-rotate-0.5 relative overflow-hidden gap-3">
           {/* 폴리스 라인들 */}
           <div className="absolute inset-0 z-20 pointer-events-none">
             {/* 왼쪽 대각선 위 폴리스 라인 */}
@@ -51,11 +56,13 @@ const MainCardToToday = () => {
             <CardTitle className="text-pc-title-sm font-ownglyph">
               오늘의 사건 의뢰
             </CardTitle>
-            <CardDescription>매일 변경되는 사건을 조사합니다.</CardDescription>
+            <CardDescription>
+              매일 변경되는 사건을 조사해보세요!
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-6xl group-hover:scale-110 transition-transform duration-300">
-              📮
+            <div className="flex justify-center items-center group-hover:scale-110 transition-transform duration-300">
+              <img src={mail} alt="mail" className="w-24 h-24 object-cover" />
             </div>
             <p className="text-sm text-gray/70 mt-2 font-ownglyph">(공사 중)</p>
           </CardContent>
