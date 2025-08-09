@@ -84,6 +84,7 @@ deploy:
         DB_PASSWORD='${DB_PASSWORD}' \
         DB_DRIVER='${DB_DRIVER}' \
         SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
+        GMS_API_KEY='${GMS_API_KEY}' \
         docker compose up -d --build
       "
 

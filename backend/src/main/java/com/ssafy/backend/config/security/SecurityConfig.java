@@ -28,8 +28,7 @@ public class SecurityConfig {
 
 
     /**
-     * 역할 계층 구조 설정
-     * ADMIN > USER 순서로 권한 상속
+     * 역할 계층 구조 설정 ADMIN > USER 순서로 권한 상속
      */
     @Bean
     public RoleHierarchy roleHierarchy() {
@@ -47,8 +46,7 @@ public class SecurityConfig {
     }
 
     /**
-     * Spring Security 메인 설정
-     * OAuth + JWT 기반 인증 시스템 구성
+     * Spring Security 메인 설정 OAuth + JWT 기반 인증 시스템 구성
      */
     @Bean //  HTTP 요청이 들어올 때마다 필터부터 실행
     public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository userRepository) throws Exception {
@@ -71,10 +69,10 @@ public class SecurityConfig {
                                 "/ws/**",                    // WebSocket 연결 엔드포인트
                                 "/app/**",                   // STOMP 클라이언트 → 서버 메시지
                                 "/topic/**",                 // STOMP 서버 → 클라이언트 브로드캐스트
-                                "/queue/**",                  // STOMP 서버 → 클라이언트 개인 메시지
+                                "/queue/**",                 // STOMP 서버 → 클라이언트 개인 메시지
                                 "swagger-ui/**",
                                 "v3/api-docs/**"
-                                ).permitAll()
+                        ).permitAll()
                         // 나머지는 모두 인증 필요
                         .anyRequest().authenticated()
                 )
@@ -111,7 +109,6 @@ public class SecurityConfig {
                             );
                         })
                 );
-
 
         return http.build();
     }
