@@ -11,7 +11,7 @@ interface LobbyStoreType {
   changeNumPlayer: (targetRoomId: number, nowCurrentPlayers: number) => void;
   deleteRoom: (deletedRoomId: number) => void;
   createRoom: (newRoom: RoomSummary) => void;
-  updateRoom: (targetRoomId: number, nowCurrentPlayers: number) => void;
+  updateRoom: (targetRoomId: number, updatedRoom: RoomSummary) => void;
   setLoading: (loading: boolean) => void;
   setRefreshing: (refreshing: boolean) => void;
   clearRoomList: () => void;
@@ -44,11 +44,11 @@ const useLobbyStore = create<LobbyStoreType>()((set) => ({
       roomList: state.roomList.filter((room) => room.roomId !== deletedRoomId),
     })),
 
-  updateRoom: (targetRoomId, nowCurrentPlayers) =>
+  updateRoom: (targetRoomId, updatedRoom) =>
     set((state) => ({
       roomList: state.roomList.map((room) =>
         room.roomId === targetRoomId
-          ? { ...room, currentPlayers: nowCurrentPlayers }
+          ? updatedRoom
           : room
       ),
       lastUpdated: new Date(),

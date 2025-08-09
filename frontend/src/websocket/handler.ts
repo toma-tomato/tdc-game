@@ -108,7 +108,7 @@ export function onRoomSetting(response: WebsocketResponse) {
   console.log("Room status Changed: ", response.eventType);
   const payload = response.payload;
   const getRoomList = useLobbyStore.getState().getRoomList;
-  const { setRoom, resetRoom } = useRoomStore.getState();
+  const { setRoom, resetRoom, updateSetting } = useRoomStore.getState();
   const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
 
   console.log(payload);
@@ -223,6 +223,24 @@ export function onRoomSetting(response: WebsocketResponse) {
       });
       break;
     }
+
+    // 방 설정 변경 알림
+    case "ROOM_SETTINGS_CHANGED": {
+      console.log(payload);
+      updateSetting(payload.maxPlayers, payload.timeLimit);
+      break;
+    }
+
+    // 문제 변경 알림
+    case "PROBLEM_UPDATE_SUCCESS": {
+      const problem = payload.problem;
+      joinAsHost({
+        ...problem,
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      break;
+    }
   }
 }
 
@@ -261,8 +279,22 @@ export function onLobby(response: WebsocketResponse) {
     // 방 업데이트 (참가자 수 변경, 상태 변경 등)
     case "ROOM_UPDATED": {
       console.log("방 정보 업데이트:", payload);
-      if (payload.roomId && payload.currentPlayers !== undefined) {
-        updateRoom(payload.roomId, payload.currentPlayers);
+      if (payload.roomId) {
+        const updatedRoom = {
+          roomId: payload.roomId,
+          title: payload.problem.title,
+          currentPlayers: payload.currentPlayers,
+          maxPlayers: payload.maxPlayers,
+          gameState: payload.state,
+          problemType: payload.problem.source,
+          genres: payload.problem.genres,
+          difficulty: payload.problem.difficulty,
+          timeLimit: payload.timeLimit,
+          hostName:
+            payload.players.find((player) => player.userId === payload.hostId)
+              ?.name ?? "",
+        };
+        updateRoom(payload.roomId, updatedRoom);
       }
       break;
     }
@@ -314,7 +346,8 @@ export function onLobby(response: WebsocketResponse) {
 export function onWaitingRoom(response: WebsocketResponse) {
   console.log("Waiting Msg: ", response.eventType);
   const payload = response.payload;
-  const { joinPlayer, leavePlayer, updateHost, updateStatus } =
+  const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
+  const { joinPlayer, leavePlayer, updateHost, updateStatus, updateSetting } =
     useRoomStore.getState();
 
   switch (response.eventType) {
@@ -376,6 +409,25 @@ export function onWaitingRoom(response: WebsocketResponse) {
         }))
       );
       break;
+
+    // 방 설정 변경 알림
+    case "ROOM_SETTINGS_CHANGED": {
+      const updatedSettings = payload.updatedSettings;
+      updateSetting(updatedSettings.maxPlayers, updatedSettings.timeLimit);
+      break;
+    }
+
+    // 방 문제 변경 알림
+    case "ROOM_PROBLEM_UPDATED": {
+      const problem = payload.problem;
+      joinAsPlayer({
+        ...problem,
+        answer: "",
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      break;
+    }
   }
 }
 

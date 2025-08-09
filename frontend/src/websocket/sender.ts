@@ -61,7 +61,39 @@ export function sendReady(roomId: number, isReady: boolean) {
     roomId,
     readyState: isReady ? "READY" : "WAITING",
   });
-  // 준비 해제 했을 때 명칭은...?
+}
+
+// 문제 변경 발신 WS
+export function sendChangeProblem(
+  problemId: string,
+  problemType: "ORIGINAL" | "CUSTOM"
+) {
+  publishWS(`/app/room/problem/update`, { problemId, problemType });
+}
+
+// 방 설정 변경 발신 WS
+export function sendChangeSettings(
+  roomId: number,
+  maxPlayers: number,
+  timeLimit: number
+) {
+  publishWS(`/app/room/ready`, { roomId, maxPlayers, timeLimit });
+}
+
+// 방장 권한 이양 발신 WS
+export function sendTransferHost(roomId: number, targetUserId: number) {
+  publishWS(`/app/room/transfer-host`, {
+    roomId,
+    targetUserId,
+  });
+}
+
+// 방장 권한 응답 발신 WS
+export function sendRespondHostTransfer(roomId: number, accept: boolean) {
+  publishWS(`/app/room/respond-host-transfer`, {
+    roomId,
+    accept,
+  });
 }
 
 // 게임 시작 발신 WS
@@ -110,26 +142,4 @@ export function sendJudgement(
 // 턴 넘기기 발신 WS
 export function sendTurnOver(roomId: number) {
   publishWS(`/app/games/${roomId}/pass-turn`, {});
-}
-
-// 방장 권한 이양 발신 WS
-export function sendTransferHost(
-  roomId: number,
-  targetUserId: number,
-) {
-  publishWS(`/app/room/transfer-host`, {
-    roomId,
-    targetUserId
-});
-}
-
-// 방장 권한 응답 발신 WS
-export function sendRespondHostTransfer(
-  roomId: number,
-  accept: boolean,
-) {
-  publishWS(`/app/room/respond-host-transfer`, {
-    roomId,
-    accept
-  });
 }

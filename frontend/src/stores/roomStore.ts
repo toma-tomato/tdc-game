@@ -64,6 +64,12 @@ const useRoomStore = create<RoomStoreType>()(
           hostId: newHostId,
         })),
 
+      updateSetting: (maxPlayers, timeLimit) =>
+        set(() => ({
+          maxPlayers,
+          timeLimit,
+        })),
+
       // 채팅 내역 추가
       addChatting: (username, content, timestamp) =>
         set((state) => {
