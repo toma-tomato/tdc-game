@@ -6,5 +6,5 @@ import lombok.Getter;
 @Getter
 public class ReadyStateChangeRequest {
     private Long roomId;
-    ReadyState readyState; // "READY" 또는 "WAITING"
+    private ReadyState readyState; // "READY" 또는 "WAITING"
 }
