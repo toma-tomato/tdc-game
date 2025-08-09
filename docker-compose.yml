@@ -1,4 +1,24 @@
 services:
+  # Redis 서비스 (랭킹 캐시용)
+  my-redis:
+    image: redis:7-alpine
+    container_name: my-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Spring Boot 백엔드 애플리케이션
   tdc-app:
     build:
       context: ./backend
@@ -16,32 +36,17 @@ services:
     restart: unless-stopped
     networks:
       - app-network
-    # 헬스체크 추가 (백엔드 상태 확인)
+    depends_on:
+      my-redis:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/health || exit 1"]
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/health || exit 1" ]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 60s
 
-  # Redis 서비스 (필요시 주석 해제)
-  # my-redis:
-  #   image: redis:7-alpine
-  #   container_name: my-redis
-  #   ports:
-  #     - "6379:6379"
-  #   command: redis-server --appendonly yes
-  #   volumes:
-  #     - redis_data:/data
-  #   restart: unless-stopped
-  #   networks:
-  #     - app-network
-  #   healthcheck:
-  #     test: ["CMD", "redis-cli", "ping"]
-  #     interval: 30s
-  #     timeout: 10s
-  #     retries: 3
-
+  # Nginx 웹 서버 및 리버스 프록시
   nginx:
     image: nginx:alpine
     container_name: nginx
@@ -55,26 +60,29 @@ services:
       - /etc/letsencrypt:/etc/letsencrypt:ro
       # 프론트엔드 빌드 파일
       - ./frontend:/usr/share/nginx/html:ro
-      # 로그 파일 (디버깅용, 선택사항)
+      # 로그 파일 (디버깅용)
       - nginx_logs:/var/log/nginx
     depends_on:
-      - tdc-app
+      tdc-app:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - app-network
-    # 헬스체크 추가 (nginx 상태 확인)
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost || exit 1"]
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost || exit 1" ]
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 15s
 
+# 데이터 영속성을 위한 볼륨
 volumes:
   redis_data:
     driver: local
   nginx_logs:
     driver: local
 
+# 컨테이너간 통신을 위한 네트워크
 networks:
   app-network:
     driver: bridge
