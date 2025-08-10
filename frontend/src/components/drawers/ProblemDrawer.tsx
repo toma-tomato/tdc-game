@@ -13,9 +13,19 @@ import { X } from "lucide-react";
 
 interface ProblemDrawerProps {
   onProblemSelect: (problem: SelectedProblem) => void;
+    triggerText?: string;
+  triggerVariant?: "default" | "outline" | "ghost" | "destructive" | "secondary";
+  triggerClassName?: string;
+  dialogTitle?: string;
 }
 
-const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
+const ProblemDrawer = ({ 
+  onProblemSelect, 
+  triggerText = "사건 선택하기",
+  triggerVariant = "outline",
+  triggerClassName = "",
+  dialogTitle = "사건 선택하기"
+ }: ProblemDrawerProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
 
@@ -46,11 +56,16 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
       <DrawerTrigger asChild>
-        <Button variant="outline">사건 선택하기</Button>
+        <Button 
+          variant={triggerVariant} 
+          className={triggerClassName}
+        >
+          {triggerText}
+        </Button>
       </DrawerTrigger>
       <DrawerContent className="h-[90%] px-6 py-4">
         <DrawerHeader className="flex flex-row justify-between text-center">
-          <DrawerTitle className="text-2xl">사건 선택하기</DrawerTitle>
+          <DrawerTitle className="text-xl">{dialogTitle}</DrawerTitle>
           <DrawerClose>
           <Button
             variant="ghost"
@@ -62,14 +77,14 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
           </DrawerClose>
         </DrawerHeader>
 
-        <Tabs defaultValue="existing" className="mt-4 w-full h-full">
+        <Tabs defaultValue="ORIGINAL" className="mt-4 w-full h-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="existing">기존 사건</TabsTrigger>
-            <TabsTrigger value="custom">새로운 사건</TabsTrigger>
+            <TabsTrigger value="ORIGINAL">기존 사건</TabsTrigger>
+            <TabsTrigger value="CUSTOM">새로운 사건</TabsTrigger>
           </TabsList>
 
           {/* 기존 사건 탭 */}
-          <TabsContent value="existing" className="h-full mt-4">
+          <TabsContent value="ORIGINAL" className="h-full mt-4">
             <div className="flex h-full gap-4">
               <ExistingProblemList onSelect={handleSelect} />
               <ProblemDetail problem={selectedProblem} onConfirm={handleConfirmExistingSelection} />
@@ -77,7 +92,7 @@ const ProblemDrawer = ({ onProblemSelect }: ProblemDrawerProps) => {
           </TabsContent>
 
           {/* 새로운 사건 탭 */}
-          <TabsContent value="custom" className="pt-4 space-y-4 h-full overflow-y-auto">
+          <TabsContent value="CUSTOM" className="pt-4 space-y-4 h-full overflow-y-auto">
             <CustomProblemForm onSubmit={handleCustomSubmit} />
           </TabsContent>
         </Tabs>

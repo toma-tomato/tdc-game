@@ -57,11 +57,19 @@ const useRoomStore = create<RoomStoreType>()(
           numPlayers: state.numPlayers - 1,
         })),
 
-      // 방장 퇴장
-      leaveHost: (playersNewList, newHostId) =>
-        set(() => ({
-          players: playersNewList,
+      // 방장 변경 (방장 퇴장, 방장 넘기기 등)
+      updateHost: (newHostUser, newHostId) =>
+        set((state) => ({
           hostId: newHostId,
+          players: state.players.map((player) =>
+            player.id === newHostId ? newHostUser : player
+          ),
+        })),
+
+      updateSetting: (maxPlayers, timeLimit) =>
+        set(() => ({
+          maxPlayers,
+          timeLimit,
         })),
 
       // 채팅 내역 추가
@@ -105,8 +113,11 @@ const useRoomStore = create<RoomStoreType>()(
           })),
         })),
 
-      // 준비 상태 변경...?
-      updateStatus: (players) => set(() => ({ players })),
+      // 플레이어 준비 상태 변경
+      updatePlayerStatus: (players) => set(() => ({ players })),
+
+      // 방 게임 진행 상태 변경
+      updateRoomStatus: (gameState) => set(() => ({ gameState })),
     }),
     {
       name: "room-storage", // localStorage key

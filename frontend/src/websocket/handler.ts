@@ -1,3 +1,4 @@
+import { openHostAcceptDialog } from "@/components/dialogs/TransferHostDialog";
 import useGameStore from "@/stores/gameStore";
 import useLobbyStore from "@/stores/lobbyStore";
 import useProblemStore from "@/stores/problemStore";
@@ -10,7 +11,6 @@ export function onPersonalGame(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
 
   const payload = response.payload;
-  const myUserId = useUserStore.getState().userId;
   const addInteraction = useGameStore.getState().addInteraction;
   const setRoom = useRoomStore.getState().setRoom;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
@@ -28,7 +28,7 @@ export function onPersonalGame(response: WebsocketResponse) {
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST",
-          status: "READY",
+          status: player.state,
         })),
         numPlayers: payload.currentPlayers,
       });
@@ -66,7 +66,7 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 추리한 정답 수신 (방장)
     case "GUESS_SEND":
-      addInteraction("GUESS", payload.senderId, payload.guess);
+      // addInteraction("GUESS", payload.senderId, payload.guess);
       break;
 
     // 질문 이후 가장 오래된 정답 시도 수신 (방장)
@@ -78,21 +78,19 @@ export function onPersonalGame(response: WebsocketResponse) {
       break;
     }
 
-    // 정답 이후 다음 정답 시도 수신 (방장)
+    // 정답 채점 이후, 다음 정답 시도 수신 (방장)
+    // 전체에게 결과 채팅 후, 개인에 전달되는 다음 시도 or turn
     case "RESPOND_GUESS": {
-      // 전체에게 결과 채팅 후, 개인에 전달되는 다음 시도 or turn
       const next = payload;
       if (next.senderId && next.guess) {
         addInteraction("GUESS", next.senderId, next.guess);
-      } else if (payload.eventType === "NEXT_TURN") {
-        turnOver(payload.nextPlayerId);
       }
       break;
     }
 
     // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
     case "NEXT_TURN":
-      turnOver(payload.nextPlayerId);
+      turnOver(payload.nextPlayerId, payload.nextPlayerNickname);
       break;
 
     // 오류 발생
@@ -102,58 +100,16 @@ export function onPersonalGame(response: WebsocketResponse) {
   }
 }
 
-// 방 설정 WS 수신
+// 방 설정 개인 WS 수신
 // /user/queue/room
 export function onRoomSetting(response: WebsocketResponse) {
   console.log("Room status Changed: ", response.eventType);
   const payload = response.payload;
-  const setRoom = useRoomStore.getState().setRoom;
-  const resetRoom = useRoomStore.getState().resetRoom;
-  const resetProblem = useProblemStore.getState().resetProblem;
-  const joinAsHost = useProblemStore.getState().joinAsHost;
+  const getRoomList = useLobbyStore.getState().getRoomList;
+  const { setRoom, resetRoom, updateSetting } = useRoomStore.getState();
+  const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
 
   console.log(payload);
-  switch (response.eventType) {
-    // 방 생성 및 입장 (방장)
-    case "ROOM_CREATED": {
-      const problem = payload.problem;
-
-      setRoom({
-        ...payload,
-        participants: payload.players.map((player) => ({
-          id: player.userId,
-          name: player.nickname,
-          isHost: player.role === "HOST" ? true : false,
-          status: "READY",
-        })),
-        numPlayers: payload.currentPlayers,
-      });
-      // 문제 정보 설정 (참가자 기준)
-      joinAsHost({
-        ...problem,
-        createdBy: problem.creator.nickname,
-        problemType: problem.source, // 추후 AI 추가 예정
-      });
-      console.log(useRoomStore.getState().roomId);
-      break;
-    }
-
-    // 방 퇴장
-    case "ROOM_LEFT":
-      resetRoom();
-      resetProblem();
-  }
-}
-
-// Lobby에서 WS 수신
-// /topic/lobby
-export function onLobby(response: WebsocketResponse) {
-  console.log("Lobby Msg: ", response.eventType);
-
-  const payload = response.payload;
-  const { getRoomList, updateRoom, deleteRoom, createRoom } =
-    useLobbyStore.getState();
-
   switch (response.eventType) {
     // 방 목록 전체 수신
     case "ROOM_LIST": {
@@ -177,11 +133,166 @@ export function onLobby(response: WebsocketResponse) {
       break;
     }
 
+    // 방 생성 및 입장 (방장)
+    case "ROOM_CREATED": {
+      const problem = payload.problem;
+
+      setRoom({
+        ...payload,
+        participants: payload.players.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST" ? true : false,
+          status: player.state,
+        })),
+        numPlayers: payload.currentPlayers,
+      });
+      // 문제 정보 설정 (방장 기준)
+      joinAsHost({
+        ...problem,
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      console.log(useRoomStore.getState().roomId);
+      break;
+    }
+
+    // 방 입장 (참가자)
+    case "ROOM_JOINED": {
+      const problem = payload.problem;
+
+      setRoom({
+        ...payload,
+        participants: payload.players.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST" ? true : false,
+          status: "WAITING",
+        })),
+        numPlayers: payload.currentPlayers,
+      });
+      // 문제 정보 설정 (참가자 기준)
+      joinAsPlayer({
+        ...problem,
+        answer: "",
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      console.log(useRoomStore.getState().roomId);
+      break;
+    }
+
+    // 방 퇴장
+    case "ROOM_LEFT":
+      resetRoom();
+      resetProblem();
+      break;
+
+    // 대상자에게 방장 권한 요청 알림
+    case "HOST_TRANSFER_REQUEST": {
+      openHostAcceptDialog();
+      // todo; state와 연결
+      console.log({
+        requesterId: payload.requesterId,
+        requesterNickname: payload.requesterNickname,
+        roomId: payload.roomId,
+      });
+      break;
+    }
+
+    // 방장에게 방장 권한 요청 전송 완료 알림
+    case "HOST_TRANSFER_SENT": {
+      // todo; state와 연결
+      console.log({
+        targetUserId: payload.targetUserId,
+        targetNickname: payload.targetNickname,
+        message: payload.message,
+      });
+      break;
+    }
+
+    // 방장에게 방장 권한 요청 거절 알림
+    case "HOST_TRANSFER_DECLINED": {
+      // todo; state와 연결
+      console.log({
+        targetUserId: payload.targetUserId,
+        targetNickname: payload.targetNickname,
+        message: payload.message,
+      });
+      break;
+    }
+
+    // 방 설정 변경 알림
+    case "ROOM_SETTINGS_CHANGED": {
+      console.log(payload);
+      updateSetting(payload.maxPlayers, payload.timeLimit);
+      break;
+    }
+
+    // 문제 변경 알림
+    case "PROBLEM_UPDATE_SUCCESS": {
+      const problem = payload.problem;
+      joinAsHost({
+        ...problem,
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      break;
+    }
+  }
+}
+
+// Lobby에서 WS 수신
+// /topic/lobby
+export function onLobby(response: WebsocketResponse) {
+  console.log("Lobby Msg: ", response.eventType);
+
+  const payload = response.payload;
+  const { getRoomList, updateRoom, deleteRoom, createRoom } =
+    useLobbyStore.getState();
+
+  switch (response.eventType) {
+    // 방 목록 전체 수신
+    case "ROOM_LIST": {
+      const rooms = payload.rooms ?? [];
+      const mapedRoomList = rooms.map((room) => ({
+        roomId: room.roomId,
+        title: room.problem.title,
+        currentPlayers: room.currentPlayers,
+        maxPlayers: room.maxPlayers,
+        gameState: room.state,
+        problemType: room.problem.source,
+        genres: room.problem.genres,
+        difficulty: room.problem.difficulty,
+        timeLimit: room.timeLimit,
+        hostName:
+          room.players.find((player) => player.userId === payload.hostId)
+            ?.name ?? "",
+      }));
+      getRoomList(mapedRoomList);
+      console.log(mapedRoomList);
+      break;
+    }
+
     // 방 업데이트 (참가자 수 변경, 상태 변경 등)
     case "ROOM_UPDATED": {
       console.log("방 정보 업데이트:", payload);
-      if (payload.roomId && payload.currentPlayers !== undefined) {
-        updateRoom(payload.roomId, payload.currentPlayers);
+      if (payload.roomId) {
+        const updatedRoom = {
+          roomId: payload.roomId,
+          title: payload.problem.title,
+          currentPlayers: payload.currentPlayers,
+          maxPlayers: payload.maxPlayers,
+          gameState: payload.state,
+          problemType: payload.problem.source,
+          genres: payload.problem.genres,
+          difficulty: payload.problem.difficulty,
+          timeLimit: payload.timeLimit,
+          hostName:
+            payload.players.find((player) => player.userId === payload.hostId)
+              ?.name ?? "",
+        };
+        updateRoom(payload.roomId, updatedRoom);
       }
       break;
     }
@@ -228,18 +339,21 @@ export function onLobby(response: WebsocketResponse) {
   }
 }
 
-// 방 내부 정보 WS 수신
-// /topic/games/${roomId}
-export function onRoom(response: WebsocketResponse) {
-  console.log("Room Msg: ", response.eventType);
-
+// 대기 상태 방 내부 정보 WS 수신
+// /topic/room/${roomId}
+export function onWaitingRoom(response: WebsocketResponse) {
+  console.log("Waiting Msg: ", response.eventType);
   const payload = response.payload;
-  const { gameStart, gameOver } = useGameStore.getState();
-  const updateStatus = useRoomStore.getState().updateStatus;
-  const joinPlayer = useRoomStore.getState().joinPlayer;
-  const leaveHost = useRoomStore.getState().leaveHost;
-  const leavePlayer = useRoomStore.getState().leavePlayer;
+  const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
+  const {
+    joinPlayer,
+    leavePlayer,
+    updateHost,
+    updatePlayerStatus,
+    updateSetting,
+  } = useRoomStore.getState();
 
+  console.log(payload);
   switch (response.eventType) {
     // 참가자 입장
     case "PLAYER_JOINED":
@@ -248,7 +362,7 @@ export function onRoom(response: WebsocketResponse) {
           id: payload.userId,
           name: payload.nickname,
           isHost: payload.role === "HOST",
-          status: payload.state,
+          status: "WAITING",
         },
         payload.currentPlayers
       );
@@ -259,31 +373,66 @@ export function onRoom(response: WebsocketResponse) {
       leavePlayer(payload);
       break;
 
-    case "HOST_CHANGED":
-      leaveHost(
-        payload.players.map((player) => ({
-          id: player.userId,
-          name: player.nickname,
-          isHost: player.role === "HOST",
-          status: "READY",
-        })),
-        payload.hostId
+    // 방장이 바뀐 경우 (방장 퇴장, 권한 넘기기)
+    case "HOST_CHANGED": {
+      updateHost(
+        {
+          id: payload.userId,
+          name: payload.nickname,
+          isHost: payload.role === "HOST",
+          status: payload.readyState,
+        },
+        payload.userId
       );
       break;
+    }
 
     // 준비 상태 업데이트
     case "ROOM_READY_STATUS_UPDATED":
-      updateStatus(
+      console.log(payload.participants);
+      updatePlayerStatus(
         payload.participants.map((player) => ({
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST",
-          status: "PLAYING",
+          status: player.readyState === "READY" ? "READY" : "WAITING",
         }))
       );
-
       break;
 
+    // 방 설정 변경 알림
+    case "ROOM_SETTINGS_CHANGED": {
+      const updatedSettings = payload.updatedSettings;
+      updateSetting(updatedSettings.maxPlayers, updatedSettings.timeLimit);
+      break;
+    }
+
+    // 방 문제 변경 알림
+    case "ROOM_PROBLEM_UPDATED": {
+      const problem = payload.problem;
+      joinAsPlayer({
+        ...problem,
+        answer: "",
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      break;
+    }
+  }
+}
+
+// 게임 진행 상태 방 내부 정보 WS 수신
+// /topic/games/${roomId}
+export function onRoom(response: WebsocketResponse) {
+  console.log("Room Msg: ", response.eventType);
+
+  const payload = response.payload;
+  const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
+  const openAnswer = useProblemStore.getState().openAnswer;
+  const { gameStart, gameOver } = useGameStore.getState();
+
+  console.log(payload);
+  switch (response.eventType) {
     // 게임 시작
     case "GAME_STARTED": {
       const gameData = payload.gameInfoResponseDto;
@@ -305,22 +454,22 @@ export function onRoom(response: WebsocketResponse) {
           status: "PLAYING",
         }
       );
+      updateRoomStatus(gameData.roomState);
       break;
     }
-    // 정답을 맞춘 경우
-    case "CORRECT_ANSWER":
-      gameOver(
-        payload.winnerInfo.winnerId,
-        payload.winnerInfo.nickname,
-        payload.problem.guess,
-        payload.totalQuestionCount,
-        payload.playTime
-      );
-      break;
 
     // 게임 종료
     case "END_GAME":
-      console.log("Game ended:", payload);
+      openAnswer(payload.problem.answer);
+      updateRoomStatus("WAITING");
+      gameOver(
+        payload.endReason,
+        payload.winnerInfo?.winnerId ?? 0,
+        payload.winnerInfo?.nickname ?? "",
+        payload.problem?.guess ?? "",
+        payload.totalQuestionCount ?? 0,
+        payload.playTime ?? ""
+      );
       break;
   }
 }
@@ -333,11 +482,12 @@ export function onChat(response: WebsocketResponse) {
   const payload = response.payload;
   const playerList = useGameStore.getState().players;
   const addChatting = useRoomStore.getState().addChatting;
+  // 임시 Interaction 추가 코드
 
   const getPlayerName = (id: number): string =>
     playerList.find((player) => player.id === id)?.name ?? "Unknown";
 
-  const displayResult = (answer: string) => {
+  const displayReply = (answer: string) => {
     switch (answer) {
       case "CORRECT":
         return "맞습니다. ⭕";
@@ -350,6 +500,19 @@ export function onChat(response: WebsocketResponse) {
     }
   };
 
+  const displayAnswerWait = (username: string) => {
+    return `${username}님이 추리 결과를 기다리고 있습니다...`;
+  };
+
+  const displayJudge = (answer: string) => {
+    switch (answer) {
+      case "CORRECT":
+        return "정답입니다! ⭕";
+      case "INCORRECT":
+        return "아닙니다. ❌";
+    }
+  };
+
   console.log(payload);
   switch (response.eventType) {
     // 상호 대화 정보 수신
@@ -357,7 +520,7 @@ export function onChat(response: WebsocketResponse) {
       addChatting(payload.nickname, payload.message, payload.timestamp);
       break;
 
-    // 질문 수신
+    // 질문 응답 수신
     case "QUESTION":
       addChatting(
         getPlayerName(payload.questionRequestDto.senderId),
@@ -366,36 +529,36 @@ export function onChat(response: WebsocketResponse) {
       );
       break;
 
-    // 질문에 대한 답변 수신
+    // 질문 답변 수신
     case "RESPOND_QUESTION": {
       const { qnA = {} } = payload;
       const question = qnA.question ?? "(질문 없음)";
-      const answerText = displayResult(qnA.answer ?? "UNKNOWN");
+      const answerText = displayReply(qnA.answer ?? "UNKNOWN");
       // 질문과 답변만 출력
       addChatting(
         getPlayerName(qnA.questionerId ?? -1),
-        `${question} → [답변: ${answerText}]`,
+        `${question} - ${answerText}`,
         new Date().toISOString()
       );
       break;
     }
 
-    // 정답 답변 수신
-    case "GUESS_SEND":
-      addChatting(
+    // 추리 응답 수신
+    // 단순 표기 정보로 대응
+    case "GUESS_SEND": {
+      const player =
         playerList.find((player) => player.id === payload.senderId)?.name ??
-          "Unknown",
-        payload.guess,
-        new Date().toISOString()
-      );
+        "Unknown";
+      addChatting(player, displayAnswerWait(player), new Date().toISOString());
       break;
+    }
 
     // 정답에 대한 결과 수신
     case "RESPOND_GUESS":
       addChatting(
         playerList.find((player) => player.id === payload.questionerId)?.name ??
           "Unknown",
-        `${payload.question} - ${displayResult(payload.answer)}`,
+        `${payload.question} - ${displayJudge(payload.answer)}`,
         new Date().toISOString()
       );
       break;

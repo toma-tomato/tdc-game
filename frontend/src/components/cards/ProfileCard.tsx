@@ -7,21 +7,26 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import useUserStore from "@/stores/userStore";
+import { useAuthStore } from "@/stores/authStore"; // authStore 사용
 import { Link } from "react-router-dom";
 import profile from "@/assets/profile_black.png";
 import { apiClient } from "@/services/api/apiClient";
 import type { User } from "@/types/auth";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "../ui/alert";
+import { LogoutButton } from "@/components/buttons/LogoutButton";
+import { refreshToken } from "@/services/api/auth/refreshApi";
 
 const ProfileCard = () => {
-  const { userId } = useUserStore();
+  const { user: authUser } = useAuthStore(); // authStore에서 사용자 정보 가져오기
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchUserProfile = async () => {
+    // authStore의 user에서 userId 가져오기
+    const userId = authUser?.userId;
+    
     if (!userId || userId <= 0) {
       setError("유효하지 않은 사용자 ID입니다.");
       return;
@@ -42,9 +47,37 @@ const ProfileCard = () => {
     }
   };
 
+  const testRefresh = async () => {
+    try {
+      // 아무 protected API 호출
+      const result = await refreshToken();
+      console.log('테스트 성공:', result);
+    } catch (error) {
+      console.log('테스트 실패:', error);
+    }
+  };
+
   useEffect(() => {
     fetchUserProfile();
-  }, [userId]);
+  }, [authUser?.userId]); // authUser의 userId가 변경될 때마다 실행
+
+  // authUser가 없는 경우 (로그인되지 않음)
+  if (!authUser) {
+    return (
+      <Card className="w-full max-w-sm text-center">
+        <CardContent className="p-6">
+          <Alert className="mb-4">
+            <AlertDescription>로그인이 필요합니다.</AlertDescription>
+          </Alert>
+          <Link to="/login">
+            <Button variant="default" className="w-full">
+              로그인 페이지로 이동
+            </Button>
+          </Link>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (loading) {
     return (
@@ -125,7 +158,7 @@ const ProfileCard = () => {
         <div className="grid gap-4">
           <div className="grid gap-3">
             <h4 className="text-sm font-medium">닉네임</h4>
-            <p className="text-lg font-semibold">{user.nickname || "닉네임을 불러올 수 없습니다."}</p>
+            <p className="text-lg font-semibold">{user.nickname || authUser.nickname || "닉네임을 불러올 수 없습니다."}</p>
           </div>
           <div className="grid gap-3">
             <h4 className="text-sm font-medium">참여한 사건</h4>
@@ -153,6 +186,10 @@ const ProfileCard = () => {
             로비로 돌아가기
           </Button>
         </Link>
+        <LogoutButton variant="default" className="w-full max-w-xs">
+          로그아웃
+        </LogoutButton>
+        <button onClick={testRefresh}>토큰 갱신 테스트</button>
       </CardFooter>
     </Card>
   );

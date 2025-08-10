@@ -54,7 +54,7 @@ const CreateRoomDialog = () => {
     try {
       console.log("방 생성 데이터:", roomData);
 
-      setCreating(true)
+      setCreating(true);
       // 실제 API 호출 로직 필요
       sendCreateRoom(Number(maxPlayers), Number(timeLimit), {
         problemId: String(selectedProblem.problemId),
@@ -89,7 +89,8 @@ const CreateRoomDialog = () => {
   };
 
   // 버튼 활성화 조건
-  const isCreateButtonEnabled = (selectedProblem && maxPlayers && timeLimit) && !creating;
+  const isCreateButtonEnabled =
+    selectedProblem && maxPlayers && timeLimit && !creating;
 
   useEffect(() => {
     if (!isOpen && roomId > 0) {
@@ -105,7 +106,7 @@ const CreateRoomDialog = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>사건 파일 만들기</Button>
+        <Button variant="secondary">사건 파일 만들기</Button>
       </DialogTrigger>
 
       <DialogContent className="w-full max-w-lg">
@@ -190,6 +191,7 @@ const CreateRoomDialog = () => {
             취소
           </Button>
           <Button
+            variant="secondary"
             onClick={handleCreateRoom}
             disabled={!isCreateButtonEnabled}
             className={

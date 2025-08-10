@@ -1,13 +1,14 @@
 import {
   Card,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Clock, Users } from "lucide-react";
 import type { RoomSummary } from "@/types/room/roomSummary";
+import policeline from "@/assets/policeline.png";
 
 interface RoomCardProps {
   room: RoomSummary;
@@ -28,105 +29,147 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
       icon: "🌱",
       color: "bg-green-100 text-green-800",
       label: "🌱 쉬움",
+      tabColor: "bg-green-400",
     },
     NORMAL: {
       icon: "⚡",
       color: "bg-yellow-100 text-yellow-800",
       label: "⚡ 보통",
+      tabColor: "bg-yellow-400",
     },
     HARD: {
       icon: "🔥",
       color: "bg-orange-100 text-orange-800",
       label: "🔥 어려움",
+      tabColor: "bg-red-400",
     },
   };
 
-  // 게임방 상태 구분
-  const gameStateConfig = {
-    "WAITING": {
-      icon: "🟢",
-      color: "bg-blue-100 text-blue-800",
-      label: "🟢 대기 중",
-    },
-    "IN_GAME": {
-      icon: "🔴",
-      color: "bg-red-100 text-red-800",
-      label: "🔴 수사 중",
-    },
-  };
+  const isWaiting = room.gameState === "WAITING";
 
   return (
-    <Card
-      className="w-full max-w-sm cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-105"
-      onClick={handleClick}
-    >
-      <CardHeader>
-        {/* 방 번호 */}
-        <CardDescription className="flex flex-wrap gap-1 text-xs text-muted-foreground right-2">
-          사건번호 #{room.roomId}
-          {/* 방 상태 : 대기 중, 게임 중 */}
-          {/* 이후 뱃지 -> 테두리 색상으로 변경 */}
-          <Badge
-            variant="secondary"
-            className={gameStateConfig[room.gameState].color}
-          >
-            {gameStateConfig[room.gameState].label}
-          </Badge>
-        </CardDescription>
-
-        {/* 인원수, 제한시간 표시 */}
-        <div className="flex justify-between items-center w-full text-xs text-muted-foreground">
-          <div className="flex flex-wrap gap-1">
-            <Users className="w-3 h-3" />
-            <span className="w-3 h-3">
-              {room.currentPlayers}/{room.maxPlayers}명
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            <Clock className="w-3 h-3" />
-            <span className="w-3 h-3">{room.timeLimit}분</span>
-          </div>
-          <Badge
-            variant="secondary"
-            className={difficultyConfig[room.difficulty].color}
-          >
-            {difficultyConfig[room.difficulty].label}
-          </Badge>
-
-          <Badge variant="secondary">
-            {room.problemType === "ORIGINAL" ? "기존 사건" : "새로운 사건"}
-          </Badge>
+    <div className="relative group">
+      {/* 상태 라벨 */}
+      {/* <div className="absolute -top-2 -right-2 z-10">
+        <div
+          className={`${
+            gameStateConfig[room.gameState].color
+          } text-xs px-3 py-1 rounded-full font-semibold shadow-lg ${
+            isWaiting ? "animate-pulse" : ""
+          }`}
+        >
+          {gameStateConfig[room.gameState].label}
         </div>
-      </CardHeader>
+      </div> */}
 
-      <CardContent>
-        <div className="bg-muted rounded-md p-3 text-sm font-semibold truncate">
-          {room.title}
-        </div>
+      {/* 폴더 탭 효과 - 난이도에 따른 색상 */}
+      <div
+        className={`${
+          difficultyConfig[room.difficulty].tabColor
+        } h-6 w-20 rounded-t-lg relative mb-0 transition-all duration-300 hover:scale-100 group-hover:scale-105 group-hover:rotate-1 group-hover:-translate-y-1 transform pointer-events-none`}
+      >
+        <div className="absolute inset-0 bg-white/20 rounded-t-lg"></div>
+      </div>
 
-        {/* 장르태그 1~3개 */}
-        {room.genres.length > 0 && (
-          <div className="flex flex-wrap gap-1 pt-2 border-t">
-            {room.genres.slice(0, 3).map((genre, index) => (
-              <Badge key={index} variant="outline" className="text-xs">
-                {genre}
-              </Badge>
-            ))}
-            {room.genres.length > 3 && (
-              <Badge variant="outline" className="text-xs">
-                + {room.genres.length - 3}
-              </Badge>
-            )}
+      <Card
+        className={`w-full h-60 max-w-sm cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 -mt-0 rounded-tl-none transform hover:scale-105 hover:rotate-1 border-2 border-border ${
+          !isWaiting ? " cursor-not-allowed" : ""
+        } flex flex-col pb-60 relative overflow-hidden`}
+        onClick={handleClick}
+      >
+        {/* 폴리스 라인들 - 수사 중일 때만 표시 */}
+        {!isWaiting && (
+          <div className="absolute inset-0 z-20">
+            {/* 왼쪽 대각선 위 폴리스 라인 */}
+            <img
+              src={policeline}
+              alt="police line"
+              className="absolute top-1 -left-20 w-54 h-12 object-cover transform -rotate-45 opacity-60 group-hover:scale-110 group-hover:opacity-80 transition-all duration-300 filter brightness-110 group-hover:brightness-125"
+            />
+
+            {/* 오른쪽 대각선 아래 폴리스 라인 */}
+            <img
+              src={policeline}
+              alt="police line"
+              className="absolute -bottom-2 -right-15 w-54 h-12 object-cover transform -rotate-60 opacity-60 group-hover:scale-110 group-hover:opacity-80 transition-all duration-300 filter brightness-110 group-hover:brightness-125"
+            />
           </div>
         )}
-      </CardContent>
-      <CardFooter>
-        {/* 호스트 정보 */}
-        <div className="text-xs text-muted-foreground pt-1">
-          시니어 탐정: {room.hostName}
-        </div>s
-      </CardFooter>
-    </Card>
+        <CardHeader className="pb-3 flex-shrink-0">
+          <CardDescription className="text-xs text-muted-foreground mb-2">
+            사건번호 #{room.roomId}
+          </CardDescription>
+
+          {/* 제목과 장르 */}
+          <div className="flex justify-between items-start gap-2 mb-3 h-12 overflow-hidden">
+            <div
+              className="text-xl font-bold font-ownglyph flex-1 overflow-hidden"
+              style={{
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+              }}
+            >
+              {room.title}
+            </div>
+            {room.genres.length > 0 && (
+              <div className="flex flex-wrap gap-1 justify-end max-w-[120px]">
+                {room.genres.slice(0, 2).map((genre, index) => (
+                  <Badge key={index} variant="outline" className="text-xs">
+                    {genre}
+                  </Badge>
+                ))}
+                {room.genres.length > 2 && (
+                  <Badge variant="outline" className="text-xs">
+                    +{room.genres.length - 2}
+                  </Badge>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 정보 */}
+          <div className="flex justify-between items-center w-full text-xs text-muted-foreground">
+            <div className="flex items-center gap-1">
+              <Users className="w-3 h-3" />
+              <span>
+                {room.currentPlayers}/{room.maxPlayers}명
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              <span>{room.timeLimit}분</span>
+            </div>
+            <Badge variant="secondary" className="text-xs">
+              {room.problemType === "ORIGINAL" ? "기존 사건" : "새로운 사건"}
+            </Badge>
+            <Badge
+              variant="secondary"
+              className={difficultyConfig[room.difficulty].color}
+            >
+              {difficultyConfig[room.difficulty].label}
+            </Badge>
+          </div>
+        </CardHeader>
+
+        <CardFooter className="mt-auto pt-2 pb-2 ">
+          <Button
+            className={`w-full h-10 ${
+              isWaiting
+                ? "bg-secondary hover:bg-border text-gray-800"
+                : "bg-gray-500 text-white cursor-not-allowed"
+            }`}
+            disabled={!isWaiting}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isWaiting) handleClick();
+            }}
+          >
+            {isWaiting ? "수사하기" : "수사 중"}
+          </Button>
+        </CardFooter>
+      </Card>
+    </div>
   );
 };
 

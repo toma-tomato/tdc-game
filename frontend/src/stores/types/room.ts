@@ -4,7 +4,7 @@ import type { User } from "@/types/user";
 
 export interface RoomStoreType {
   roomId: number;
-  gameState: "WAITING" | "IN_GAME";
+  gameState: "WAITING" | "PLAYING";
   numPlayers: number;
   maxPlayers: number;
   hostId: number;
@@ -17,8 +17,10 @@ export interface RoomStoreType {
   resetRoom: () => void;
   joinPlayer: (newPlayer: User, currentPlayers: number) => void;
   leavePlayer: (targetUserId: number) => void;
-  leaveHost: (playersNewList: User[], newHostId: number) => void;
+  updateHost: (newHostUser: User, newHostId: number) => void;
+  updateSetting: (maxPlayers: number, timeLimit: number) => void;
   addChatting: (username: string, content: string, timestamp: string) => void;
   setHost: (room: { roomId: number; hostId: number; players: User[] }) => void;
-  updateStatus: (players: User[]) => void;
+  updatePlayerStatus: (players: User[]) => void;
+  updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;
 }

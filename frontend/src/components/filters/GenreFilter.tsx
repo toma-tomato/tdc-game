@@ -26,7 +26,7 @@ const GenreFilter = ({ selectedGenres, onGenreChange }: GenreFilterProps) => {
   };
 
   const getButtonText = () => {
-    if (selectedGenres.length === 0) return "장르 필터";
+    if (selectedGenres.length === 0) return "장르";
     if (selectedGenres.length === 1) return selectedGenres[0];
     return `장르 (${selectedGenres.length})`;
   };

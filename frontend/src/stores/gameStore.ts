@@ -20,6 +20,7 @@ const useGameStore = create<GameStoreType>()(
       currentTimer: 0,
 
       // 결과 정보
+      endReason: "TIMEOUT",
       winnerId: 0,
       winnerName: "",
       submitted_answer: "",
@@ -27,7 +28,8 @@ const useGameStore = create<GameStoreType>()(
       totalQuestionCount: 0,
 
       // 기타 정보
-      nextInteractionId: 1,
+      nextInteractionId: 1, // Interaction 표시용
+      resultOpen: false, // Modal Open 용
 
       gameStart: (
         roomId,
@@ -94,30 +96,41 @@ const useGameStore = create<GameStoreType>()(
           };
         }),
 
-      turnOver: (targetUserId) =>
-        set((state) => ({
-          currentPlayer:
-            state.players.find((p) => p.id === targetUserId) ?? null,
-        })),
+      turnOver: (targetUserId, nextPlayerNickname) =>
+        set((state) => {
+          if (
+            nextPlayerNickname ==
+            state.players.find((p) => p.id === targetUserId)?.name
+          ) {
+            return { currentPlayer: nextPlayerNickname };
+          } else {
+            return { currentPlayer: "Unknown" };
+          }
+        }),
 
       syncTimer: (remainingTime) => set({ currentTimer: remainingTime }),
 
-      gameOver: (userId, nickname, content, questionCnt, playTime) =>
+      setResultOpen: (open) => set(() => ({ resultOpen: open })),
+
+      gameOver: (endReason, userId, nickname, content, questionCnt, playTime) =>
         set(() => ({
+          endReason,
           winnerId: userId,
           winnerName: nickname,
-          submitted_answer: content,
+          submitted_answer: content ?? "",
           playTime: playTime,
           totalQuestionCount: questionCnt,
+          resultOpen: true,
         })),
 
-      gameClosed: () =>
+      clearGameData: () =>
         set(() => ({
           players: [],
           currentQuestion: null,
           gameHistory: [],
           currentTimer: 0,
           nextInteractionId: 1,
+          resultOpen: false,
         })),
     }),
     {
@@ -128,6 +141,14 @@ const useGameStore = create<GameStoreType>()(
         remainingQuestions: state.remainingQuestions,
         totalQuestions: state.totalQuestions,
         currentPlayer: state.currentPlayer,
+
+        // 결과 저장
+        resultOpen: state.resultOpen,
+        winnerId: state.winnerId,
+        winnerName: state.winnerName,
+        submitted_answer: state.submitted_answer,
+        playTime: state.playTime,
+        totalQuestionCount: state.totalQuestionCount,
       }),
     }
   )

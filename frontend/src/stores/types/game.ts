@@ -14,9 +14,10 @@ export interface GameStoreType {
   gameHistory: Interaction[];
 
   // 결과 정보
-  submitted_answer: string;
+  endReason: "CORRECT_ANSWER" | "TIMEOUT" | "MANUAL";
   winnerId: number;
   winnerName: string;
+  submitted_answer: string;
   playTime: string;
   totalQuestionCount: number;
 
@@ -25,6 +26,7 @@ export interface GameStoreType {
 
   // State Logic 별도
   nextInteractionId: number;
+  resultOpen: boolean; // Modal Open 용
 
   gameStart: (
     roomId: number,
@@ -46,14 +48,16 @@ export interface GameStoreType {
     content: string,
     replyContent: AnswerStatus
   ) => void;
-  turnOver: (targetUserId: number) => void;
+  turnOver: (targetUserId: number, nextPlayerNickname: string) => void;
   syncTimer: (remainingTime: number) => void;
+  setResultOpen: (open: boolean) => void;
   gameOver: (
+    endReason: "CORRECT_ANSWER" | "TIMEOUT" | "MANUAL",
     userId: number,
     nickname: string,
     content: string,
     questionCnt: number,
     playTime: string
   ) => void;
-  gameClosed: () => void;
+  clearGameData: () => void;
 }
