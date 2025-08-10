@@ -5,6 +5,9 @@ import com.ssafy.backend.game.dto.GameInfoResultDto;
 import com.ssafy.backend.game.dto.PlayersUpdatedEvent;
 import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.game.service.GameTimerService;
+import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.memory.repository.RoomRepository;
+import com.ssafy.backend.room.dto.response.RoomResponse;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +21,7 @@ public class GameEventListener {
     private final GameTimerService gameTimerService;
     private final WebSocketNotificationService webSocketNotificationService;
     private final GameService gameService;
+    private final RoomRepository roomRepository;
 
     // 게임 시작
     @EventListener
@@ -31,26 +35,49 @@ public class GameEventListener {
         // 게임 시작 알림 전송
         webSocketNotificationService.sendToTopic(
                 "/topic/games/" + event.getRoomId(),
-                "GAME_STARTED", GameInfoResultDto.createGameInfoResultDto(event.getTimeLimit(), event.getGameInfoResponseDto())
+                "GAME_STARTED",
+                GameInfoResultDto.createGameInfoResultDto(event.getTimeLimit(), event.getGameInfoResponseDto())
         );
     }
 
     // 게임 종료
+//    @EventListener
+//    public void handleGameEnd(EndResponseDto endResponseDto) {
+//        // playTime 설정
+//        String playTime = gameTimerService.getElapsedTimeFormatted(endResponseDto.getRoomId());
+//        endResponseDto.setPlayTime(playTime);
+//
+//        // 타이머 삭제
+//        gameTimerService.cancelGameTimer(endResponseDto.getRoomId());
+//
+//        // 게임 종료를 모든 사용자에게 broadcast
+//        webSocketNotificationService.sendToTopic(
+//                "/topic/games/" + endResponseDto.getRoomId(),
+//                "END_GAME",
+//                EndResponseDto.createEndResponseDto(endResponseDto)
+//        );
+//    }
     @EventListener
     public void handleGameEnd(EndResponseDto endResponseDto) {
-        // playTime 설정
-        String playTime = gameTimerService.getElapsedTimeFormatted(endResponseDto.getRoomId());
-        endResponseDto.setPlayTime(playTime);
+        // 게임 종료 브로드캐스트
+        webSocketNotificationService.sendToTopic("/topic/games/" + endResponseDto.getRoomId(), "END_GAME",
+                endResponseDto);
 
-        // 타이머 삭제
-        gameTimerService.cancelGameTimer(endResponseDto.getRoomId());
+        // 대기방 전환 처리
+        handleGameEndTransition(endResponseDto.getRoomId());
+    }
 
-        // 게임 종료를 모든 사용자에게 broadcast
-        webSocketNotificationService.sendToTopic(
-                "/topic/games/" + endResponseDto.getRoomId(),
-                "END_GAME",
-                EndResponseDto.createEndResponseDto(endResponseDto)
-        );
+    private void handleGameEndTransition(Long roomId) {
+        try {
+            Room room = roomRepository.findById(roomId);
+            if (room != null) {
+                // 대기방으로 전환된 방 정보 브로드캐스트 (정답 포함)
+                RoomResponse roomResponse = RoomResponse.from(room, true);
+                webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "ROOM_UPDATED", roomResponse);
+            }
+        } catch (Exception e) {
+            log.error("게임 종료 후 대기방 전환 실패: roomId={}, error={}", roomId, e.getMessage());
+        }
     }
 
     // 참가자 리스트 변경

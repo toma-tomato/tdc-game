@@ -15,7 +15,7 @@ public class Player {
     private final String nickname;
 
     private PlayerRole role; // HOST, PARTICIPANT
-    private PlayerState state; // READY, PLAYING, DISCONNECTED
+    private PlayerState state; // READY, gitPLAYING, DISCONNECTED
     private ReadyState readyState; // READY, WAITING
     private int answerAttempts = 3;  // 남은 정답 시도 횟수
 

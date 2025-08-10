@@ -491,7 +491,7 @@ public class GameService {
         room.setCurrentGame(null);
 
         // room 상태 변경
-        room.setState(RoomState.RESULT);
+        room.setState(RoomState.WAITING);
 
         // player 상태 변경
         room.getPlayers().values().forEach(player -> {
