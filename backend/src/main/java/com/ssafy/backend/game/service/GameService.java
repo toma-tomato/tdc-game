@@ -356,11 +356,18 @@ public class GameService {
             if (judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT || game.getRemainingGuess() <= 0) {
                 Problem problem = room.getSelectedProblem();
 
+                // 정답자 정보 가져오기 (게임 참가자에서)
+                String winnerNickname = null;
+                if (judgeRequestDto.getSenderId() != null && 
+                    game.getPlayers().containsKey(judgeRequestDto.getSenderId())) {
+                    winnerNickname = game.getPlayers().get(judgeRequestDto.getSenderId()).getNickname();
+                }
+
                 EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem,
                         game.getRemainingQuestions(),
                         judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER"
                                 : "EXHAUSTED_ATTEMPTS",
-                        judgeRequestDto.getSenderId(), nickname, judgeRequestDto.getGuess());
+                        judgeRequestDto.getSenderId(), winnerNickname, judgeRequestDto.getGuess());
 
                 // 게임 종료 이벤트 발행
                 eventPublisher.publishEvent(endResponseDto);
