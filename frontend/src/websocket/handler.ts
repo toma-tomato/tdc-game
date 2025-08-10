@@ -222,7 +222,16 @@ export function onRoomSetting(response: WebsocketResponse) {
       break;
     }
 
-    // 방 설정 변경 알림
+    // 방 설정 변경 알림 (개인)
+    case "ROOM_SETTINGS_UPDATED": {
+      console.log(payload);
+      if (payload.updatedSettings) {
+        updateSetting(payload.updatedSettings.maxPlayers, payload.updatedSettings.timeLimit);
+      }
+      break;
+    }
+
+    // 방 설정 변경 알림 (브로드캐스트)
     case "ROOM_SETTINGS_CHANGED": {
       console.log(payload);
       updateSetting(payload.maxPlayers, payload.timeLimit);
