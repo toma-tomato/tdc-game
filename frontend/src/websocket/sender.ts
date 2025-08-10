@@ -77,7 +77,7 @@ export function sendChangeSettings(
   maxPlayers: number,
   timeLimit: number
 ) {
-  publishWS(`/app/room/ready`, { roomId, maxPlayers, timeLimit });
+  publishWS(`/app/room/settings`, { roomId, maxPlayers, timeLimit });
 }
 
 // 방장 권한 이양 발신 WS
