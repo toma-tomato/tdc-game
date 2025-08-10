@@ -6,6 +6,8 @@ import { sendReady } from "@/websocket/sender";
 import { useState } from "react";
 import { Info } from "lucide-react";
 import HowToDialog from "../dialogs/HowToDialog";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const PlayerButtonSet = () => {
   const players = useRoomStore((state) => state.players);
@@ -15,12 +17,33 @@ const PlayerButtonSet = () => {
   const isReady =
     players.find((player) => player.id === myUserId)?.status === "READY";
 
+  const [isHowToOpen, setIsHowToOpen] = useState(false);
+
   const onToggleReady = () => {
+    // 🎯 준비 상태 변경 추적 (함수 맨 윗부분)
+    const readyPlayersCount = players.filter(p => p.status === "READY").length;
+    const totalPlayersCount = players.filter(p => p.name !== "").length;
+
+    track("game_player_ready_toggled", {
+      is_ready: !isReady, // 토글 후 상태
+      ready_players_count: !isReady ? readyPlayersCount + 1 : readyPlayersCount - 1,
+      total_players_count: totalPlayersCount,
+      timestamp: getKoreanTimestamp(),
+    });
+
     console.log("sended");
     sendReady(roomId, !isReady);
   };
 
-  const [isHowToOpen, setIsHowToOpen] = useState(false);
+  const handleHowToOpen = () => {
+    // 🎯 게임 가이드 버튼 클릭 추적
+    track("player_guide_opened", {
+      room_id: roomId,
+      timestamp: getKoreanTimestamp(),
+    });
+    
+    setIsHowToOpen(true);
+  };
 
   return (
     <Card className="p-6 grid grid-rows-[auto_1fr_1fr] gap-6 h-full">
@@ -29,7 +52,7 @@ const PlayerButtonSet = () => {
         variant="ghost"
         size="sm"
         className="w-full h-8 p-2 hover:bg-gray-100 rounded-lg flex items-center justify-start gap-2"
-        onClick={() => setIsHowToOpen(true)}
+        onClick={handleHowToOpen}
       >
         <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
         <span className="text-sm text-gray-600 leading-none">게임 가이드</span>
