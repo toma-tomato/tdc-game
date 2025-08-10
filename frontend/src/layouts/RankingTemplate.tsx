@@ -2,16 +2,16 @@ import RealTimeRanking from "@/components/ranking/RealTimeRanking";
 
 const RankingTemplate = () => {
   return (
-    <div className="min-h-screen bg-primary pt-10">
-      <div className="text-center py-1 px-4">
+    <div className=" bg-primary pt-10">
+      {/* <div className="text-center py-1 px-4">
         <h1 className="text-gray text-pc-title-lg md:text-5xl font-bold mb-4 font-ownglyph">
           실시간 랭킹
         </h1>
-      </div>
+      </div> */}
 
       {/* 메인 컨텐츠 영역 */}
       <div className="max-w-[1440px] mx-auto px-4 pb-16">
-        <div className="bg-white rounded-xl border border-white/10 p-8">
+        <div className="bg-white rounded-xl border border-white/10 p-8 h-[calc(100vh-200px)] overflow-hidden">
           <RealTimeRanking
             limit={10}
             autoRefresh={true}

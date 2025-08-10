@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "@/services/api/apiClient";
 import type { ProblemRank, RankingResponse } from "@/types/problem/ranking";
-import { Loader2, Trophy, Medal, Award, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/shadcn/utils";
 import TDC_image from "@/assets/TDC_image.svg";
+import { useNavigate } from "react-router-dom";
 
 interface RealTimeRankingProps {
   limit?: number;
@@ -20,6 +21,7 @@ const RealTimeRanking = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+  const navigate = useNavigate();
 
   const fetchRanking = async () => {
     setLoading(true);
@@ -41,6 +43,11 @@ const RealTimeRanking = ({
     }
   };
 
+  const handleProblemClick = (problemId: number) => {
+    console.log(`문제 ${problemId}번 클릭 - 로비로 이동`);
+    navigate("/lobby");
+  };
+
   useEffect(() => {
     fetchRanking();
 
@@ -49,19 +56,6 @@ const RealTimeRanking = ({
       return () => clearInterval(interval);
     }
   }, [autoRefresh, refreshInterval]);
-
-  const getRankIcon = (rank: number) => {
-    switch (rank) {
-      case 1:
-        return <Trophy className="w-5 h-5 text-yellow-500" />;
-      case 2:
-        return <Medal className="w-5 h-5 text-gray-400" />;
-      case 3:
-        return <Award className="w-5 h-5 text-amber-600" />;
-      default:
-        return null;
-    }
-  };
 
   const getRankColor = (rank: number) => {
     switch (rank) {
@@ -127,9 +121,9 @@ const RealTimeRanking = ({
   }
 
   return (
-    <div className="w-full">
-      {/* 헤더 */}
-      <div className="flex items-center justify-between mb-6">
+    <div className="w-full h-full flex flex-col">
+      {/* 헤더*/}
+      <div className="flex items-center justify-between mb-6 flex-shrink-0">
         <button
           onClick={fetchRanking}
           disabled={loading}
@@ -145,19 +139,20 @@ const RealTimeRanking = ({
         </div>
       </div>
 
-      {/* 랭킹 리스트 */}
-      <div className="space-y-3">
-        {ranks.map((rank) => (
-          <div
-            key={`${rank.problemId}-${rank.rank}`}
-            className={cn(
-              "flex items-center p-4 rounded-lg border transition-all duration-200 hover:shadow-md bg-white/5 backdrop-blur-sm border-white/10",
-              getRankColor(rank.rank)
-            )}
-          >
-            {/* 순위 */}
-            <div className="flex items-center justify-center w-12 h-12 mr-4">
-              {getRankIcon(rank.rank) || (
+      {/* 랭킹 리스트  */}
+      <div className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-blue-400 scrollbar-track-transparent hover:scrollbar-thumb-blue-300">
+        <div className="space-y-3 pb-4">
+          {ranks.map((rank) => (
+            <div
+              key={`${rank.problemId}-${rank.rank}`}
+              onClick={() => handleProblemClick(rank.problemId)}
+              className={cn(
+                "flex items-center p-4 rounded-lg border transition-all duration-200 hover:shadow-md bg-white/5 backdrop-blur-sm border-white/10 cursor-pointer",
+                getRankColor(rank.rank)
+              )}
+            >
+              {/* 순위 */}
+              <div className="flex items-center justify-center w-12 h-12 mr-4">
                 <span
                   className={cn(
                     "text-lg font-bold text-gray",
@@ -172,30 +167,30 @@ const RealTimeRanking = ({
                 >
                   {rank.rank}
                 </span>
-              )}
-            </div>
+              </div>
 
-            {/* 문제 정보 */}
-            <div className="flex-1">
-              <div className="font-semibold text-2xl text-gray font-ownglyph">
-                {rank.title || `문제 #${rank.problemId}`}
+              {/* 문제 정보 */}
+              <div className="flex-1">
+                <div className="font-semibold text-2xl text-gray font-ownglyph">
+                  {rank.title || `문제 #${rank.problemId}`}
+                </div>
+                <div className="text-sm text-gray/60 font-ownglyph">
+                  문제 #{rank.problemId}
+                </div>
               </div>
-              <div className="text-sm text-gray/60 font-ownglyph">
-                문제 #{rank.problemId}
-              </div>
-            </div>
 
-            {/* 통계 정보 */}
-            <div className="text-right">
-              <div className="text-xl font-bold text-gray font-ownglyph">
-                {rank.playCount?.toLocaleString() || 0}회 플레이
-              </div>
-              <div className="text-sm text-gray/60 font-ownglyph">
-                좋아요 {rank.likes?.toLocaleString() || 0}개
+              {/* 통계 정보 */}
+              <div className="text-right">
+                <div className="text-xl font-bold text-gray font-ownglyph">
+                  {rank.playCount?.toLocaleString() || 0}회 플레이
+                </div>
+                <div className="text-sm text-gray/60 font-ownglyph">
+                  좋아요 {rank.likes?.toLocaleString() || 0}개
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );
