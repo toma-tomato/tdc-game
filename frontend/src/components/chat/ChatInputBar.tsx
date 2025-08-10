@@ -8,6 +8,7 @@ import { sendChat } from "@/websocket/sender";
 const ChatInputBar = () => {
   const roomId = useRoomStore((state) => state.roomId);
   const [chatInput, setChatInput] = useState("");
+  const [isComposing, setIsComposing] = useState(false);
 
   const onContentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setChatInput(e.target.value);
@@ -24,11 +25,14 @@ const ChatInputBar = () => {
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !isComposing) {
       e.preventDefault();
       onAddChat();
     }
   };
+
+  const onCompositionStart = () => setIsComposing(true);
+  const onCompositionEnd = () => setIsComposing(false);
 
   return (
     <div className="flex flex-row gap-3 w-full p-3 border-t border-gray-200">
@@ -36,6 +40,8 @@ const ChatInputBar = () => {
         value={chatInput}
         onChange={onContentChange}
         onKeyDown={onKeyDown}
+        onCompositionStart={onCompositionStart}
+        onCompositionEnd={onCompositionEnd}
         placeholder="메시지를 입력하세요..."
         className="flex-1"
       />
