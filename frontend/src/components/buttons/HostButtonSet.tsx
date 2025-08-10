@@ -16,7 +16,7 @@ const HostButtonSet = () => {
   return (
     <Card className="p-6 grid grid-rows-3 gap-8">
       <ChangeRoomSettingDialog />
-      <ChangeProblemDrawer />      
+      <ChangeProblemDrawer />
       <Button
         variant="outline"
         className="h-full text-[24px] cursor-pointer"

@@ -1,213 +1,223 @@
 import { useEffect, useState } from "react";
-
-import {
-  Dialog,
-  DialogContent,
-  DialogTrigger,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "../ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import CustomModal from "@/components/ui/custom-modal";
 
 import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
-import ProblemDrawer from "../drawers/ProblemDrawer";
-// import ProblemDialog from "./ProblemDialog";
+import ProblemSelectionStep from "../problem/ProblemSelectionStep";
 
-import type { SelectedProblem } from "@/types/problem/problem";
-import type { CreateRoomRequest } from "@/types/room/roomRequest";
-import { sendCreateRoom } from "@/websocket/sender";
+import type { Problem } from "@/types/problem/problem";
+import { apiClient } from "@/services/api/apiClient";
 import { useNavigate } from "react-router-dom";
 import useRoomStore from "@/stores/roomStore";
 
 const CreateRoomDialog = () => {
-  const [selectedProblem, setSelectedProblem] =
-    useState<SelectedProblem | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const [maxPlayers, setMaxPlayers] = useState<string>("");
   const [timeLimit, setTimeLimit] = useState<string>("");
-  const [isOpen, setIsOpen] = useState(false);
+  const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
+  const [currentStep, setCurrentStep] = useState(1);
   const navigate = useNavigate();
   const roomId = useRoomStore((state) => state.roomId);
-  const [creating, setCreating] = useState(false); // 중복 클릭 방지용
+  const [creating, setCreating] = useState(false);
 
-  // ProblemDrawer에서 선택된 사건 정보를 받는 핸들러
-  const handleProblemSelect = (problem: SelectedProblem) => {
+  const totalSteps = 2;
+
+  // 기존 사건 선택 핸들러
+  const handleProblemSelect = (problem: Problem) => {
     setSelectedProblem(problem);
-    console.log("선택된 사건:", problem);
+    setCurrentStep(totalSteps);
   };
 
-  // 방 생성 핸들러
-  const handleCreateRoom = () => {
-    if (!selectedProblem || !maxPlayers || !timeLimit) {
-      alert("모든 정보를 입력해주세요.");
-      return;
-    }
-
-    const roomData: CreateRoomRequest = {
-      title: selectedProblem.title,
-      maxPlayers: parseInt(maxPlayers),
-      timeLimit: parseInt(timeLimit),
-      problemInfo: selectedProblem,
-    };
-
-    try {
-      console.log("방 생성 데이터:", roomData);
-
-      setCreating(true)
-      // 실제 API 호출 로직 필요
-      sendCreateRoom(Number(maxPlayers), Number(timeLimit), {
-        problemId: String(selectedProblem.problemId),
-        problemType: selectedProblem.problemType,
-      });
-
-      handleCloseDialog();
-    } catch (error) {
-      console.error("사건 파일 생성 실패:", error);
-      alert("사건 파일 생성에 실패했습니다.");
-    }
+  // 새로운 사건 생성 핸들러
+  const handleCustomSubmit = (customData: Problem) => {
+    setSelectedProblem(customData);
+    setCurrentStep(totalSteps);
   };
 
-  // 다이얼로그 닫기 및 상태 초기화
+  // 다이얼로그 닫기 핸들러
   const handleCloseDialog = () => {
     setIsOpen(false);
     setSelectedProblem(null);
     setMaxPlayers("");
     setTimeLimit("");
+    setCurrentStep(1);
   };
 
-  // 선택된 사건 초기화
-  const handleClearProblem = () => {
-    setSelectedProblem(null);
+  // 다음 단계로 이동
+  const handleNextStep = () => {
+    if (currentStep === 1 && (!maxPlayers || !timeLimit)) {
+      alert("방 설정을 완료해주세요.");
+      return;
+    }
+    setCurrentStep((prev) => Math.min(prev + 1, totalSteps));
   };
 
-  // 난이도 표기
-  const difficultyConfig = {
-    EASY: { icon: "🌱", label: "쉬움" },
-    NORMAL: { icon: "⚡", label: "보통" },
-    HARD: { icon: "🔥", label: "어려움" },
+  // 이전 단계로 이동
+  const handlePrevStep = () => {
+    setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
-  // 버튼 활성화 조건
-  const isCreateButtonEnabled = (selectedProblem && maxPlayers && timeLimit) && !creating;
+  // 방 생성 핸들러
+  const handleCreateRoom = async () => {
+    if (!selectedProblem || !maxPlayers || !timeLimit || creating) return;
+
+    setCreating(true);
+    try {
+      const requestBody = {
+        problemId: selectedProblem.problemId,
+        maxPlayers: parseInt(maxPlayers),
+        timeLimit: parseInt(timeLimit),
+      };
+      const response = await apiClient.post("/rooms", requestBody);
+      const newRoomId = (response as { roomId: number }).roomId;
+      useRoomStore.getState().setRoom({
+        roomId: newRoomId,
+        gameState: "WAITING",
+        maxPlayers: parseInt(maxPlayers),
+        numPlayers: 1,
+        hostId: 0,
+        participants: [],
+        timeLimit: parseInt(timeLimit),
+      });
+      navigate(`/room/${newRoomId}`);
+      setIsOpen(false);
+    } catch (error) {
+      console.error("Failed to create room:", error);
+      alert("방 생성에 실패했습니다.");
+    } finally {
+      setCreating(false);
+      setCurrentStep(1);
+    }
+  };
+
+  // 방 생성 버튼 활성화 조건
+  const isCreateButtonEnabled =
+    selectedProblem && maxPlayers && timeLimit && !creating;
 
   useEffect(() => {
     if (!isOpen && roomId > 0) {
-      navigate(`/room/${roomId}`, { replace: true });
-      // 필요 시 다이얼로그 초기화
-      setSelectedProblem(null);
-      setMaxPlayers("");
-      setTimeLimit("");
-      setCreating(false);
+      useRoomStore.getState().resetRoom();
     }
   }, [roomId, isOpen, navigate]);
 
+  const renderStepContent = () => {
+    switch (currentStep) {
+      case 1:
+        return (
+          <div className="space-y-6">
+            <h3 className="font-semibold text-lg">방 설정</h3>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">최대 인원</label>
+                <PersonSelect
+                  value={maxPlayers}
+                  onValueChange={setMaxPlayers}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">제한 시간</label>
+                <TimeSelect value={timeLimit} onValueChange={setTimeLimit} />
+              </div>
+            </div>
+          </div>
+        );
+      case 2:
+        return (
+          <ProblemSelectionStep
+            onProblemSelect={handleProblemSelect}
+            onCustomSubmit={handleCustomSubmit}
+            showConfirmButton={true}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="secondary">사건 파일 만들기</Button>
-      </DialogTrigger>
+    <>
+      <Button
+        className="bg-point-300 text-white hover:bg-point-500"
+        onClick={() => setIsOpen(true)}
+      >
+        사건 파일 만들기
+      </Button>
 
-      <DialogContent className="w-full max-w-lg">
-        <DialogHeader className="text-center">
-          <DialogTitle>파일 정보 입력</DialogTitle>
-        </DialogHeader>
+      <CustomModal
+        isOpen={isOpen}
+        onClose={handleCloseDialog}
+        title="사건 파일 만들기"
+        width={1000}
+        height="90vh"
+        showCancelButton={false}
+      >
+        {/* 진행률 표시 */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <span className="text-sm font-medium text-gray-700">
+                단계 {currentStep} / {totalSteps}
+              </span>
+              <span className="text-sm text-gray-600">
+                {currentStep === 1 ? "방 설정" : "사건 선택"}
+              </span>
+            </div>
+            {currentStep > 1 && (
+              <Button variant="outline" size="sm" onClick={handlePrevStep}>
+                <ChevronLeft className="w-4 h-4 mr-2" />
+                이전
+              </Button>
+            )}
+          </div>
+          <Progress value={(currentStep / totalSteps) * 100} className="h-3" />
+        </div>
 
-        {/* 인원, 제한시간 설정 */}
-        <div className="space-y-3">
-          <div className="flex gap-2">
-            <PersonSelect value={maxPlayers} onValueChange={setMaxPlayers} />
-            <TimeSelect value={timeLimit} onValueChange={setTimeLimit} />
+        {/* 단계별 컨텐츠 */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          {renderStepContent()}
+        </div>
+
+        {/* 하단 버튼들 */}
+        <div className="flex justify-end items-center pt-4 border-t">
+          <div className="flex gap-3">
+            {currentStep < totalSteps ? (
+              <Button
+                onClick={handleNextStep}
+                className="bg-point-300 hover:bg-point-500 text-white"
+              >
+                다음
+                <ChevronRight className="w-4 h-4 ml-2" />
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={handleCreateRoom}
+                disabled={!isCreateButtonEnabled}
+                className="bg-point-300 hover:bg-point-500 text-white disabled:bg-gray-300 disabled:text-gray-500"
+              >
+                사건 파일 생성
+                {!isCreateButtonEnabled && (
+                  <span className="ml-1 text-xs">
+                    ({!selectedProblem ? "사건" : !maxPlayers ? "인원" : "시간"}{" "}
+                    선택 필요)
+                  </span>
+                )}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={handleCloseDialog}
+              className="border-gray-300 text-gray-700 hover:bg-gray-50"
+            >
+              취소
+            </Button>
           </div>
         </div>
-
-        <div className="bg-muted rounded-md p-4 text-sm">
-          {selectedProblem ? (
-            <div className="space-y-3">
-              <div className="flex justify-between items-start">
-                <h4 className="font-semibold text-base">
-                  {selectedProblem.title}
-                </h4>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleClearProblem}
-                  className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
-                >
-                  ✕
-                </Button>
-              </div>
-
-              <p className="text-xs text-gray-600 line-clamp-2">
-                {selectedProblem.content}
-              </p>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-xs">
-                    {difficultyConfig[selectedProblem.difficulty].icon}{" "}
-                    {difficultyConfig[selectedProblem.difficulty].label}
-                  </Badge>
-                  <Badge variant="outline" className="text-xs">
-                    {selectedProblem.problemType === "ORIGINAL"
-                      ? "기존 사건"
-                      : "새로운 사건"}
-                  </Badge>
-                </div>
-
-                {selectedProblem.likes && (
-                  <div className="text-xs text-gray-500">
-                    👍 {selectedProblem.likes}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex gap-1 flex-wrap">
-                {selectedProblem.genres.map((genre, index) => (
-                  <Badge
-                    key={index}
-                    variant="outline"
-                    className="text-xs px-1 py-0"
-                  >
-                    {genre}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="text-center text-gray-500 py-4">
-              <p>선택된 사건 정보가 여기에 표시됩니다.</p>
-            </div>
-          )}
-        </div>
-
-        {/* 사건 고르기 버튼 */}
-        <ProblemDrawer onProblemSelect={handleProblemSelect} />
-
-        {/* 취소, 방 생성 - 조건에 안 맞으면 방을 만들 수 없음 */}
-        <div className="flex justify-end gap-2 mt-6">
-          <Button variant="ghost" onClick={handleCloseDialog}>
-            취소
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={handleCreateRoom}
-            disabled={!isCreateButtonEnabled}
-            className={
-              !isCreateButtonEnabled ? "opacity-50 cursor-not-allowed" : ""
-            }
-          >
-            사건 파일 생성
-            {!isCreateButtonEnabled && (
-              <span className="ml-1 text-xs">
-                ({!selectedProblem ? "사건" : !maxPlayers ? "인원" : "시간"}{" "}
-                선택 필요)
-              </span>
-            )}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </CustomModal>
+    </>
   );
 };
 

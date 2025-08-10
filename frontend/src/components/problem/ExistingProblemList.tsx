@@ -14,80 +14,83 @@ interface ExistingProblemListProps {
   onSelect: (problemId: string) => void;
 }
 
-
 const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [filters, setFilters] = useState({
     searchQuery: "",
     difficulties: [] as ("EASY" | "NORMAL" | "HARD")[],
     genres: [] as string[],
-    source: "" as "" | "CUSTOM" | "ORIGINAL"
+    source: "" as "" | "CUSTOM" | "ORIGINAL",
   });
   const [loading, setLoading] = useState(false);
 
   const fetchAllProblems = async (filterParams: typeof filters) => {
-  try {
-    setLoading(true);
-    let allProblems: Problem[] = [];
-    let cursor: number | null = null;
-    let hasNext = true;
-    let requestCount = 0;
-    const maxRequests = 10; // 무한 루프 방지
+    try {
+      setLoading(true);
+      let allProblems: Problem[] = [];
+      let cursor: number | null = null;
+      let hasNext = true;
+      let requestCount = 0;
+      const maxRequests = 10; // 무한 루프 방지
 
-    while (hasNext && requestCount < maxRequests) {
-      requestCount++;
-      
-      const params: ProblemSearchParams = {
-        size: 50,
-        cursor: cursor ?? undefined,
-        keyword: filterParams.searchQuery || undefined,
-        difficulty: filterParams.difficulties.length === 1 ? filterParams.difficulties[0] : undefined,
-        genre: filterParams.genres.length > 0 ? filterParams.genres.join(",") : undefined,
-        source: filterParams.source || undefined,
-      };
+      while (hasNext && requestCount < maxRequests) {
+        requestCount++;
 
-      try {
-        const data = await apiClient.get<{
-          problemList: Problem[];
-          nextCursor: number | null;
-          hasNext: boolean;
-        }>("/problems/search", params);
+        const params: ProblemSearchParams = {
+          size: 50,
+          cursor: cursor ?? undefined,
+          keyword: filterParams.searchQuery || undefined,
+          difficulty:
+            filterParams.difficulties.length === 1
+              ? filterParams.difficulties[0]
+              : undefined,
+          genre:
+            filterParams.genres.length > 0
+              ? filterParams.genres.join(",")
+              : undefined,
+          source: filterParams.source || undefined,
+        };
 
-        if (data.problemList && Array.isArray(data.problemList)) {
-          allProblems = [...allProblems, ...data.problemList];
-        }
-        
-        cursor = data.nextCursor;
-        hasNext = data.hasNext && data.hasNext === true;
-        
-        // 데이터가 없으면 루프 종료
-        if (!data.problemList || data.problemList.length === 0) {
+        try {
+          const data = await apiClient.get<{
+            problemList: Problem[];
+            nextCursor: number | null;
+            hasNext: boolean;
+          }>("/problems/search", params);
+
+          if (data.problemList && Array.isArray(data.problemList)) {
+            allProblems = [...allProblems, ...data.problemList];
+          }
+
+          cursor = data.nextCursor;
+          hasNext = data.hasNext && data.hasNext === true;
+
+          // 데이터가 없으면 루프 종료
+          if (!data.problemList || data.problemList.length === 0) {
+            hasNext = false;
+          }
+        } catch (apiError) {
+          console.error(`API 요청 #${requestCount} 실패:`, apiError);
           hasNext = false;
+          break;
         }
-      } catch (apiError) {
-        console.error(`API 요청 #${requestCount} 실패:`, apiError);
-        hasNext = false;
-        break;
       }
+
+      setProblems(allProblems);
+    } catch (err) {
+      console.error("문제 목록 불러오기 실패:", err);
+      setProblems([]); // 에러 시 빈 배열로 설정
+    } finally {
+      setLoading(false);
     }
-
-    setProblems(allProblems);
-  } catch (err) {
-    console.error("문제 목록 불러오기 실패:", err);
-    setProblems([]); // 에러 시 빈 배열로 설정
-  } finally {
-    setLoading(false);
-  }
-};
-
-
+  };
 
   useEffect(() => {
     fetchAllProblems(filters);
   }, [filters]);
 
   return (
-    <div className="w-1/2 border-r pr-4 overflow-y-auto space-y-4">
+    <div className="overflow-y-auto space-y-4">
       <SearchFilter
         searchQuery={filters.searchQuery}
         onSearchChange={(query) =>
@@ -97,33 +100,52 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
       />
 
       <div className="flex gap-2 items-center flex-wrap">
-        <DifficultyFilter
-          selectedDifficulties={filters.difficulties}
-          onDifficultyChange={(d) =>
-            setFilters((prev) => ({ ...prev, difficulties: d }))
-          }
-        />
-        <GenreFilter
-          selectedGenres={filters.genres}
-          onGenreChange={(g) =>
-            setFilters((prev) => ({ ...prev, genres: g }))
-          }
-        />
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <DifficultyFilter
+              selectedDifficulties={filters.difficulties}
+              onDifficultyChange={(d) =>
+                setFilters((prev) => ({ ...prev, difficulties: d }))
+              }
+            />
+          </div>
+          <div className="flex-1">
+            <GenreFilter
+              selectedGenres={filters.genres}
+              onGenreChange={(g) =>
+                setFilters((prev) => ({ ...prev, genres: g }))
+              }
+            />
+          </div>
+        </div>
         <select
           value={filters.source}
-          onChange={e => setFilters(prev => ({ ...prev, source: e.target.value as "CUSTOM" | "ORIGINAL" | "" }))}
+          onChange={(e) =>
+            setFilters((prev) => ({
+              ...prev,
+              source: e.target.value as "CUSTOM" | "ORIGINAL" | "",
+            }))
+          }
           className="text-xs h-8 border rounded px-2"
         >
           <option value="">전체</option>
           <option value="CUSTOM">창작</option>
           <option value="ORIGINAL">기본</option>
         </select>
-        {(filters.searchQuery || filters.difficulties.length > 0 || filters.genres.length > 0 || filters.source) && (
+        {(filters.searchQuery ||
+          filters.difficulties.length > 0 ||
+          filters.genres.length > 0 ||
+          filters.source) && (
           <Button
             variant="ghost"
             className="text-xs h-8"
             onClick={() =>
-              setFilters({ searchQuery: "", difficulties: [], genres: [], source: "" })
+              setFilters({
+                searchQuery: "",
+                difficulties: [],
+                genres: [],
+                source: "",
+              })
             }
           >
             전체 해제
@@ -172,9 +194,7 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
       </ScrollArea>
 
       {loading && (
-        <p className="text-center text-gray-400 text-sm py-2">
-          불러오는 중...
-        </p>
+        <p className="text-center text-gray-400 text-sm py-2">불러오는 중...</p>
       )}
     </div>
   );

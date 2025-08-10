@@ -18,6 +18,8 @@ interface ProblemDetailProps {
 const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
   const [showAnswer, setShowAnswer] = useState(false);
 
+  console.log("ProblemDetail 렌더링, problem:", problem);
+
   if (!problem) {
     return (
       <div className="flex items-center justify-center h-full text-gray-500 w-1/2">
@@ -32,7 +34,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
     problem.difficulty.toLowerCase() as keyof typeof difficultyConfig;
 
   return (
-    <div className="w-1/2 overflow-y-auto space-y-4">
+    <div className="overflow-y-auto space-y-4">
       <h2 className="text-xl font-bold">{problem.title}</h2>
       <div className="flex gap-2">
         {[...new Set(problem.genres)].map((g, i) => (
@@ -70,16 +72,16 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
           <p>{problem.answer}</p>
         </div>
       )}
-      
+
       <div className="flex justify-between items-center text-sm text-muted-foreground pt-4 border-t">
         <span>
           {difficultyConfig[difficultyKey].icon}{" "}
           {difficultyConfig[difficultyKey].label}
         </span>
       </div>
-      
+
       <Button
-        className="w-full mt-6"
+        className="w-full"
         size="lg"
         onClick={onConfirm}
         variant="secondary"
