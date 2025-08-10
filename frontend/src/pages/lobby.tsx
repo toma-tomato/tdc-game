@@ -22,7 +22,7 @@ const LobbyPage = () => {
 
   return (
     // 각 페이지별 필요한 커스텀 설정으로 감싸기
-    <div className="pt-10">
+    <div>
       <LobbyTemplate />
     </div>
   );
