@@ -430,6 +430,25 @@ export function onWaitingRoom(response: WebsocketResponse) {
     // 게임 종료 후 대기방 전환
     case "END_GAME": {
       const problem = payload.problem;
+      const { setRoom } = useRoomStore.getState();
+      
+      // 방 정보 업데이트 (참가자 정보 포함)
+      setRoom({
+        roomId: payload.roomId,
+        gameState: payload.state,
+        maxPlayers: payload.maxPlayers,
+        numPlayers: payload.currentPlayers,
+        hostId: payload.hostId,
+        participants: payload.players.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST",
+          status: player.readyState === "READY" ? "READY" : "WAITING",
+        })),
+        timeLimit: payload.timeLimit,
+      });
+      
+      // 문제 정보 업데이트 (정답 포함)
       joinAsPlayer({
         ...problem,
         createdBy: problem.creator.nickname,
