@@ -31,7 +31,9 @@ const WaitingProblemInfo = ({ isHost }: WaitingProblemInfoProps) => {
           사건 내용
         </h3>
         <ScrollArea
-          className="bg-white/5 backdrop-blur-sm rounded-lg p-2 border border-white/10 h-[120px] max-w-[480px] mx-auto relative overflow-hidden"
+          className={`bg-white/5 backdrop-blur-sm rounded-lg p-2 border border-white/10 max-w-[480px] mx-auto relative overflow-hidden ${
+            isHost ? "h-[80px]" : "h-[120px]"
+          }`}
           type="always"
         >
           {/* TDC 이미지 배경 - 참가자일 때도 표시 */}
