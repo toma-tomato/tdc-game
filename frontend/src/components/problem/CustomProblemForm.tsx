@@ -90,7 +90,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
       setContent(response.content);
       setAnswer(response.answer);
       setDifficulty(response.difficulty);
-      setGenres(response.genres);
+      // 장르는 사용자가 이미 선택한 것을 유지 (AI가 반환하는 것과 다를 수 있음)
 
       alert("AI가 문제를 생성했습니다! 내용을 확인하고 수정해보세요.");
     } catch (error) {
