@@ -51,6 +51,22 @@ public class GameEventListener {
                 "END_GAME",
                 EndResponseDto.createEndResponseDto(endResponseDto)
         );
+
+        // 대기방 전환 처리
+        handleGameEndTransition(endResponseDto.getRoomId());
+    }
+
+    private void handleGameEndTransition(Long roomId) {
+        try {
+            Room room = roomRepository.findById(roomId);
+            if (room != null) {
+                // 대기방으로 전환된 방 정보 브로드캐스트 (정답 포함)
+                RoomResponse roomResponse = RoomResponse.from(room, true);
+                webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "END_GAME", roomResponse);
+            }
+        } catch (Exception e) {
+            log.error("게임 종료 후 대기방 전환 실패: roomId={}, error={}", roomId, e.getMessage());
+        }
     }
 
     // 참가자 리스트 변경

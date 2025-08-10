@@ -426,6 +426,17 @@ export function onWaitingRoom(response: WebsocketResponse) {
       });
       break;
     }
+
+    // 게임 종료 후 대기방 전환
+    case "END_GAME": {
+      const problem = payload.problem;
+      joinAsPlayer({
+        ...problem,
+        createdBy: problem.creator.nickname,
+        problemType: problem.source,
+      });
+      break;
+    }
   }
 }
 
