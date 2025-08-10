@@ -1,26 +1,60 @@
-import type { ChatLog } from "@/types/chat";
-import type { RoomDetailResponse } from "@/types/room/roomDetail";
-import type { User } from "@/types/user";
+import WaitingTemplate from "@/layouts/WaitingTemplate";
+import GameHostTemplate from "@/layouts/GameHostTemplate";
+import GamePlayerTemplate from "@/layouts/GamePlayerTemplate";
+import { useEffect, useRef, type ReactNode } from "react";
+import useRoomStore from "@/stores/roomStore";
+import { joinRoom, leaveRoom } from "@/websocket/subscription";
+import useWebsocketStore from "@/stores/useWebSocketStore";
+import useUserStore from "@/stores/userStore";
+import { sendJoinRoom, sendLeaveRoom } from "@/websocket/sender";
+import ResultDialog from "@/components/dialogs/ResultDialog";
 
-export interface RoomStoreType {
-  roomId: number;
-  gameState: "WAITING" | "PLAYING";
-  numPlayers: number;
-  maxPlayers: number;
-  hostId: number;
-  players: User[];
-  chattings: ChatLog[];
-  nextChatlogId: number;
-  timeLimit: number;
+const RoomPage = () => {
+  const client = useWebsocketStore((s) => s.client);
+  const setCurrentRoomId = useWebsocketStore((s) => s.setCurrentRoomId);
+  const gameState = useRoomStore((state) => state.gameState);
 
-  setRoom: (roomData: RoomDetailResponse) => void;
-  resetRoom: () => void;
-  joinPlayer: (newPlayer: User, currentPlayers: number) => void;
-  leavePlayer: (targetUserId: number) => void;
-  updateHost: (newHostUser: User, newHostId: number) => void;
-  updateSetting: (maxPlayers: number, timeLimit: number) => void;
-  addChatting: (username: string, content: string, timestamp: string) => void;
-  setHost: (room: { roomId: number; hostId: number; players: User[] }) => void;
-  updatePlayerStatus: (players: User[]) => void;
-  updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;
-}
+  const roomId = useRoomStore((s) => s.roomId);
+  const hostId = useRoomStore((state) => state.hostId);
+  const myUserId = useUserStore((state) => state.userId);
+  const isHost = hostId > 0 && myUserId === hostId;
+
+  // 중복 전송 방지 가드 코드
+  const joinedRef = useRef(false);
+
+  useEffect(() => {
+    if (!client || !client.connected || !roomId) return;
+
+    joinRoom(roomId);
+    if (!joinedRef.current && !isHost) {
+      sendJoinRoom(roomId);
+      joinedRef.current = true;
+      setCurrentRoomId(roomId);
+    }
+
+    return () => {
+      leaveRoom(roomId);
+      sendLeaveRoom(roomId);
+      setCurrentRoomId(null);
+      joinedRef.current = false;
+    };
+  }, [client, roomId, isHost]);
+
+  const templateStatus = (): ReactNode => {
+    switch (gameState) {
+      case "PLAYING":
+        return isHost ? <GameHostTemplate /> : <GamePlayerTemplate />;
+      default:
+        return <WaitingTemplate />;
+    }
+  };
+
+  return (
+    <>
+      {templateStatus()}
+      <ResultDialog />
+    </>
+  );
+};
+
+export default RoomPage;
