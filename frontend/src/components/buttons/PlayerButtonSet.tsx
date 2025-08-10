@@ -9,11 +9,12 @@ import HowToDialog from "../dialogs/HowToDialog";
 
 const PlayerButtonSet = () => {
   const players = useRoomStore((state) => state.players);
-  const myUserId = useUserStore(state => state.userId);
-  const roomId = useRoomStore(state => state.roomId);
+  const myUserId = useUserStore((state) => state.userId);
+  const roomId = useRoomStore((state) => state.roomId);
 
-  const isReady = players.find((player) => player.id === myUserId)?.status === "READY";
-  
+  const isReady =
+    players.find((player) => player.id === myUserId)?.status === "READY";
+
   const onToggleReady = () => {
     console.log("sended");
     sendReady(roomId, !isReady);
@@ -22,19 +23,24 @@ const PlayerButtonSet = () => {
   const [isHowToOpen, setIsHowToOpen] = useState(false);
 
   return (
-    <Card className="p-6 grid grid-rows-2 gap-8">
+    <Card className="p-6 grid grid-rows-[auto_1fr_1fr] gap-6">
+      {/* 도움말 버튼 */}
       <Button
         variant="ghost"
         size="sm"
-        className="absolute top-2 right-2 w-8 h-8 p-0 hover:bg-gray-100 rounded-full"
+        className="w-full h-8 p-2 hover:bg-gray-100 rounded-lg flex items-center justify-start gap-2"
         onClick={() => setIsHowToOpen(true)}
       >
-        <Info className="w-4 h-4 text-gray-500" />
+        <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
+        <span className="text-sm text-gray-600 leading-none">게임 가이드</span>
       </Button>
 
+      {/* 안내 텍스트 */}
       <span className="text-[20px] text-center self-center">
         모든 플레이어가 준비해야 게임을 시작할 수 있습니다.
       </span>
+      
+      {/* 준비 버튼 */}
       <Button
         variant="outline"
         className="h-full text-[24px]"
