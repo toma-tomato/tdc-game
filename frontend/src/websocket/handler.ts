@@ -432,10 +432,12 @@ export function onWaitingRoom(response: WebsocketResponse) {
       const problem = payload.problem;
       const { setRoom } = useRoomStore.getState();
       
+      console.log("게임 종료 후 대기방 전환:", payload);
+      
       // 방 정보 업데이트 (참가자 정보 포함)
       setRoom({
         roomId: payload.roomId,
-        gameState: payload.state,
+        gameState: "WAITING", // 강제로 WAITING 상태로 설정
         maxPlayers: payload.maxPlayers,
         numPlayers: payload.currentPlayers,
         hostId: payload.hostId,

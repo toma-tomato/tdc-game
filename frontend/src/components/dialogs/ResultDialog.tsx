@@ -55,13 +55,15 @@ const ResultDialog = () => {
 
   const resultOpen = useGameStore((s) => s.resultOpen);
   const setResultOpen = useGameStore((s) => s.setResultOpen);
-  const clearGameData = useGameStore((s) => s.clearGameData); // <-- 추가
+  const clearGameData = useGameStore((s) => s.clearGameData);
+  const updateRoomStatus = useRoomStore((s) => s.updateRoomStatus);
 
   // Modal이 닫힌 경우 로직
   const handleOpenChange = (open: boolean) => {
     setResultOpen(open);
     if (!open) {
       clearGameData(); // 게임 관련 일시 데이터 초기화
+      updateRoomStatus("WAITING"); // 대기방 상태로 전환
     }
   };
 
