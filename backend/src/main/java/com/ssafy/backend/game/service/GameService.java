@@ -544,6 +544,7 @@ public class GameService {
                 
                 // 방장 Player 객체 생성
                 Player hostPlayer = new Player(hostId, hostNickname);
+                hostPlayer.setRole(PlayerRole.HOST);
                 hostPlayer.setReadyState(ReadyState.READY);
                 
                 // 방장을 참가자 목록에 추가
@@ -564,8 +565,10 @@ public class GameService {
         room.getPlayers().values().forEach(player -> {
             // 방장은 항상 READY 상태로, 참가자는 WAITING 상태로 설정
             if (player.getUserId().equals(room.getHostId())) {
+                player.setRole(PlayerRole.HOST);
                 player.setReadyState(ReadyState.READY);
             } else {
+                player.setRole(PlayerRole.PARTICIPANT);
                 player.setReadyState(ReadyState.WAITING);
             }
         });
