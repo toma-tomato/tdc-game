@@ -17,10 +17,10 @@ export interface RoomStoreType {
   resetRoom: () => void;
   joinPlayer: (newPlayer: User, currentPlayers: number) => void;
   leavePlayer: (targetUserId: number) => void;
-  updateHost: (newHostUser: User, newHostId: number) => void;
+  updateHost: (oldHostId: number, newHostId: number) => void;
   updateSetting: (maxPlayers: number, timeLimit: number) => void;
   addChatting: (username: string, content: string, timestamp: string) => void;
-  setHost: (room: { roomId: number; hostId: number; players: User[] }) => void;
+  changeHost: (room: { roomId: number; hostId: number; players: User[] }) => void;
   updatePlayerStatus: (players: User[]) => void;
   updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;
 

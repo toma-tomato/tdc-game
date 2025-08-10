@@ -58,12 +58,18 @@ const useRoomStore = create<RoomStoreType>()(
         })),
 
       // 방장 변경 (방장 퇴장, 방장 넘기기 등)
-      updateHost: (newHostUser, newHostId) =>
+      updateHost: (oldHostId, newHostId) =>
         set((state) => ({
+          players: state.players.map((player) => {
+            if (player.id === oldHostId) {
+              return { ...player, isHost: false }; // 이전 Host → 참가자
+            }
+            if (player.id === newHostId) {
+              return { ...player, isHost: true }; // 새 Host → Host
+            }
+            return player;
+          }),
           hostId: newHostId,
-          players: state.players.map((player) =>
-            player.id === newHostId ? newHostUser : player
-          ),
         })),
 
       updateSetting: (maxPlayers, timeLimit) =>
@@ -101,7 +107,7 @@ const useRoomStore = create<RoomStoreType>()(
         }),
 
       // 방장 변경
-      setHost: (room) =>
+      changeHost: (room) =>
         set(() => ({
           roomId: room.roomId,
           hostId: room.hostId,
