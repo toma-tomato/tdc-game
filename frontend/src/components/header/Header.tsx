@@ -1,4 +1,3 @@
-// src/components/Header.tsx
 import { Link, useNavigate } from "react-router-dom";
 import useUserStore from "@/stores/userStore";
 import { useEffect } from "react";
