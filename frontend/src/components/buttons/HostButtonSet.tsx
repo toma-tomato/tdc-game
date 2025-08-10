@@ -20,20 +20,25 @@ const HostButtonSet = () => {
   const [isHowToOpen, setIsHowToOpen] = useState(false);
 
   return (
-    <Card className="p-6 grid grid-rows-3 gap-8">
+    <Card className="p-6 grid grid-rows-[auto_1fr_1fr_1fr] gap-6 relative">
       {/* 도움말 버튼 */}
       <Button
         variant="ghost"
         size="sm"
-        className="absolute top-2 right-2 w-8 h-8 p-0 hover:bg-gray-100 rounded-full"
+        className="w-full h-8 p-2 hover:bg-gray-100 rounded-lg flex items-center justify-start gap-2"
         onClick={() => setIsHowToOpen(true)}
       >
-        <Info className="w-4 h-4 text-gray-500" />
+        <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
+        <span className="text-sm text-gray-600 leading-none">방장 가이드</span>
       </Button>
+
       {/* 방 설정 변경 */}
       <ChangeRoomSettingDialog />
+      
       {/* 문제 변경 */}
       <ChangeProblemDrawer />      
+      
+      {/* 게임 시작 버튼 */}
       <Button
         variant="outline"
         className="h-full text-[24px] cursor-pointer"
