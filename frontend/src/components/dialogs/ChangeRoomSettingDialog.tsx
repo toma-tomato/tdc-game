@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -7,13 +7,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "../ui/badge";
+// import { Badge } from "../ui/badge";
 
 import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
 
-import type { SelectedProblem } from "@/types/problem/problem";
-import useProblemStore from "@/stores/problemStore";
+// import type { SelectedProblem } from "@/types/problem/problem";
+// import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import { sendChangeSettings } from "@/websocket/sender";
 
@@ -24,41 +24,43 @@ const ChangeRoomSettingDialog = () => {
   const storeTimeLimit = useRoomStore((s) => s.timeLimit);
 
   // problemStore 정보 스냅샷 (읽기 전용)
-  const currentProblemId = useProblemStore((s) => s.problemId);
-  const currentTitle = useProblemStore((s) => s.title);
-  const currentContent = useProblemStore((s) => s.content);
-  const currentAnswer = useProblemStore((s) => s.answer);
-  const currentDifficulty = useProblemStore((s) => s.difficulty);
-  const currentGenres = useProblemStore((s) => s.genres);
-  const currentCreatedBy = useProblemStore((s) => s.createdBy);
-  const currentProblemType = useProblemStore((s) => s.problemType);
+  // const currentProblemId = useProblemStore((s) => s.problemId);
+  // const currentTitle = useProblemStore((s) => s.title);
+  // const currentContent = useProblemStore((s) => s.content);
+  // const currentAnswer = useProblemStore((s) => s.answer);
+  // const currentDifficulty = useProblemStore((s) => s.difficulty);
+  // const currentGenres = useProblemStore((s) => s.genres);
+  // const currentCreatedBy = useProblemStore((s) => s.createdBy);
+  // const currentProblemType = useProblemStore((s) => s.problemType);
 
   // 현재 문제 정보 (Store에서 가져오기)
-  const currentProblem = useMemo<SelectedProblem | null>(() => {
-    if (!currentProblemId) return null;
-    return {
-      problemId: currentProblemId,
-      title: currentTitle,
-      content: currentContent,
-      answer: currentAnswer,
-      difficulty: currentDifficulty,
-      genres: currentGenres,
-      createdBy: currentCreatedBy,
-      problemType: currentProblemType,
-    };
-  }, [
-    currentProblemId,
-    currentTitle,
-    currentContent,
-    currentAnswer,
-    currentDifficulty,
-    currentGenres,
-    currentCreatedBy,
-    currentProblemType,
-  ]);
+  // const currentProblem = useMemo<SelectedProblem | null>(() => {
+  //   if (!currentProblemId) return null;
+  //   return {
+  //     problemId: currentProblemId,
+  //     title: currentTitle,
+  //     content: currentContent,
+  //     answer: currentAnswer,
+  //     difficulty: currentDifficulty,
+  //     genres: currentGenres,
+  //     createdBy: currentCreatedBy,
+  //     problemType: currentProblemType,
+  //   };
+  // }, [
+  //   currentProblemId,
+  //   currentTitle,
+  //   currentContent,
+  //   currentAnswer,
+  //   currentDifficulty,
+  //   currentGenres,
+  //   currentCreatedBy,
+  //   currentProblemType,
+  // ]);
 
   // 로컬 임시 상태
-  const [maxPlayers, setMaxPlayers] = useState<string>(storeMaxPlayers.toString());
+  const [maxPlayers, setMaxPlayers] = useState<string>(
+    storeMaxPlayers.toString()
+  );
   const [timeLimit, setTimeLimit] = useState<string>(storeTimeLimit.toString());
   const [isOpen, setIsOpen] = useState(false);
   const [validationError, setValidationError] = useState<string>("");
@@ -69,11 +71,11 @@ const ChangeRoomSettingDialog = () => {
     Number(maxPlayers) !== storeMaxPlayers;
 
   // 난이도 분류
-  const difficultyConfig = {
-    EASY: { icon: "🌱", label: "쉬움" },
-    NORMAL: { icon: "⚡", label: "보통" },
-    HARD: { icon: "🔥", label: "어려움" },
-  };
+  // const difficultyConfig = {
+  //   EASY: { icon: "🌱", label: "쉬움" },
+  //   NORMAL: { icon: "⚡", label: "보통" },
+  //   HARD: { icon: "🔥", label: "어려움" },
+  // };
 
   // store 값이 변경되면 로컬 상태 동기화
   useEffect(() => {
@@ -85,7 +87,9 @@ const ChangeRoomSettingDialog = () => {
   useEffect(() => {
     const newMaxPlayers = Number(maxPlayers);
     if (Number.isFinite(newMaxPlayers) && newMaxPlayers < storeMaxPlayers) {
-      setValidationError(`최대 인원수는 파일 생성 시 선택한 인원수(${storeMaxPlayers}명) 이상이어야 합니다.`);
+      setValidationError(
+        `최대 인원수는 파일 생성 시 선택한 인원수(${storeMaxPlayers}명) 이상이어야 합니다.`
+      );
     } else {
       setValidationError("");
     }
@@ -124,7 +128,19 @@ const ChangeRoomSettingDialog = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="h-full text-[24px] cursor-pointer">파일 설정 변경</Button>
+        <Button
+          variant="outline"
+          className="h-full text-lg cursor-pointer font-ownglyph hover:bg-point-200/50"
+        >
+          <div className="text-center">
+            <div className="font-ownglyph font-bold text-pc-title-sm">
+              방 설정 변경
+            </div>
+            <div className="text-xs text-gray-500 mt-1">
+              인원: {storeMaxPlayers}명 | 시간: {storeTimeLimit}분
+            </div>
+          </div>
+        </Button>
       </DialogTrigger>
       <DialogContent className="w-full max-w-lg">
         <DialogHeader>
@@ -146,14 +162,16 @@ const ChangeRoomSettingDialog = () => {
 
         {/* 인원수 오류 발생 시 표시 */}
         {validationError && (
-            <div className="text-red-500 text-sm bg-red-50 p-2 rounded">
-              {validationError}
-            </div>
-          )}
+          <div className="text-red-500 text-sm bg-red-50 p-2 rounded">
+            {validationError}
+          </div>
+        )}
 
         {/* 현재 방에 설정된 문제 정보 (읽기 전용) */}
-        <div className="bg-muted rounded-md p-4 text-sm">
-          <div className="mb-2 text-xs text-gray-500 font-medium">현재 선택된 사건</div>
+        {/* <div className="bg-muted rounded-md p-4 text-sm">
+          <div className="mb-2 text-xs text-gray-500 font-medium">
+            현재 선택된 사건
+          </div>
           {currentProblem ? (
             <div className="space-y-3">
               <h4 className="font-semibold text-base">
@@ -201,10 +219,14 @@ const ChangeRoomSettingDialog = () => {
               <p>선택된 사건이 없습니다.</p>
             </div>
           )}
-        </div>
+        </div> */}
 
         <div className="flex justify-end gap-2 mt-6">
-          <Button variant="ghost" onClick={handleCloseDialog}>
+          <Button
+            variant="ghost"
+            onClick={handleCloseDialog}
+            className="hover:bg-point-200/50"
+          >
             취소
           </Button>
           <Button
@@ -212,7 +234,9 @@ const ChangeRoomSettingDialog = () => {
             onClick={handleUpdateRoom}
             disabled={!isUpdateButtonEnabled}
             className={
-              !isUpdateButtonEnabled ? "opacity-50 cursor-not-allowed" : ""
+              !isUpdateButtonEnabled
+                ? "opacity-50 cursor-not-allowed"
+                : "hover:bg-point-200/50"
             }
           >
             설정 완료

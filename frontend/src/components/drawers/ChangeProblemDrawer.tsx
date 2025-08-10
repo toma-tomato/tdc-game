@@ -53,7 +53,10 @@ const ChangeProblemDialog = () => {
       selectedProblem.problemType !== originProblem?.problemType;
 
     if (isProblemChanged) {
-      sendChangeProblem(selectedProblem.problemId!, selectedProblem.problemType!);
+      sendChangeProblem(
+        selectedProblem.problemId!,
+        selectedProblem.problemType!
+      );
     }
   };
 
@@ -62,7 +65,7 @@ const ChangeProblemDialog = () => {
       onProblemSelect={handleProblemSelect}
       triggerText="사건 변경"
       triggerVariant="outline"
-      triggerClassName="h-full text-[24px] cursor-pointer"
+      triggerClassName="h-full text-lg cursor-pointer font-ownglyph text-pc-title-sm font-bold hover:bg-point-200/50"
       dialogTitle="사건 변경"
     />
   );

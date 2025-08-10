@@ -25,11 +25,11 @@ const HostButtonSet = () => {
       <Button
         variant="ghost"
         size="sm"
-        className="w-full h-8 p-2 hover:bg-gray-100 rounded-lg flex items-center justify-start gap-2"
+        className="w-full h-8 p-2 hover:bg-point-200/20 rounded-lg flex items-center justify-start gap-2 font-ownglyph text-sm"
         onClick={() => setIsHowToOpen(true)}
       >
         <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
-        <span className="text-sm text-gray-600 leading-none">방장 가이드</span>
+        <span className="text-gray-600 leading-none">방장 가이드</span>
       </Button>
 
       {/* 방 설정 변경 */}
@@ -41,7 +41,7 @@ const HostButtonSet = () => {
       {/* 게임 시작 버튼 */}
       <Button
         variant="outline"
-        className="h-full text-[24px] cursor-pointer"
+        className="h-full text-lg cursor-pointer font-ownglyph text-pc-title-sm font-bold hover:bg-point-200/50"
         onClick={onGameStart}
       >
         게임 시작

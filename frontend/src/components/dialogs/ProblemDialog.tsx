@@ -19,18 +19,23 @@ import { apiClient } from "@/services/api/apiClient";
 interface ProblemDialogProps {
   onProblemSelect: (problem: SelectedProblem) => void;
   triggerText?: string;
-  triggerVariant?: "default" | "outline" | "ghost" | "destructive" | "secondary";
+  triggerVariant?:
+    | "default"
+    | "outline"
+    | "ghost"
+    | "destructive"
+    | "secondary";
   triggerClassName?: string;
   dialogTitle?: string;
 }
 
-const ProblemDialog = ({ 
-  onProblemSelect, 
+const ProblemDialog = ({
+  onProblemSelect,
   triggerText = "사건 선택하기",
   triggerVariant = "outline",
   triggerClassName = "",
-  dialogTitle = "사건 선택하기"
- }: ProblemDialogProps) => {
+  dialogTitle = "사건 선택하기",
+}: ProblemDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
 
@@ -61,13 +66,12 @@ const ProblemDialog = ({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button 
-          variant={triggerVariant} 
-          className={triggerClassName}
+        <Button
+          variant={triggerVariant}
+          className={`${triggerClassName} hover:bg-point-200/50`}
         >
           {triggerText}
         </Button>
-
       </DialogTrigger>
       <DialogContent className="px-6 py-4">
         <DialogHeader className="flex flex-row justify-between text-center">
@@ -76,8 +80,12 @@ const ProblemDialog = ({
 
         <Tabs defaultValue="ORIGINAL" className="mt-4 w-full h-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="ORIGINAL">기존 사건</TabsTrigger>
-            <TabsTrigger value="CUSTOM">새로운 사건</TabsTrigger>
+            <TabsTrigger value="ORIGINAL" className="hover:bg-point-200/50">
+              기존 사건
+            </TabsTrigger>
+            <TabsTrigger value="CUSTOM" className="hover:bg-point-200/50">
+              새로운 사건
+            </TabsTrigger>
           </TabsList>
 
           {/* 기존 사건 탭 */}

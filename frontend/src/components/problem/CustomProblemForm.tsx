@@ -10,7 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { HelpCircle } from "lucide-react";
+import { HelpCircle, Loader2 } from "lucide-react";
 
 import type { SelectedProblem } from "@/types/problem/problem";
 import { apiClient } from "@/services/api/apiClient";
@@ -30,6 +30,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
   const [difficulty, setDifficulty] = useState<"EASY" | "NORMAL" | "HARD">(
     "EASY"
   );
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
   const { user } = useAuthStore();
 
@@ -52,14 +53,51 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
     };
 
     try {
+      console.log("방금 만든 문제:", payload);
       const createdProblem = await apiClient.post<SelectedProblem>(
         "/problems/memory",
         payload
       );
+      console.log("Memory 문제 생성 성공:", createdProblem);
       onSubmit({ ...createdProblem, problemType: "CUSTOM" });
     } catch (error) {
       console.error("문제 생성 실패:", error);
       alert("문제 생성에 실패했습니다.");
+    }
+  };
+
+  const handleAIGenerate = async () => {
+    if (genres.length === 0) {
+      alert("AI 문제 생성을 위해 장르를 먼저 선택해주세요.");
+      return;
+    }
+
+    setIsGeneratingAI(true);
+
+    try {
+      const response = await apiClient.post<{
+        title: string;
+        content: string;
+        answer: string;
+        genres: string[];
+        difficulty: "EASY" | "NORMAL" | "HARD";
+      }>("/problems/ai/generate", {
+        genres: genres,
+      });
+
+      // AI로 생성된 데이터를 폼에 채움
+      setTitle(response.title);
+      setContent(response.content);
+      setAnswer(response.answer);
+      setDifficulty(response.difficulty);
+      setGenres(response.genres);
+
+      alert("AI가 문제를 생성했습니다! 내용을 확인하고 수정해보세요.");
+    } catch (error) {
+      console.error("AI 문제 생성 실패:", error);
+      alert("AI 문제 생성에 실패했습니다. 다시 시도해주세요.");
+    } finally {
+      setIsGeneratingAI(false);
     }
   };
 
@@ -79,12 +117,23 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
                 type="button"
                 variant="outline"
                 className="inline-flex items-center gap-1 cursor-pointer"
-                onClick={() => {
-                  // TODO: 여기서 AI 호출 로직 실행 (모달 열기, 프롬프트 열기 등)
-                }}
+                onClick={handleAIGenerate}
+                disabled={isGeneratingAI || genres.length === 0}
               >
-                AI 도움받기
-                <HelpCircle className="h-4 w-4 opacity-70" aria-hidden="true" />
+                {isGeneratingAI ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    AI 생성 중...
+                  </>
+                ) : (
+                  <>
+                    AI 도움받기
+                    <HelpCircle
+                      className="h-4 w-4 opacity-70"
+                      aria-hidden="true"
+                    />
+                  </>
+                )}
               </Button>
             </TooltipTrigger>
             <TooltipContent
@@ -92,7 +141,9 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
               align="center"
               className="max-w-xs leading-relaxed"
             >
-              AI의 도움이 받고 싶을 땐 도움을 요청해보세요!
+              {genres.length === 0
+                ? "장르를 선택한 후 AI 도움을 받을 수 있습니다!"
+                : "선택한 장르로 AI가 바다거북스프 문제를 생성해드려요!"}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
