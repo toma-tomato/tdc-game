@@ -24,7 +24,7 @@ function Router() {
   // 보호된 라우트 정의
   const protectedRoutes = [
     { path: "/lobby", element: <LobbyPage />, showHeader: true },
-    { path: "/room/:id", element: <RoomPage />, showHeader: true },
+    { path: "/room/:id", element: <RoomPage />, showHeader: false },
     { path: "/profile", element: <ProfilePage />, showHeader: true },
     { path: "/users/:userId", element: <ProfilePage />, showHeader: true },
     { path: "/rankings", element: <RankingPage />, showHeader: true },

@@ -20,7 +20,7 @@ const HostButtonSet = () => {
   const [isHowToOpen, setIsHowToOpen] = useState(false);
 
   return (
-    <Card className="p-6 grid grid-rows-[auto_1fr_1fr_1fr] gap-6 relative">
+    <Card className="p-6 grid grid-rows-[auto_1fr_1fr_1fr] gap-6 relative h-full">
       {/* 도움말 버튼 */}
       <Button
         variant="ghost"
@@ -34,10 +34,10 @@ const HostButtonSet = () => {
 
       {/* 방 설정 변경 */}
       <ChangeRoomSettingDialog />
-      
+
       {/* 문제 변경 */}
-      <ChangeProblemDrawer />      
-      
+      <ChangeProblemDrawer />
+
       {/* 게임 시작 버튼 */}
       <Button
         variant="outline"
@@ -48,10 +48,10 @@ const HostButtonSet = () => {
       </Button>
 
       {/* 방장용 게임방법 Dialog */}
-      <HowToDialog 
-        isOpen={isHowToOpen} 
-        onOpenChange={setIsHowToOpen} 
-        type="host" 
+      <HowToDialog
+        isOpen={isHowToOpen}
+        onOpenChange={setIsHowToOpen}
+        type="host"
       />
     </Card>
   );

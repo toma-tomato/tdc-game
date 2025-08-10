@@ -23,7 +23,7 @@ const PlayerButtonSet = () => {
   const [isHowToOpen, setIsHowToOpen] = useState(false);
 
   return (
-    <Card className="p-6 grid grid-rows-[auto_1fr_1fr] gap-6">
+    <Card className="p-6 grid grid-rows-[auto_1fr_1fr] gap-6 h-full">
       {/* 도움말 버튼 */}
       <Button
         variant="ghost"
@@ -39,7 +39,7 @@ const PlayerButtonSet = () => {
       <span className="text-[20px] text-center self-center">
         모든 플레이어가 준비해야 게임을 시작할 수 있습니다.
       </span>
-      
+
       {/* 준비 버튼 */}
       <Button
         variant="outline"
@@ -50,10 +50,10 @@ const PlayerButtonSet = () => {
       </Button>
 
       {/* 참가자용 게임방법 Dialog */}
-      <HowToDialog 
-        isOpen={isHowToOpen} 
-        onOpenChange={setIsHowToOpen} 
-        type="player" 
+      <HowToDialog
+        isOpen={isHowToOpen}
+        onOpenChange={setIsHowToOpen}
+        type="player"
       />
     </Card>
   );
