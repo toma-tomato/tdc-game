@@ -226,7 +226,10 @@ export function onRoomSetting(response: WebsocketResponse) {
     case "ROOM_SETTINGS_UPDATED": {
       console.log(payload);
       if (payload.updatedSettings) {
-        updateSetting(payload.updatedSettings.maxPlayers, payload.updatedSettings.timeLimit);
+        updateSetting(
+          payload.updatedSettings.maxPlayers,
+          payload.updatedSettings.timeLimit
+        );
       }
       break;
     }
@@ -383,18 +386,9 @@ export function onWaitingRoom(response: WebsocketResponse) {
       break;
 
     // 방장이 바뀐 경우 (방장 퇴장, 권한 넘기기)
-    case "HOST_CHANGED": {
-      updateHost(
-        {
-          id: payload.userId,
-          name: payload.nickname,
-          isHost: payload.role === "HOST",
-          status: payload.readyState,
-        },
-        payload.userId
-      );
+    case "HOST_CHANGED":
+      updateHost(payload.oldHostId, payload.newHostId);
       break;
-    }
 
     // 준비 상태 업데이트
     case "ROOM_READY_STATUS_UPDATED":
