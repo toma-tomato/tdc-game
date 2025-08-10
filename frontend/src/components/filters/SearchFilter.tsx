@@ -29,7 +29,7 @@ const SearchFilter = ({
           variant="ghost"
           size="sm"
           onClick={() => onSearchChange("")}
-          className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 focus:outline-none focus:ring-0"
+          className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 focus:outline-none focus:ring-0 hover:bg-point-200/50"
         >
           <X className="w-4 h-4" />
         </Button>
