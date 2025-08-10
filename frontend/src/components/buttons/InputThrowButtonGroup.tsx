@@ -29,7 +29,7 @@ const InputThrowButtonGroup = ({
       onClick: () => onAddHistory((content) => sendQuestion(roomId, content)),
     },
     {
-      buttonLabel: "추리하기",
+      buttonLabel: "정답 제출",
       onClick: () => onAddHistory((content) => sendAnswer(roomId, content)),
     },
     {
@@ -41,17 +41,19 @@ const InputThrowButtonGroup = ({
     },
   ];
 
+  const buttonStyles = [
+    "bg-yellow-500/30 border-yellow-400/50 hover:bg-yellow-500/50 hover:border-yellow-400/70 text-black",
+    "bg-green-500/30 border-green-400/50 hover:bg-green-500/50 hover:border-green-400/70 text-black",
+    "bg-gray-500/30 border-gray-400/50 hover:bg-gray-500/50 hover:border-gray-400/70 text-black",
+  ];
+
   return (
-    <div className="flex w-full rounded-md shadow-sm" role="group">
+    <div className="flex w-full gap-3" role="group">
       {buttons.map((keys, index) => (
         <Button
           key={index}
-          className="
-          flex-1
-          first:rounded-r-none
-          last:rounded-l-none
-          not-first:border-l-0
-          not-first:not-last:rounded-none"
+          variant="outline"
+          className={`flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
           onClick={keys.onClick}
         >
           {keys.buttonLabel}

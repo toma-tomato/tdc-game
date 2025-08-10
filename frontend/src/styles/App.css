@@ -221,6 +221,10 @@
 }
 
 @layer utilities {
+  .text-pc-title-xl {
+    font-size: var(--font-size-pc-title-xl);
+    line-height: var(--line-height-pc-title-xl);
+  }
   .text-pc-title-lg {
     font-size: var(--font-size-pc-title-lg);
     line-height: var(--line-height-pc-title-lg);
