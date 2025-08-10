@@ -75,6 +75,12 @@ const ChangeRoomSettingDialog = () => {
     HARD: { icon: "🔥", label: "어려움" },
   };
 
+  // store 값이 변경되면 로컬 상태 동기화
+  useEffect(() => {
+    setMaxPlayers(storeMaxPlayers.toString());
+    setTimeLimit(storeTimeLimit.toString());
+  }, [storeMaxPlayers, storeTimeLimit]);
+
   // 인원수 검증
   useEffect(() => {
     const newMaxPlayers = Number(maxPlayers);

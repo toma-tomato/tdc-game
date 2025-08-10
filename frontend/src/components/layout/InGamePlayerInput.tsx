@@ -11,10 +11,10 @@ import useProblemStore from "@/stores/problemStore";
 
 const InGamePlayerInput = () => {
   const ProblemContent = useProblemStore((state) => state.content);
-  const [content, setContent] = useState("");
+  const [contentInput, setContentInput] = useState("");
 
   const onChangeContent = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setContent(event.target.value);
+    setContentInput(event.target.value);
   };
 
   return (
@@ -27,13 +27,13 @@ const InGamePlayerInput = () => {
         <Textarea
           placeholder="Type your message here."
           className="resize-none h-full"
-          value={content}
+          value={contentInput}
           onChange={onChangeContent}
         />
       </CardContent>
 
       <CardFooter className="p-0">
-        <InputThrowButtonGroup content={content} />
+        <InputThrowButtonGroup contentInput={contentInput} setContentInput={setContentInput} />
       </CardFooter>
     </Card>
   );

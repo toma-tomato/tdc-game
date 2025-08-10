@@ -4,24 +4,40 @@ import type { PlayAction } from "@/types/game/game";
 import { sendAnswer, sendQuestion, sendTurnOver } from "@/websocket/sender";
 
 interface InputThrowButtonGroupProps {
-  content: string;
+  contentInput: string;
+  setContentInput: (value: string) => void;
 }
 
-const InputThrowButtonGroup = ({ content }: InputThrowButtonGroupProps) => {
-  const roomId = useRoomStore(state => state.roomId);
+const InputThrowButtonGroup = ({
+  contentInput,
+  setContentInput,
+}: InputThrowButtonGroupProps) => {
+  const roomId = useRoomStore((state) => state.roomId);
+
+  // 채팅 추가 시 Logic
+  const onAddHistory = (handlerAction: (contentInput: string) => void) => {
+    const content = contentInput.trim();
+    if (content !== "") {
+      setContentInput("");
+      handlerAction(content);
+    }
+  };
 
   const buttons: PlayAction[] = [
     {
       buttonLabel: "질문하기",
-      onClick: () => sendQuestion(roomId, content),
+      onClick: () => onAddHistory((content) => sendQuestion(roomId, content)),
     },
     {
       buttonLabel: "추리하기",
-      onClick: () => sendAnswer(roomId, content),
+      onClick: () => onAddHistory((content) => sendAnswer(roomId, content)),
     },
     {
       buttonLabel: "차례 넘기기",
-      onClick: () => sendTurnOver(roomId),
+      onClick: () => {
+        setContentInput("");
+        sendTurnOver(roomId);
+      },
     },
   ];
 

@@ -17,8 +17,10 @@ const ChatInputBar = () => {
     if (!chatInput.trim()) return;
 
     const chatContent = chatInput.trim();
-    sendChat(roomId, chatContent);
-    setChatInput("");
+    if (chatContent !== "") {
+      setChatInput("");
+      sendChat(roomId, chatContent);
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

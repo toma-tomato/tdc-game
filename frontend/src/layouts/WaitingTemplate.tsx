@@ -6,6 +6,7 @@ import HostButtonSet from "@/components/buttons/HostButtonSet";
 import PlayerButtonSet from "@/components/buttons/PlayerButtonSet";
 import useUserStore from "@/stores/userStore";
 import useRoomStore from "@/stores/roomStore";
+import HostAcceptDialog from "@/components/dialogs/TransferHostDialog";
 
 function WaitingTemplate() {
   const players = useRoomStore((state) => state.players);
@@ -46,6 +47,7 @@ function WaitingTemplate() {
           </div>
         </div>
       </div>
+      <HostAcceptDialog />
     </div>
   );
 }
