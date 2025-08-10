@@ -81,7 +81,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         answer: string;
         genres: string[];
         difficulty: "EASY" | "NORMAL" | "HARD";
-      }>("/problems/ai/generate", {
+      }>("/ai/problems/generate", {
         genres: genres,
       });
 
