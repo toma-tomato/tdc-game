@@ -1,7 +1,11 @@
-import AuthTemplate from "@/layouts/AuthTemplate";
+import LoginCard from "@/components/cards/LoginCard";
 
 const LoginPage = () => {
-  return <AuthTemplate />;
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-primary">
+      <LoginCard />
+    </div>
+  );
 };
 
 export default LoginPage;

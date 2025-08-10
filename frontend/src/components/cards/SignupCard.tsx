@@ -183,16 +183,6 @@ const SignupCard = () => {
         </Button>
 
         <div className="text-center space-y-4">
-          <p className="text-sm text-point-400">
-            이미 계정이 있으신가요?{" "}
-            <button 
-              onClick={handleBackToLogin}
-              disabled={isSubmitting}
-              className="text-point-500 hover:text-point-600 font-semibold underline underline-offset-2 transition-colors disabled:opacity-50"
-            >
-              다른 계정으로 로그인
-            </button>
-          </p>
           <div className="text-xs text-gray-400 space-y-1">
             <div>• 닉네임은 2-8글자로 설정해주세요</div>
             <div>• 한글, 영문, 숫자, _(언더바), -(하이픈) 사용 가능</div>
