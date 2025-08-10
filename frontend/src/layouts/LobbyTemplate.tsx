@@ -8,13 +8,14 @@ import ProblemFilter from "@/components/filters/ProblemFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
 import { useRoomFilter } from "@/hooks/useRoomFilter";
 import { useNavigate } from "react-router-dom";
-import { RefreshCw, Search } from "lucide-react";
+import { Info, RefreshCw, Search } from "lucide-react";
 import useLobbyStore from "@/stores/lobbyStore";
 import { sendGetRoomList, sendJoinRoom } from "@/websocket/sender";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { joinLobby, leaveLobby } from "@/websocket/subscription";
 import TDC_image from "@/assets/TDC_image.svg";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import HowToDialog from "@/components/dialogs/HowToDialog";
 
 // 취소 가능한 타임아웃
 const createCancellableTimeout = (ms: number) => {
@@ -157,6 +158,9 @@ const LobbyTemplate = () => {
     navigate(`/room/${roomId}`);
   };
 
+  // 게임방법 i버튼 열기
+  const [isHowToOpen, setIsHowToOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-primary">
       <div className="text-center py-1 px-4">
@@ -227,7 +231,26 @@ const LobbyTemplate = () => {
                 새로고침
               </Button>
             </div>
-            <CreateRoomDialog />
+            <div className="flex items-center gap-4">
+              {/* 도움말 버튼 */}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 p-2 hover:bg-point-200/20 rounded-lg flex items-center justify-start gap-2 font-ownglyph text-sm"
+                onClick={() => setIsHowToOpen(true)}
+              >
+                <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                <span className="text-gray-600 leading-none">게임방법</span>
+              </Button>
+              <CreateRoomDialog />
+            </div>
+
+            {/* 방장용 게임방법 Dialog */}
+            <HowToDialog
+              isOpen={isHowToOpen}
+              onOpenChange={setIsHowToOpen}
+              type="lobby"
+            />
           </div>
 
           {/* 방 목록 컨텐츠 */}
