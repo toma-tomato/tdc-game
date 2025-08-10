@@ -29,20 +29,26 @@ const PersonSelect = ({
   ];
   return (
     <>
-      <Select 
-        value={value} 
+      <Select
+        value={value}
         onValueChange={readOnly ? undefined : onValueChange}
         disabled={readOnly}
       >
-        <SelectTrigger 
-          className={`w-[150px] ${readOnly ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : ''}`}
+        <SelectTrigger
+          className={`w-[150px] hover:bg-point-200/50 ${
+            readOnly ? "bg-gray-200 text-gray-500 cursor-not-allowed" : ""
+          }`}
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         {!readOnly && (
           <SelectContent>
             {personOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+              <SelectItem
+                key={option.value}
+                value={option.value}
+                className="hover:bg-point-200/50 !hover:bg-point-200/50"
+              >
                 {option.label}
               </SelectItem>
             ))}

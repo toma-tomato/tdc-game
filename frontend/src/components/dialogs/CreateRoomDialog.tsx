@@ -187,7 +187,11 @@ const CreateRoomDialog = () => {
 
         {/* 취소, 방 생성 - 조건에 안 맞으면 방을 만들 수 없음 */}
         <div className="flex justify-end gap-2 mt-6">
-          <Button variant="ghost" onClick={handleCloseDialog}>
+          <Button
+            variant="ghost"
+            onClick={handleCloseDialog}
+            className="hover:bg-point-200/50"
+          >
             취소
           </Button>
           <Button
@@ -195,7 +199,9 @@ const CreateRoomDialog = () => {
             onClick={handleCreateRoom}
             disabled={!isCreateButtonEnabled}
             className={
-              !isCreateButtonEnabled ? "opacity-50 cursor-not-allowed" : ""
+              !isCreateButtonEnabled
+                ? "opacity-50 cursor-not-allowed"
+                : "hover:bg-point-200/50"
             }
           >
             사건 파일 생성

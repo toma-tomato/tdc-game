@@ -61,7 +61,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
       console.log("Memory 문제 생성 성공:", createdProblem);
       onSubmit({ ...createdProblem, problemType: "CUSTOM" });
     } catch (error) {
-      console.error("문제 생성 실패:", error);      
+      console.error("문제 생성 실패:", error);
       alert("문제 생성에 실패했습니다.");
     }
   };
@@ -128,7 +128,10 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
                 ) : (
                   <>
                     AI 도움받기
-                    <HelpCircle className="h-4 w-4 opacity-70" aria-hidden="true" />
+                    <HelpCircle
+                      className="h-4 w-4 opacity-70"
+                      aria-hidden="true"
+                    />
                   </>
                 )}
               </Button>
@@ -138,10 +141,9 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
               align="center"
               className="max-w-xs leading-relaxed"
             >
-              {genres.length === 0 
+              {genres.length === 0
                 ? "장르를 선택한 후 AI 도움을 받을 수 있습니다!"
-                : "선택한 장르로 AI가 바다거북스프 문제를 생성해드려요!"
-              }
+                : "선택한 장르로 AI가 바다거북스프 문제를 생성해드려요!"}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -163,7 +165,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
       />
 
       <Button
-        className="w-full"
+        className="w-full text-black hover:bg-point-200/50"
         onClick={handleSubmit}
         disabled={!title || !content || !answer || genres.length === 0}
       >

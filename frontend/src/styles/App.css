@@ -259,3 +259,43 @@
 .font-ownglyph {
   font-family: "Ownglyph_ryurue-Rg", sans-serif !important;
 }
+
+/* SelectItem hover 및 선택 상태만 스타일 적용 */
+[data-radix-select-item]:hover,
+.select-item:hover,
+[role="option"]:hover {
+  background-color: rgba(139, 191, 71, 0.5) !important;
+}
+
+/* 선택된 상태일 때만 */
+[data-radix-select-item][data-state="checked"],
+[data-radix-select-item][aria-selected="true"],
+[role="option"][aria-selected="true"] {
+  background-color: rgba(139, 191, 71, 0.4) !important;
+}
+
+/* 드롭다운이 열렸을 때 기본 highlighted 상태 강제 제거 */
+[data-radix-select-item][data-highlighted]:not(:hover),
+[data-radix-select-item][data-highlighted] {
+  background-color: transparent !important;
+}
+
+/* 모든 Popover 내부 요소의 기본 하이라이트 제거 */
+[data-radix-popover-content] * {
+  background-color: transparent !important;
+}
+
+[data-radix-popover-content] *:hover {
+  background-color: #f3f4f6 !important;
+}
+
+/* 체크박스 스타일 변경 */
+[data-state="checked"] {
+  background-color: #8bbf47 !important;
+  border-color: #8bbf47 !important;
+}
+
+[data-state="checked"]:hover {
+  background-color: #5a9934 !important;
+  border-color: #5a9934 !important;
+}
