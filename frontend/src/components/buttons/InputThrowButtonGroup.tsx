@@ -35,7 +35,6 @@ const InputThrowButtonGroup = ({
     {
       buttonLabel: "차례 넘기기",
       onClick: () => {
-        setContentInput("");
         sendTurnOver(roomId);
       },
     },
