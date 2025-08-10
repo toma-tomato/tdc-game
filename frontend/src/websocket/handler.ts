@@ -411,8 +411,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
     // 방 설정 변경 알림
     case "ROOM_SETTINGS_CHANGED": {
-      const updatedSettings = payload.updatedSettings;
-      updateSetting(updatedSettings.maxPlayers, updatedSettings.timeLimit);
+      updateSetting(payload.maxPlayers, payload.timeLimit);
       break;
     }
 
