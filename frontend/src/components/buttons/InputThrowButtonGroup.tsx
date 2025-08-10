@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
 import useRoomStore from "@/stores/roomStore";
+import useGameStore from "@/stores/gameStore";
+import useUserStore from "@/stores/userStore";
 import type { PlayAction } from "@/types/game/game";
 import { sendAnswer, sendQuestion, sendTurnOver } from "@/websocket/sender";
 
@@ -13,6 +15,8 @@ const InputThrowButtonGroup = ({
   setContentInput,
 }: InputThrowButtonGroupProps) => {
   const roomId = useRoomStore((state) => state.roomId);
+  const addInteraction = useGameStore((state) => state.addInteraction);
+  const myId = useUserStore((state) => state.userId);
 
   // 채팅 추가 시 Logic
   const onAddHistory = (handlerAction: (contentInput: string) => void) => {
@@ -26,7 +30,12 @@ const InputThrowButtonGroup = ({
   const buttons: PlayAction[] = [
     {
       buttonLabel: "질문하기",
-      onClick: () => onAddHistory((content) => sendQuestion(roomId, content)),
+      onClick: () =>
+        onAddHistory((content) => {
+          sendQuestion(roomId, content);
+          // 질문을 보낸 후 바로 currentQuestion으로 설정
+          addInteraction("QUESTION", myId, content);
+        }),
     },
     {
       buttonLabel: "정답 제출",

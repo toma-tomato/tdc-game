@@ -1,55 +1,97 @@
 import { Progress } from "@/components/ui/progress";
-import useGameStore from "@/stores/gameStore";
-import useUserStore from "@/stores/userStore";
 import React, { useEffect, useRef, useState } from "react";
 
 interface TimerProgressProps {
-  duration: number; // 타이머 총 시간 (초로 입력)
+  gameState: "question" | "answer" | "judge" | "waiting";
   onComplete?: () => void;
 }
 
-export const TimerLeft = React.memo(function TimerLeft({ duration, onComplete }: TimerProgressProps) {  const MyName = useUserStore((state) => state.userName);
-  const currentPlayerName = useGameStore((state) => state.currentPlayer)?.name;
-  const isMyTurn = MyName === currentPlayerName;
+export const TimerLeft = React.memo(function TimerLeft({
+  gameState,
+  onComplete,
+}: TimerProgressProps) {
+  // 게임 상태에 따른 시간 제한 설정
+  const getDuration = () => {
+    switch (gameState) {
+      case "question":
+        return 30; // 질문 30초
+      case "answer":
+        return 20; // 답변하기 20초
+      case "judge":
+        return 60; // 정답 채점 (답변 포함 60초 이내)
+      case "waiting":
+        return 30; // 대기 중 (기본값)
+      default:
+        return 30;
+    }
+  };
 
+  const duration = getDuration();
   const [progress, setProgress] = useState(100);
+  const [remainingSeconds, setRemainingSeconds] = useState(duration);
   const timerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
+  const gameStateRef = useRef<string>(gameState);
 
   useEffect(() => {
-    if (isMyTurn) {
-      // 내 턴 시작 → 타이머 진행
-      startTimeRef.current = Date.now();
+    // gameState가 실제로 변경되었을 때만 타이머 초기화
+    if (gameStateRef.current !== gameState) {
+      gameStateRef.current = gameState;
 
-      // 100ms 마다 수행
-      timerRef.current = setInterval(() => {
-        if (!startTimeRef.current) return;
-        const elapsed = Date.now() - startTimeRef.current;
-        const percentage = Math.max(100 - (elapsed / (duration * 1000)) * 100, 0); // ms로 연산
-        setProgress(percentage);
-
-        if (percentage <= 0) {
-          clearInterval(timerRef.current!);
-          if (onComplete) onComplete();
-        }
-      }, 100);
-    } else {
-      // 내 턴 아님 → 타이머 초기화
+      // 기존 타이머 정리
       if (timerRef.current) {
         clearInterval(timerRef.current);
+        timerRef.current = null;
       }
+
+      // 새 타이머 시작
+      startTimeRef.current = Date.now();
+      setRemainingSeconds(duration);
       setProgress(100);
-      startTimeRef.current = null;
     }
 
+    // 타이머가 없을 때만 새로 시작
+    if (!timerRef.current) {
+      startTimeRef.current = Date.now();
+      setRemainingSeconds(duration);
+      setProgress(100);
+    }
+
+    // 100ms 마다 수행
+    timerRef.current = setInterval(() => {
+      if (!startTimeRef.current) return;
+      const elapsed = Date.now() - startTimeRef.current;
+      const remaining = Math.max(duration - Math.floor(elapsed / 1000), 0);
+      const percentage = Math.max(100 - (elapsed / (duration * 1000)) * 100, 0);
+
+      setProgress(percentage);
+      setRemainingSeconds(remaining);
+
+      if (percentage <= 0) {
+        clearInterval(timerRef.current!);
+        timerRef.current = null;
+        if (onComplete) onComplete();
+      }
+    }, 100);
+
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
     };
-  }, [isMyTurn, duration, onComplete]);
+  }, [gameState, duration]); // onComplete 제거하여 불필요한 리렌더링 방지
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <Progress value={progress} className="w-full" />
+      <div className="relative w-full">
+        <Progress value={progress} className="w-full [&>div]:bg-point-200" />
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="text-pc-title-sm font-semibold text-black">
+            {remainingSeconds}
+          </span>
+        </div>
+      </div>
     </div>
   );
-})
+});
