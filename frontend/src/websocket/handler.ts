@@ -14,7 +14,7 @@ export function onPersonalGame(response: WebsocketResponse) {
   const addInteraction = useGameStore.getState().addInteraction;
   const setRoom = useRoomStore.getState().setRoom;
   const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
-  const turnOver = useGameStore.getState().turnOver;
+  const nextTurn = useGameStore.getState().nextTurn;
 
   switch (response.eventType) {
     // 방 입장 (개인)
@@ -90,7 +90,7 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
     case "NEXT_TURN":
-      turnOver(payload.nextPlayerId, payload.nextPlayerNickname);
+      nextTurn(payload.nextPlayerId, payload.nextPlayerNickname);
       break;
 
     // 오류 발생
