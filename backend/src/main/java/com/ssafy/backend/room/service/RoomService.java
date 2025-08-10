@@ -229,9 +229,11 @@ public class RoomService {
             // 수락한 경우: 권한 변경
             // 기존 방장의 역할을 참가자로 변경
             oldHost.setRole(PlayerRole.PARTICIPANT);
+            oldHost.setReadyState(ReadyState.WAITING); // 이전 방장은 WAITING 상태로 변경
 
             // 새 방장의 역할을 방장으로 변경
             newHost.setRole(PlayerRole.HOST);
+            newHost.setReadyState(ReadyState.READY); // 새 방장은 READY 상태로 변경
 
             // 방의 hostId 변경
             room.setHostId(responderId);
@@ -240,6 +242,9 @@ public class RoomService {
             room.clearPendingHostTransfer();
 
             roomRepository.save(room);
+
+            log.info("방장 권한 이양 완료: roomId={}, oldHostId={}, newHostId={}", 
+                    room.getRoomId(), oldHostId, responderId);
 
             return TransferHostResponseResult.accepted(room, oldHost, newHost);
         } else {
