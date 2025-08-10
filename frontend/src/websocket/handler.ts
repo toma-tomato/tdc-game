@@ -203,11 +203,11 @@ export function onRoomSetting(response: WebsocketResponse) {
     // 방장에게 방장 권한 요청 전송 완료 알림
     case "HOST_TRANSFER_SENT": {
       // todo; state와 연결
-      console.log({
-        targetUserId: payload.targetUserId,
-        targetNickname: payload.targetNickname,
-        message: payload.message,
-      });
+      // console.log({
+      //   targetUserId: payload.targetUserId,
+      //   targetNickname: payload.targetNickname,
+      //   message: payload.message,
+      // });
       break;
     }
 
