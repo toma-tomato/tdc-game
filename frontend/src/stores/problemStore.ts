@@ -12,7 +12,10 @@ function applyProblem(problem: SelectedProblem, isHost: boolean) {
     answer: isHost ? problem.answer : "",
     difficulty: problem.difficulty,
     genres: problem.genres,
-    createdBy: problem.createdBy,
+    creator: {
+      id: problem.creator.id,
+      nickname: problem.creator.nickname,
+    },
     problemType: problem.problemType,
   };
 }
@@ -26,7 +29,10 @@ const useProblemStore = create<ProblemStoreType>()(
       answer: "",
       difficulty: "NORMAL",
       genres: [],
-      createdBy: "",
+      creator: {
+        id: 0,
+        nickname: "",
+      },
       problemType: "ORIGINAL",
 
       // 방장 입장 관련, 정답 있음
@@ -44,7 +50,10 @@ const useProblemStore = create<ProblemStoreType>()(
           answer: "",
           difficulty: "NORMAL",
           genres: [],
-          createdBy: "",
+          creator: {
+            id: 0,
+            nickname: "",
+          },
           problemType: "ORIGINAL",
         })),
 
@@ -59,7 +68,7 @@ const useProblemStore = create<ProblemStoreType>()(
         answer: state.answer,
         difficulty: state.difficulty,
         genres: state.genres,
-        createdBy: state.createdBy,
+        creator: state.creator,
         problemType: state.problemType,
         // 답안은 이미 host를 통한 처리 작업 끝
       }),

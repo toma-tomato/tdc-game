@@ -154,6 +154,8 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
                 <span>{problem.difficulty}</span>
                 <span>/</span>
                 <span>{problem.genres.join(", ")}</span>
+                <span>/</span>
+                <span>작성자: {problem.creator.nickname}</span>
               </div>
               <div className="flex gap-1 mt-2">
                 {problem.genres.map((genre, index) => (
