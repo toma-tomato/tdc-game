@@ -10,6 +10,7 @@ import { apiClient } from "@/services/api/apiClient";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import useGameStore from "@/stores/gameStore";
+import useUserStore from "@/stores/userStore";
 
 const evaluateProblem = async ({
   problemId, // string (숫자 or uuid)
@@ -57,11 +58,17 @@ const ResultDialog = () => {
   const setResultOpen = useGameStore((s) => s.setResultOpen);
   const clearGameData = useGameStore((s) => s.clearGameData);
   const updateRoomStatus = useRoomStore((s) => s.updateRoomStatus);
+  
+  // 현재 사용자 정보
+  const userId = useUserStore((s) => s.userId);
+  const hostId = useRoomStore((s) => s.hostId);
+  const isHost = userId === hostId;
 
   // Modal이 닫힌 경우 로직
   const handleOpenChange = (open: boolean) => {
     setResultOpen(open);
     if (!open) {
+      console.log(isHost ? "방장이 모달을 닫았습니다" : "참가자가 모달을 닫았습니다");
       clearGameData(); // 게임 관련 일시 데이터 초기화
       updateRoomStatus("WAITING"); // 대기방 상태로 전환
     }
