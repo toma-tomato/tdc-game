@@ -115,8 +115,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
             <TooltipTrigger asChild>
               <Button
                 type="button"
-                variant="outline"
-                className="inline-flex items-center gap-1 cursor-pointer"
+                className="inline-flex items-center gap-1 cursor-pointer text-black hover:bg-point-200/50"
                 onClick={handleAIGenerate}
                 disabled={isGeneratingAI || genres.length === 0}
               >
@@ -139,7 +138,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
             <TooltipContent
               side="top"
               align="center"
-              className="max-w-xs leading-relaxed"
+              className="max-w-xs leading-relaxed text-black"
             >
               {genres.length === 0
                 ? "장르를 선택한 후 AI 도움을 받을 수 있습니다!"
