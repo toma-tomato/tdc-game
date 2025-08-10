@@ -1,5 +1,5 @@
 // src/components/Header.tsx
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import useUserStore from "@/stores/userStore";
 import { useEffect } from "react";
 import TDC_logo from "@/assets/TDC_logo.svg";
@@ -7,6 +7,7 @@ import TDC_image from "@/assets/TDC_image.svg";
 
 const Header = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { userId, userName, setUserFromStorage, setUser } = useUserStore();
 
   useEffect(() => {
@@ -17,6 +18,7 @@ const Header = () => {
     localStorage.removeItem("auth-storage");
     setUser(0, "");
     navigate("/");
+    window.location.reload();
   };
 
   return (
@@ -36,11 +38,26 @@ const Header = () => {
       </div>
 
       <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center gap-10 text-gray font-ownglyph text-xl font-bold">
-        <button onClick={() => navigate("/rankings")}>인기 사건 랭킹</button>
+        <button
+          onClick={() => navigate("/rankings")}
+          className={`${location.pathname === "/rankings" ? "text-3xl" : ""}`}
+        >
+          인기 사건 랭킹
+        </button>
         <span>|</span>
-        <button onClick={() => navigate("/lobby")}>사건 파일 목록</button>
+        <button
+          onClick={() => navigate("/lobby")}
+          className={`${location.pathname === "/lobby" ? "text-3xl" : ""}`}
+        >
+          사건 파일 목록
+        </button>
         <span>|</span>
-        <button onClick={() => navigate("/")}>오늘의 사건 의뢰</button>
+        <button
+          onClick={() => navigate("/")}
+          className={`${location.pathname === "/" ? "text-3xl" : ""}`}
+        >
+          오늘의 사건 의뢰
+        </button>
       </div>
 
       <div className="flex items-center gap-10">
