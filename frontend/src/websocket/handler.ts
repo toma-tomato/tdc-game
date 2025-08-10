@@ -432,7 +432,50 @@ export function onWaitingRoom(response: WebsocketResponse) {
       const { setRoom } = useRoomStore.getState();
 
       console.log("게임 종료 후 대기방 전환:", payload);
-
+      console.log("problem.answer:", problem?.answer);
+      console.log("payload.players:", payload.players);
+      console.log("hostId:", payload.hostId);
+      
+      // 기존 참가자 목록 가져오기 (백엔드에서 참가자들이 제거될 수 있으므로)
+      const currentRoomState = useRoomStore.getState();
+      const existingParticipants = currentRoomState.players || [];
+      console.log("기존 participants:", existingParticipants);
+      
+      // 기존 참가자들의 상태를 업데이트 (방장은 READY, 나머지는 WAITING)
+      let participants = existingParticipants.map((player) => ({
+        ...player,
+        status: player.isHost ? "READY" : "WAITING", // 방장만 READY, 나머지는 WAITING
+      }));
+      
+      // 만약 기존 참가자 목록이 비어있거나 방장이 없다면 payload에서 가져오기
+      if (participants.length === 0 || !participants.some(p => p.isHost)) {
+        console.log("기존 참가자 목록이 없음. payload에서 생성");
+        participants = payload.players.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST",
+          status: player.role === "HOST" ? "READY" : "WAITING",
+        }));
+        
+        // 방장이 여전히 없으면 현재 사용자가 방장인 경우 추가
+        const hostExists = participants.some(player => player.id === payload.hostId);
+        if (!hostExists) {
+          const currentUserId = useUserStore.getState().userId;
+          const currentUserName = useUserStore.getState().userName;
+          
+          if (currentUserId === payload.hostId) {
+            participants.push({
+              id: payload.hostId,
+              name: currentUserName,
+              isHost: true,
+              status: "READY",
+            });
+          }
+        }
+      }
+      
+      console.log("최종 participants:", participants);
+      
       // 방 정보 업데이트 (참가자 정보 포함)
       setRoom({
         roomId: payload.roomId,
@@ -440,21 +483,29 @@ export function onWaitingRoom(response: WebsocketResponse) {
         maxPlayers: payload.maxPlayers,
         numPlayers: payload.currentPlayers,
         hostId: payload.hostId,
-        participants: payload.players.map((player) => ({
-          id: player.userId,
-          name: player.nickname,
-          isHost: player.role === "HOST",
-          status: player.readyState === "READY" ? "READY" : "WAITING",
-        })),
+        participants: participants,
         timeLimit: payload.timeLimit,
       });
-
-      // 문제 정보 업데이트 (정답 포함)
-      joinAsPlayer({
-        ...problem,
-        createdBy: problem.creator.nickname,
-        problemType: problem.source,
-      });
+      
+      // 게임 종료 후에는 정답을 포함하여 문제 정보 직접 설정
+      if (problem) {
+        useProblemStore.setState({
+          problemId: problem.problemId,
+          title: problem.title,
+          content: problem.content,
+          answer: problem.answer || "", // 정답 포함
+          difficulty: problem.difficulty,
+          genres: problem.genres || [],
+          creator: {
+            id: problem.creator?.id || 0,
+            nickname: problem.creator?.nickname || "",
+          },
+          problemType: problem.source || "ORIGINAL",
+        });
+        
+        console.log("정답 설정 완료:", problem.answer);
+      }
+      
       break;
     }
   }
