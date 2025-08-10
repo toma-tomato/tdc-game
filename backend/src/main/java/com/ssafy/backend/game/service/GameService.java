@@ -26,6 +26,8 @@ import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.AnswerStatus;
 import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
+import com.ssafy.backend.entity.User;
+import com.ssafy.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -41,6 +43,7 @@ import org.springframework.stereotype.Service;
 public class GameService {
 
     private final RoomRepository roomRepository;
+    private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -526,6 +529,36 @@ public class GameService {
 
         // room 상태 변경
         room.setState(RoomState.WAITING);
+
+        // 방장이 참가자 목록에 없는 경우 다시 추가
+        Long hostId = room.getHostId();
+        if (hostId != null && !room.getPlayers().containsKey(hostId)) {
+            log.info("방장이 참가자 목록에 없음. 방장 다시 추가: hostId={}", hostId);
+            
+            try {
+                // 방장 정보 조회
+                User hostUser = userRepository.findByUserId(hostId)
+                        .orElse(null);
+                
+                String hostNickname = hostUser != null ? hostUser.getNickname() : "Host";
+                
+                // 방장 Player 객체 생성
+                Player hostPlayer = new Player(hostId, hostNickname);
+                hostPlayer.setReadyState(ReadyState.READY);
+                
+                // 방장을 참가자 목록에 추가
+                room.getPlayers().put(hostId, hostPlayer);
+                
+                // 플레이어 순서에도 추가 (맨 앞에)
+                if (!room.getPlayerOrder().contains(hostId)) {
+                    room.getPlayerOrder().add(0, hostId);
+                }
+                
+                log.info("방장 추가 완료: nickname={}, players={}", hostNickname, room.getPlayers().keySet());
+            } catch (Exception e) {
+                log.error("방장 추가 중 오류 발생: hostId={}, error={}", hostId, e.getMessage());
+            }
+        }
 
         // player 상태 변경
         room.getPlayers().values().forEach(player -> {
