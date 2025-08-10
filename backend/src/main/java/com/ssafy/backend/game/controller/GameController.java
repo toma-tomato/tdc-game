@@ -2,6 +2,10 @@ package com.ssafy.backend.game.controller;
 
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.service.GameService;
+import com.ssafy.backend.game.service.GameTimerService;
+import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.memory.repository.RoomRepository;
+import com.ssafy.backend.room.dto.response.RoomResponse;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import com.ssafy.backend.websocket.util.WebSocketUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +26,8 @@ public class GameController {
 
     private final GameService gameService;
     private final WebSocketNotificationService webSocketNotificationService;
+    private final RoomRepository roomRepository;
+    private final GameTimerService gameTimerService;
 
     /**
      * 게임 시작
