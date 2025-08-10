@@ -52,13 +52,15 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
     };
 
     try {
+      console.log("방금 만든 문제:", payload);
       const createdProblem = await apiClient.post<SelectedProblem>(
         "/problems/memory",
         payload
       );
+      console.log("Memory 문제 생성 성공:", createdProblem);
       onSubmit({ ...createdProblem, problemType: "CUSTOM" });
     } catch (error) {
-      console.error("문제 생성 실패:", error);
+      console.error("문제 생성 실패:", error);      
       alert("문제 생성에 실패했습니다.");
     }
   };

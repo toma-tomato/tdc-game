@@ -76,6 +76,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
           {difficultyConfig[difficultyKey].icon}{" "}
           {difficultyConfig[difficultyKey].label}
         </span>
+        <span>작성자: {problem.creator.nickname}</span>
       </div>
 
       <Button
