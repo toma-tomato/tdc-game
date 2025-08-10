@@ -1,32 +1,21 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useAuthStore } from "@/stores/authStore"; // authStore 사용
+import { useAuthStore } from "@/stores/authStore";
 import { Link } from "react-router-dom";
-import profile from "@/assets/profile_black.png";
+import profile from "@/assets/TDC_image.svg";
 import { apiClient } from "@/services/api/apiClient";
 import type { User } from "@/types/auth";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "../ui/alert";
-import { LogoutButton } from "@/components/buttons/LogoutButton";
-import { refreshToken } from "@/services/api/auth/refreshApi";
 
 const ProfileCard = () => {
-  const { user: authUser } = useAuthStore(); // authStore에서 사용자 정보 가져오기
+  const { user: authUser } = useAuthStore();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchUserProfile = async () => {
-    // authStore의 user에서 userId 가져오기
     const userId = authUser?.userId;
-    
+
     if (!userId || userId <= 0) {
       setError("유효하지 않은 사용자 ID입니다.");
       return;
@@ -47,87 +36,60 @@ const ProfileCard = () => {
     }
   };
 
-  const testRefresh = async () => {
-    try {
-      // 아무 protected API 호출
-      const result = await refreshToken();
-      console.log('테스트 성공:', result);
-    } catch (error) {
-      console.log('테스트 실패:', error);
-    }
-  };
-
   useEffect(() => {
     fetchUserProfile();
-  }, [authUser?.userId]); // authUser의 userId가 변경될 때마다 실행
+  }, [authUser?.userId]);
 
-  // authUser가 없는 경우 (로그인되지 않음)
   if (!authUser) {
     return (
-      <Card className="w-full max-w-sm text-center">
-        <CardContent className="p-6">
-          <Alert className="mb-4">
-            <AlertDescription>로그인이 필요합니다.</AlertDescription>
-          </Alert>
-          <Link to="/login">
-            <Button variant="default" className="w-full">
-              로그인 페이지로 이동
-            </Button>
-          </Link>
-        </CardContent>
-      </Card>
+      <div className="h-full flex flex-col items-center justify-center">
+        <Alert className="mb-4 max-w-md">
+          <AlertDescription>로그인이 필요합니다.</AlertDescription>
+        </Alert>
+        <Link to="/login">
+          <Button variant="default">로그인 페이지로 이동</Button>
+        </Link>
+      </div>
     );
   }
 
   if (loading) {
     return (
-      <Card className="w-full max-w-sm text-center">
-        <CardContent className="p-6">
-          <div className="text-center">프로필을 불러오는 중...</div>
-        </CardContent>
-      </Card>
+      <div className="h-full flex items-center justify-center">
+        <div className="text-center text-gray">프로필을 불러오는 중...</div>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <Card className="w-full max-w-sm text-center">
-        <CardContent className="p-6">
-          <Alert className="mb-4">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-          <Button
-            onClick={fetchUserProfile}
-            variant="outline"
-            className="w-full mb-4"
-          >
+      <div className="h-full flex flex-col items-center justify-center">
+        <Alert className="mb-4 max-w-md">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+        <div className="flex gap-4">
+          <Button onClick={fetchUserProfile} variant="outline">
             다시 시도
           </Button>
           <Link to="/lobby">
-            <Button variant="default" className="w-full">
-              로비로 돌아가기
-            </Button>
+            <Button variant="default">로비로 돌아가기</Button>
           </Link>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
   // 사용자 데이터가 없는 경우
   if (!user) {
     return (
-      <Card className="w-full max-w-sm text-center">
-        <CardContent className="p-6">
-          <div className="text-center mb-4">
-            프로필 정보를 찾을 수 없습니다.
-          </div>
-          <Link to="/lobby">
-            <Button variant="default" className="w-full max-w-xs">
-            로비로 돌아가기
-          </Button>
-          </Link>
-        </CardContent>
-      </Card>
+      <div className="h-full flex flex-col items-center justify-center">
+        <div className="text-center mb-4 text-gray">
+          프로필 정보를 찾을 수 없습니다.
+        </div>
+        <Link to="/lobby">
+          <Button variant="default">로비로 돌아가기</Button>
+        </Link>
+      </div>
     );
   }
 
@@ -144,54 +106,58 @@ const ProfileCard = () => {
   });
 
   return (
-    <Card className="w-full max-w-sm text-center">
-      <CardHeader>
+    <div className="h-full flex">
+      {/* 왼쪽 프로필 이미지 및 기본 정보 */}
+      <div className="flex-1 flex flex-col items-center justify-center border-r border-gray/20 pr-8">
         <div className="text-center">
-          <img src={profile} alt="프로필" className="w-32 h-32 mx-auto mb-4" />
+          <img src={profile} alt="프로필" className="w-50 h-50 mx-auto mb-6" />
+          <h2 className="text-3xl font-bold text-gray font-ownglyph mb-2">
+            {user.nickname ||
+              authUser.nickname ||
+              "닉네임을 불러올 수 없습니다."}
+          </h2>
+          <p className="text-gray/60 text-lg pt-5">
+            {joinDate}부터 함께하셨습니다.
+          </p>
         </div>
-        <CardTitle>내 프로필</CardTitle>
-        <CardDescription>
-          오늘도 고개를 숙이고 진실을 마주합니다...
-        </CardDescription>
-      </CardHeader>
-      <CardContent>        
-        <div className="grid gap-4">
-          <div className="grid gap-3">
-            <h4 className="text-sm font-medium">닉네임</h4>
-            <p className="text-lg font-semibold">{user.nickname || authUser.nickname || "닉네임을 불러올 수 없습니다."}</p>
+      </div>
+
+      {/* 오른쪽 상세 통계 */}
+      <div className="flex-1 flex flex-col justify-center pl-8">
+        <h3 className="text-4xl font-bold text-gray font-ownglyph mb-8">
+          게임 통계
+        </h3>
+
+        <div className="space-y-8">
+          <div className="flex items-center justify-between p-6 bg-gray/5 rounded-xl border border-gray/10">
+            <div>
+              <h4 className="text-sm font-medium text-gray/60 mb-1">
+                참여한 사건
+              </h4>
+              <p className="text-3xl font-bold text-gray">
+                {user.totalGames}건
+              </p>
+            </div>
           </div>
-          <div className="grid gap-3">
-            <h4 className="text-sm font-medium">참여한 사건</h4>
-            <p className="text-lg font-semibold">{user.totalGames}건</p>
+
+          <div className="flex items-center justify-between p-6 bg-gray/5 rounded-xl border border-gray/10">
+            <div>
+              <h4 className="text-sm font-medium text-gray/60 mb-1 ">
+                해결한 사건
+              </h4>
+              <p className="text-3xl font-bold text-gray ">{user.wins}건</p>
+            </div>
           </div>
-          <div className="grid gap-3">
-            <h4 className="text-sm font-medium">해결한 사건</h4>
-            <p className="text-lg font-semibold">{user.wins}건</p>
-          </div>
-          <div className="grid gap-3">
-            <h4 className="text-sm font-medium">승률</h4>
-            <p className="text-lg font-semibold">{winRate}%</p>
-          </div>
-          <div className="grid gap-3">
-            <p className="text-sm">{joinDate}부터 함께하셨습니다.</p>
+
+          <div className="flex items-center justify-between p-6 bg-gray/5 rounded-xl border border-gray/10">
+            <div>
+              <h4 className="text-sm font-medium text-gray/60 mb-1">승률</h4>
+              <p className="text-3xl font-bold text-gray">{winRate}%</p>
+            </div>
           </div>
         </div>
-      </CardContent>
-      <CardFooter className="flex flex-col items-center justify-center gap-3 pt-6">
-        <Button onClick={fetchUserProfile} variant="outline" className="w-full max-w-xs">
-          새로고침
-        </Button>
-        <Link to="/lobby">
-          <Button variant="default" className="w-full max-w-xs">
-            로비로 돌아가기
-          </Button>
-        </Link>
-        <LogoutButton variant="default" className="w-full max-w-xs">
-          로그아웃
-        </LogoutButton>
-        <button onClick={testRefresh}>토큰 갱신 테스트</button>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 };
 
