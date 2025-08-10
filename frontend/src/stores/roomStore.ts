@@ -3,112 +3,137 @@
 import type { ChatLog } from "@/types/chat";
 import type { RoomStoreType } from "./types/room";
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
-const useRoomStore = create<RoomStoreType>()((set) => ({
-  roomId: 0,
-  gameState: "WAITING",
-  numPlayers: 0,
-  maxPlayers: 0,
-  hostId: -1,
-  players: [],
-  chattings: [],
-  nextChatlogId: 0,
-  timeLimit: 0, // 분 기준
-
-  // 방 입장
-  setRoom: (roomData) =>
-    set(() => ({
-      roomId: roomData.roomId,
-      gameState: roomData.gameState,
-      maxPlayers: roomData.maxPlayers,
-      numPlayers: roomData.numPlayers,
-      hostId: roomData.hostId,
-      players: roomData.participants,
-      timeLimit: roomData.timeLimit,
-    })),
-
-  // 방 퇴장
-  resetRoom: () =>
-    set(() => ({
-      roomId: -1,
+const useRoomStore = create<RoomStoreType>()(
+  persist(
+    (set) => ({
+      roomId: 0,
       gameState: "WAITING",
-      maxPlayers: 0,
       numPlayers: 0,
-      hostId: -1,
+      maxPlayers: 0,
+      hostId: 0,
       players: [],
       chattings: [],
       nextChatlogId: 0,
-    })),
+      timeLimit: 0, // 분 기준
 
-  // 다른 플레이어 입장
-  joinPlayer: (newPlayer, currentPlayers) =>
-    set((state) => ({
-      players: [...state.players, newPlayer],
-      numPlayers: currentPlayers,
-    })),
+      // 방 입장
+      setRoom: (roomData) =>
+        set(() => ({
+          roomId: roomData.roomId,
+          gameState: roomData.gameState,
+          maxPlayers: roomData.maxPlayers,
+          numPlayers: roomData.numPlayers,
+          hostId: roomData.hostId,
+          players: roomData.participants,
+          timeLimit: roomData.timeLimit,
+        })),
 
-  // 다른 플레이어 퇴장
-  leavePlayer: (targetUserId) =>
-    set((state) => ({
-      players: state.players.filter((player) => player.id !== targetUserId),
-      numPlayers: state.numPlayers - 1,
-    })),
+      // 방 퇴장
+      resetRoom: () =>
+        set(() => ({
+          roomId: 0,
+          gameState: "WAITING",
+          maxPlayers: 0,
+          numPlayers: 0,
+          hostId: 0,
+          players: [],
+          chattings: [],
+          nextChatlogId: 0,
+        })),
 
-  // 방장 변경 (방장 퇴장, 방장 넘기기 등)
-  updateHost: (playersNewList, newHostId) =>
-    set(() => ({
-      players: playersNewList,
-      hostId: newHostId,
-    })),
+      // 다른 플레이어 입장
+      joinPlayer: (newPlayer, currentPlayers) =>
+        set((state) => ({
+          players: [...state.players, newPlayer],
+          numPlayers: currentPlayers,
+        })),
 
-  updateSetting: (maxPlayers, timeLimit) =>
-    set(() => ({
-      maxPlayers,
-      timeLimit,
-    })),
+      // 다른 플레이어 퇴장
+      leavePlayer: (targetUserId) =>
+        set((state) => ({
+          players: state.players.filter((player) => player.id !== targetUserId),
+          numPlayers: state.numPlayers - 1,
+        })),
 
-  // 채팅 내역 추가
-  addChatting: (username, content, timestamp) =>
-    set((state) => {
-      const isDuplicate = state.chattings.some(
-        (c) =>
-          c.user === username &&
-          c.content === content &&
-          c.timestamp === timestamp
-      );
-      if (isDuplicate) return state;
+      // 방장 변경 (방장 퇴장, 방장 넘기기 등)
+      updateHost: (newHostUser, newHostId) =>
+        set((state) => ({
+          hostId: newHostId,
+          players: state.players.map((player) =>
+            player.id === newHostId ? newHostUser : player
+          ),
+        })),
 
-      const newChatLog: ChatLog = {
-        id: state.nextChatlogId,
-        user: username,
-        content,
-        timestamp,
-      };
+      updateSetting: (maxPlayers, timeLimit) =>
+        set(() => ({
+          maxPlayers,
+          timeLimit,
+        })),
 
-      return {
-        chattings: [...state.chattings, newChatLog].sort(
-          (a, b) =>
-            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-        ),
-        nextChatlogId: state.nextChatlogId + 1,
-      };
+      // 채팅 내역 추가
+      addChatting: (username, content, timestamp) =>
+        set((state) => {
+          const isDuplicate = state.chattings.some(
+            (c) =>
+              c.user === username &&
+              c.content === content &&
+              c.timestamp === timestamp
+          );
+          if (isDuplicate) return state;
+
+          const newChatLog: ChatLog = {
+            id: state.nextChatlogId,
+            user: username,
+            content,
+            timestamp,
+          };
+
+          return {
+            chattings: [...state.chattings, newChatLog].sort(
+              (a, b) =>
+                new Date(a.timestamp).getTime() -
+                new Date(b.timestamp).getTime()
+            ),
+            nextChatlogId: state.nextChatlogId + 1,
+          };
+        }),
+
+      // 방장 변경
+      setHost: (room) =>
+        set(() => ({
+          roomId: room.roomId,
+          hostId: room.hostId,
+          players: room.players.map((p) => ({
+            id: p.id,
+            name: p.name,
+            status: p.status,
+            isHost: p.id === room.hostId,
+          })),
+        })),
+
+      // 플레이어 준비 상태 변경
+      updatePlayerStatus: (players) => set(() => ({ players })),
+
+      // 방 게임 진행 상태 변경
+      updateRoomStatus: (gameState) => set(() => ({ gameState })),
     }),
-
-  // 방장 변경
-  setHost: (room) =>
-    set(() => ({
-      roomId: room.roomId,
-      hostId: room.hostId,
-      players: room.players.map((p) => ({
-        id: p.id,
-        name: p.name,
-        status: p.status,
-        isHost: p.id === room.hostId,
-      })),
-    })),
-
-  // 준비 상태 변경...?
-  updateStatus: (players) => set(() => ({ players })),
-}));
+    {
+      name: "room-storage", // localStorage key
+      partialize: (state) => ({
+        // 저장할 필드만 선택
+        roomId: state.roomId,
+        gameState: state.gameState,
+        maxPlayers: state.maxPlayers,
+        numPlayers: state.numPlayers,
+        players: state.players,
+        hostId: state.hostId,
+        timeLimit: state.timeLimit,
+        // 채팅은 기록 보존 X
+      }),
+    }
+  )
+);
 
 export default useRoomStore;

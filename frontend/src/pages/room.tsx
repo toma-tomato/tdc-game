@@ -1,75 +1,26 @@
-import WaitingTemplate from "@/layouts/WaitingTemplate";
-import GameHostTemplate from "@/layouts/GameHostTemplate";
-import GamePlayerTemplate from "@/layouts/GamePlayerTemplate";
-import { useEffect, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
-import useRoomStore from "@/stores/roomStore";
-import { joinRoom, leaveRoom } from "@/websocket/subscription";
-import { mockDataDefaultProblem, mockDataPlayerList } from "@/mockdata";
-import useProblemStore from "@/stores/problemStore";
-import useWebsocketStore from "@/stores/useWebSocketStore";
-import useUserStore from "@/stores/userStore";
-import { sendJoinRoom, sendLeaveRoom } from "@/websocket/sender";
-import ResultDialog from "@/components/dialogs/ResultDialog";
+import type { ChatLog } from "@/types/chat";
+import type { RoomDetailResponse } from "@/types/room/roomDetail";
+import type { User } from "@/types/user";
 
-const RoomPage = () => {
-  // const players = useRoomStore((state) => state.players);
-  const gameState = useRoomStore((state) => state.gameState);
-  const hostId = useRoomStore((state) => state.hostId);
-  const userId = useUserStore((state) => state.userId);
-  const setRoom = useRoomStore.getState().setRoom;
-  const setProblem = useProblemStore.getState().joinAsHost;
-  const players = mockDataPlayerList;
+export interface RoomStoreType {
+  roomId: number;
+  gameState: "WAITING" | "PLAYING";
+  numPlayers: number;
+  maxPlayers: number;
+  hostId: number;
+  players: User[];
+  chattings: ChatLog[];
+  nextChatlogId: number;
+  timeLimit: number;
 
-  // const params = useParams();
-  // const roomId = Number(params.id);
-  const roomId = 0;
-
-  useEffect(() => {
-    useWebsocketStore.getState().setCurrentRoomId(roomId);
-    setRoom({
-      roomId: 0,
-      gameState: "WAITING",
-      maxPlayers: 6,
-      numPlayers: 3,
-      hostId: 1,
-      participants: players.map((player) => ({
-        id: player.id,
-        name: player.name,
-        isHost: player.isHost,
-        status: "READY",
-      })),
-      timeLimit: 15,
-    });
-    joinRoom(roomId);
-    setProblem({
-      ...mockDataDefaultProblem,
-    });
-    return () => {
-      leaveRoom(roomId);
-      useWebsocketStore.getState().setCurrentRoomId(null);
-    };
-  }, [client, roomId]);
-
-  const templateStatus = (): ReactNode => {
-    switch (gameState) {
-      case "IN_GAME":
-        return hostId === userId ? (
-          <GameHostTemplate />
-        ) : (
-          <GamePlayerTemplate />
-        );
-      default:
-        return <WaitingTemplate players={players} />;
-    }
-  };
-
-  return (
-    <>
-      {templateStatus()}
-      <ResultDialog />
-    </>
-  );
-};
-
-export default RoomPage;
+  setRoom: (roomData: RoomDetailResponse) => void;
+  resetRoom: () => void;
+  joinPlayer: (newPlayer: User, currentPlayers: number) => void;
+  leavePlayer: (targetUserId: number) => void;
+  updateHost: (newHostUser: User, newHostId: number) => void;
+  updateSetting: (maxPlayers: number, timeLimit: number) => void;
+  addChatting: (username: string, content: string, timestamp: string) => void;
+  setHost: (room: { roomId: number; hostId: number; players: User[] }) => void;
+  updatePlayerStatus: (players: User[]) => void;
+  updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;
+}

@@ -1,7 +1,6 @@
-// import { useGoogleLogin } from "@react-oauth/google";
-// import { Button } from "@/components/ui/button";
-// import { FcGoogle } from "react-icons/fc";
-// import { useNavigate } from "react-router-dom";
+import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { Button } from "@/components/ui/button";
+import { FcGoogle } from "react-icons/fc";
 
 const GoogleLoginButton = () => {
   const { isLoading, handleGoogleLogin } = useGoogleAuth();

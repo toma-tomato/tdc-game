@@ -1,6 +1,7 @@
 import type { SelectedProblem } from "@/types/problem/problem";
 import type { ProblemStoreType } from "./types";
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 // 방 입장 초기 문제 정보 설정
 function applyProblem(problem: SelectedProblem, isHost: boolean) {
@@ -16,15 +17,17 @@ function applyProblem(problem: SelectedProblem, isHost: boolean) {
   };
 }
 
-const useProblemStore = create<ProblemStoreType>()((set) => ({
-  problemId: -1,
-  title: "",
-  content: "",
-  answer: "",
-  difficulty: "NORMAL",
-  genres: [],
-  createdBy: "",
-  problemType: "EXISTING",
+const useProblemStore = create<ProblemStoreType>()(
+  persist(
+    (set) => ({
+      problemId: "",
+      title: "",
+      content: "",
+      answer: "",
+      difficulty: "NORMAL",
+      genres: [],
+      createdBy: "",
+      problemType: "ORIGINAL",
 
       // 방장 입장 관련, 정답 있음
       joinAsHost: (problem) => set(() => applyProblem(problem, true)),

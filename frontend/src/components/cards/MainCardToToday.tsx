@@ -9,8 +9,12 @@ import {
 import { Button } from "../ui/button";
 import ComingSoonDialog from "../dialogs/ComingSoonDialog";
 import { useState } from "react";
+import policeLine from "@/assets/policeline.png";
+import mail from "@/assets/mail.png";
 
 const MainCardToToday = () => {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
   return (
     <div className="relative group">
       {/* 공사중 라벨 */}

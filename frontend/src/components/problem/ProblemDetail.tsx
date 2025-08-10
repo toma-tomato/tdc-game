@@ -70,14 +70,14 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
           <p>{problem.answer}</p>
         </div>
       )}
-      
+
       <div className="flex justify-between items-center text-sm text-muted-foreground pt-4 border-t">
         <span>
           {difficultyConfig[difficultyKey].icon}{" "}
           {difficultyConfig[difficultyKey].label}
         </span>
       </div>
-      
+
       <Button
         className="w-full mt-6"
         size="lg"

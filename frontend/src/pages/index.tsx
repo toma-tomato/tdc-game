@@ -1,7 +1,27 @@
 import MainTemplate from "@/layouts/MainTemplate";
 import TDCImage from "@/assets/TDC_image.svg";
+import { Button } from "@/components/ui/button";
+import GoogleLoginButton from "@/components/buttons/GoogleLoginButton";
+import ComingSoonDialog from "@/components/dialogs/ComingSoonDialog";
+import { useState } from "react";
+import { useAuthStore } from "@/stores/authStore";
+import { useTypingEffect } from "@/hooks/useTypingEffect";
 
 const IndexPage = () => {
+  const [isGuestDialogOpen, setIsGuestDialogOpen] = useState(false);
+  const { user, accessToken } = useAuthStore();
+  const isLoggedIn = !!(user && accessToken);
+
+  const handleGuestStart = () => {
+    setIsGuestDialogOpen(true);
+  };
+
+  // 타이핑할 텍스트 (전체 환영 메시지)
+  const welcomeText = `어서와요, ${
+    user?.nickname || "사용자"
+  }님! 오늘은 어떤 추리를 풀어볼까요?`;
+  const { displayText, isComplete } = useTypingEffect(welcomeText, 80);
+
   return (
     <div className="min-h-screen bg-primary">
       {/* 헤더 섹션 */}
@@ -16,6 +36,7 @@ const IndexPage = () => {
         <p className="text-gray/80 text-pc-title-sm md:text-2xl font-light font-ownglyph">
           진실을 찾아가는 추리 게임의 세계
         </p>
+        {/* </div> */}
       </div>
 
       {/* 로그인 상태에 따른 조건부 렌더링 */}

@@ -12,24 +12,6 @@ import file from "@/assets/file.png";
 
 const MainCardToLobby = () => {
   return (
-<<<<<<< HEAD
-    <Card className="w-full max-w-sm text-center">
-      <CardHeader>
-        <CardTitle>사건 파일 목록</CardTitle>
-        <CardDescription>다른 탐정들과 함께 사건을 조사합니다.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p>📁</p>
-      </CardContent>
-      <CardFooter className="flex-col gap-2">
-        <Link to={"/lobby"}>
-          <Button variant="default" className="w-full">
-            조사하러 가기
-          </Button>
-        </Link>
-      </CardFooter>
-    </Card>
-=======
     <div className="relative group">
       {/* 진행중 라벨 */}
       <div className="absolute -top-2 -right-2 z-10">
@@ -71,7 +53,6 @@ const MainCardToLobby = () => {
         </Card>
       </Link>
     </div>
->>>>>>> 6c5408d (feat(fe): 이모티콘 -> 이미지로 변경 (S13P11A607-273))
   );
 };
 

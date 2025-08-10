@@ -1,7 +1,7 @@
 import type { SelectedProblem } from "@/types/problem/problem";
 
 export interface ProblemStoreType {
-  problemId: number;
+  problemId: string;
   title: string;
   content: string;
   answer: string;
@@ -9,8 +9,9 @@ export interface ProblemStoreType {
   genres: string[]; // 1~3개
   createdBy: string;
   problemType: "ORIGINAL" | "CUSTOM";
+
   joinAsHost: (problem: SelectedProblem) => void;
   joinAsPlayer: (problem: SelectedProblem) => void;
   resetProblem: () => void;
-  endGame: (problem: SelectedProblem) => void;
+  openAnswer: (answerContent: string) => void;
 }
