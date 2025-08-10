@@ -8,8 +8,14 @@ const PlayerListPanel = () => {
   const players = useRoomStore((state) => state.players);
   const maxPlayers = useRoomStore((state) => state.maxPlayers);
 
+  // 방장을 항상 첫 번째로, 나머지 참가자들을 그 뒤에 배치
+  const sortedPlayers = [
+    ...players.filter((player) => player.isHost),
+    ...players.filter((player) => !player.isHost),
+  ];
+
   const paddedList: User[] = [
-    ...players,
+    ...sortedPlayers,
     ...Array(6 - players.length)
       .fill(null)
       .map((_, index) => ({

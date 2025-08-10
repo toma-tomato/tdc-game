@@ -7,7 +7,7 @@ import { persist } from "zustand/middleware";
 
 const useRoomStore = create<RoomStoreType>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       roomId: 0,
       gameState: "WAITING",
       numPlayers: 0,
@@ -114,10 +114,29 @@ const useRoomStore = create<RoomStoreType>()(
         })),
 
       // 플레이어 준비 상태 변경
-      updatePlayerStatus: (players) => set(() => ({ players })),
+      updatePlayerStatus: (players) =>
+        set((state) => {
+          // 기존 참가자 순서를 유지하면서 상태만 업데이트
+          const updatedPlayers = state.players.map((existingPlayer) => {
+            const updatedPlayer = players.find(
+              (p) => p.id === existingPlayer.id
+            );
+            return updatedPlayer
+              ? { ...existingPlayer, status: updatedPlayer.status }
+              : existingPlayer;
+          });
+
+          return { players: updatedPlayers };
+        }),
 
       // 방 게임 진행 상태 변경
       updateRoomStatus: (gameState) => set(() => ({ gameState })),
+
+      // 모든 참가자가 준비 상태인지 확인
+      areAllPlayersReady: () => {
+        const state = get();
+        return state.players.every((player) => player.status === "READY");
+      },
     }),
     {
       name: "room-storage", // localStorage key

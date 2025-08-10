@@ -10,6 +10,7 @@ import type {
   GoogleTokenClient,
   LoginRequest,
 } from "@/types/auth";
+import { track } from "@amplitude/analytics-browser";
 
 export function useGoogleAuth() {
   const navigate = useNavigate();
@@ -56,6 +57,7 @@ export function useGoogleAuth() {
    * Google 로그인 처리 - 기본 apiClient 사용
    */
   async function handleGoogleLogin(): Promise<void> {
+    track('user_signed_in'); 
     if (isLoading) return;
     let userInfo: GoogleUserInfo | undefined;
 

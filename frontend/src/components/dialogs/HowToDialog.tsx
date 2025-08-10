@@ -5,7 +5,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import TDC_image from "@/assets/TDC_image.svg";
 
 interface HowToDialogProps {
   isOpen: boolean;
@@ -24,15 +23,8 @@ const HowToDialog = ({
         return {
           title: "게임 방법",
           content: (
-            <div className="space-y-6 font-ownglyph">
+            <div className="space-y-5">
               <div className="text-center">
-                <div className="w-16 h-16 mx-auto mb-3">
-                  <img
-                    src={TDC_image}
-                    alt="거북탐정 캐릭터"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
                 <h3 className="text-pc-body-lg font-semibold text-gray-800 mb-2 font-ownglyph">
                   거북탐정과 사건파일
                 </h3>
@@ -43,7 +35,7 @@ const HowToDialog = ({
                 </p>
               </div>
 
-              <div className="bg-point-50 p-4 rounded-lg border border-point-200">
+              <div className="bg-point-50 p-4 rounded-lg border-point-200">
                 <h4 className="font-medium text-gray-800 mb-2 text-pc-body-md">
                   🎯 게임 목표
                 </h4>
@@ -96,7 +88,7 @@ const HowToDialog = ({
                       추리하기
                     </p>
                     <p className="text-pc-caption text-gray-600">
-                      충분한 단서가 모이면 사건의 전말을 추리하여 정답 시도
+                      충분한 단서가 모이면 사건의 진실을 추리하여 정답 시도
                     </p>
                   </div>
                 </div>
@@ -116,7 +108,7 @@ const HowToDialog = ({
                 </div>
               </div>
 
-              <div className="bg-point-50 p-3 rounded-lg border border-point-200">
+              <div className="bg-point-50 p-3 rounded-lg border-point-200">
                 <div className="flex items-center gap-2">
                   <span className="text-point-600 text-lg">👥</span>
                   <div>
@@ -137,7 +129,7 @@ const HowToDialog = ({
         return {
           title: "방장 가이드",
           content: (
-            <div className="space-y-6 font-ownglyph">
+            <div className="space-y-5">
               <p className="text-gray-600 text-center leading-relaxed text-pc-body-sm">
                 당신은 시니어 탐정입니다.
                 <br />
@@ -179,7 +171,7 @@ const HowToDialog = ({
         return {
           title: "플레이어 가이드",
           content: (
-            <div className="space-y-6 font-ownglyph">
+            <div className="space-y-5">
               <p className="text-gray-600 text-center leading-relaxed text-pc-body-sm">
                 당신은 추리 탐정입니다.
                 <br />
@@ -249,7 +241,7 @@ const HowToDialog = ({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="py-6 px-2 font-ownglyph">{content}</div>
+        <div className="px-2">{content}</div>
 
         <div className="flex justify-center pt-4 border-t border-border">
           <Button

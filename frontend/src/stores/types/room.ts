@@ -23,4 +23,7 @@ export interface RoomStoreType {
   setHost: (room: { roomId: number; hostId: number; players: User[] }) => void;
   updatePlayerStatus: (players: User[]) => void;
   updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;
+
+  // 참가자 준비 상태 체크 함수
+  areAllPlayersReady: () => boolean;
 }
