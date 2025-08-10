@@ -24,7 +24,7 @@ const DifficultyFilter = ({
   const [isOpen, setIsOpen] = useState(false);
 
   const handleCheckboxChange = (
-    difficulty: "easy" | "normal" | "hard",
+    difficulty: "EASY" | "NORMAL" | "HARD",
     checked: boolean
   ) => {
     if (checked) {
@@ -35,7 +35,7 @@ const DifficultyFilter = ({
   };
 
   const getButtonText = () => {
-    if (selectedDifficulties.length === 0) return "난이도 필터";
+    if (selectedDifficulties.length === 0) return "난이도";
 
     if (selectedDifficulties.length === 1) {
       const difficulty = FILTER_OPTIONS.difficulties.find(
