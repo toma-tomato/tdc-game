@@ -36,14 +36,15 @@ const PlayerButtonSet = () => {
       </Button>
 
       {/* 안내 텍스트 */}
-      <span className="text-[20px] text-center self-center">
-        모든 플레이어가 준비해야 게임을 시작할 수 있습니다.
+      <span className="text-[20px] text-center self-center font-ownglyph">
+        모든 플레이어가 준비해야
+        <br /> 게임을 시작할 수 있습니다.
       </span>
 
       {/* 준비 버튼 */}
       <Button
         variant="outline"
-        className="h-full text-[24px]"
+        className="h-full text-pc-title-md hover:bg-point-200/50 hover:border-point-200/50 transition-colors duration-200 font-ownglyph font-bold "
         onClick={onToggleReady}
       >
         {isReady ? "준비 취소" : "게임 준비"}

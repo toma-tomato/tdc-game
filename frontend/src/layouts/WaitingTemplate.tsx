@@ -30,7 +30,7 @@ function WaitingTemplate() {
         <div className="flex-1 flex flex-col gap-6">
           {/* 문제 정보 */}
           <div className="flex-shrink-0">
-            <WaitingProblemInfo />
+            <WaitingProblemInfo isHost={isHost} />
           </div>
 
           {/* 참가자 + 버튼 (3:2 비율) - 남은 공간을 모두 사용 */}
