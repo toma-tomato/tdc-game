@@ -32,7 +32,7 @@ public class ProblemSubmitRequestDto {
     @Size(max = 3, message = "장르는 최대 3개까지 선택 가능합니다")
     private List<String> genres;
 
-    @NotBlank(message = "난이도는 필수입니다")
+    @NotNull(message = "난이도는 필수입니다")
     private Difficulty difficulty; // EASY, NORMAL, HARD
 
     @NotNull(message = "생성자 정보는 필수입니다")

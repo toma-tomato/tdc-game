@@ -6,6 +6,7 @@ import com.ssafy.backend.ai.dto.request.AiProblemRequestDto;
 import com.ssafy.backend.ai.dto.request.GmsApiRequestDto;
 import com.ssafy.backend.ai.dto.response.AiProblemResponseDto;
 import com.ssafy.backend.ai.dto.response.GmsApiResponseDto;
+import com.ssafy.backend.memory.type.Difficulty;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -117,7 +118,7 @@ public class AiProblemService {
                     jsonNode.get("content").asText(),
                     jsonNode.get("answer").asText(),
                     genres,
-                    jsonNode.get("difficulty").asText()
+                    Difficulty.valueOf(jsonNode.get("difficulty").asText())
             );
 
         } catch (Exception e) {

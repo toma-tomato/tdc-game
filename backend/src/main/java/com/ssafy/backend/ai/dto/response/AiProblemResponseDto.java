@@ -1,5 +1,6 @@
 package com.ssafy.backend.ai.dto.response;
 
+import com.ssafy.backend.memory.type.Difficulty;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -15,5 +16,5 @@ public class AiProblemResponseDto {
         private String content;
         private String answer;
         private List<String> genres;
-        private String difficulty;
+        private Difficulty difficulty;
 }
