@@ -24,6 +24,7 @@ import com.ssafy.backend.memory.QnA;
 import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.AnswerStatus;
+import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.entity.User;
