@@ -529,8 +529,16 @@ public class GameService {
 
         // player 상태 변경
         room.getPlayers().values().forEach(player -> {
-            player.setReadyState(ReadyState.WAITING);
+            // 방장은 항상 READY 상태로, 참가자는 WAITING 상태로 설정
+            if (player.getUserId().equals(room.getHostId())) {
+                player.setReadyState(ReadyState.READY);
+            } else {
+                player.setReadyState(ReadyState.WAITING);
+            }
         });
+
+        // 저장
+        roomRepository.save(room);
     }
 
 }
