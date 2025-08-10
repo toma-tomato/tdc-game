@@ -82,7 +82,7 @@ const ProblemDrawer = ({
             <Button
               variant="ghost"
               size="sm"
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 hover:bg-point-200/50 transition-colors duration-200"
             >
               <X size={50} />
             </Button>

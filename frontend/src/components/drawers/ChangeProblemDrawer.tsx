@@ -65,7 +65,7 @@ const ChangeProblemDialog = () => {
       onProblemSelect={handleProblemSelect}
       triggerText="사건 변경"
       triggerVariant="outline"
-      triggerClassName="h-full text-lg cursor-pointer font-ownglyph text-pc-title-sm font-bold hover:bg-point-200/50"
+      triggerClassName="h-full text-lg cursor-pointer font-ownglyph text-pc-title-sm font-bold hover:bg-point-200/50 transition-colors duration-200"
       dialogTitle="사건 변경"
     />
   );

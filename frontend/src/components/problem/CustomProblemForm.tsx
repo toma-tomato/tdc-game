@@ -165,7 +165,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
       />
 
       <Button
-        className="w-full"
+        className="w-full text-black hover:bg-point-200/50"
         onClick={handleSubmit}
         disabled={!title || !content || !answer || genres.length === 0}
       >
