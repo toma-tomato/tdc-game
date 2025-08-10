@@ -12,7 +12,7 @@ interface QnAButtonGroupProps {
 }
 
 const QnAButtonGroup = ({ question }: QnAButtonGroupProps) => {
-  const roomId = useRoomStore(state => state.roomId);
+  const roomId = useRoomStore((state) => state.roomId);
 
   const isDisabled =
     !question ||
@@ -58,12 +58,19 @@ const QnAButtonGroup = ({ question }: QnAButtonGroupProps) => {
     },
   ];
 
+  const buttonStyles = [
+    "bg-green-500/30 border-green-400/50 hover:bg-green-500/50 hover:border-green-400/70 text-black",
+    "bg-red-500/30 border-red-400/50 hover:bg-red-500/50 hover:border-red-400/70 text-black",
+    "bg-yellow-500/30 border-yellow-400/50 hover:bg-yellow-500/50 hover:border-yellow-400/70 text-black",
+  ];
+
   return (
-    <div className="flex w-full rounded-md shadow-sm" role="group">
+    <div className="flex w-full gap-3" role="group">
       {buttons.map((keys, index) => (
         <Button
           key={index}
-          className="flex-1 first:rounded-r-none last:rounded-l-none not-first:border-l-0 not-first:not-last:rounded-none"
+          variant="outline"
+          className={`flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
           onClick={keys.onClick}
           disabled={isDisabled}
         >

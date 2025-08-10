@@ -15,12 +15,15 @@ export interface RoomStoreType {
 
   setRoom: (roomData: RoomDetailResponse) => void;
   resetRoom: () => void;
+  // 참가자 입퇴장
   joinPlayer: (newPlayer: User, currentPlayers: number) => void;
   leavePlayer: (targetUserId: number) => void;
+  // 방장 변경
   updateHost: (oldHostId: number, newHostId: number) => void;
+  newHost: (newHostId: number) => void;
+
   updateSetting: (maxPlayers: number, timeLimit: number) => void;
   addChatting: (username: string, content: string, timestamp: string) => void;
-  changeHost: (room: { roomId: number; hostId: number; players: User[] }) => void;
   updatePlayerStatus: (players: User[]) => void;
   updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;
 

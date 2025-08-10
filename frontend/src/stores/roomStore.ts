@@ -4,6 +4,7 @@ import type { ChatLog } from "@/types/chat";
 import type { RoomStoreType } from "./types/room";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { User } from "@/types/auth";
 
 const useRoomStore = create<RoomStoreType>()(
   persist(
@@ -57,12 +58,12 @@ const useRoomStore = create<RoomStoreType>()(
           numPlayers: state.numPlayers - 1,
         })),
 
-      // 방장 변경 (방장 퇴장, 방장 넘기기 등)
+      // 방장 넘기기를 통한 방장 변경
       updateHost: (oldHostId, newHostId) =>
         set((state) => ({
           players: state.players.map((player) => {
             if (player.id === oldHostId) {
-              return { ...player, isHost: false }; // 이전 Host → 참가자
+              return { ...player, isHost: false, status: "WAITING" }; // 이전 Host → 참가자
             }
             if (player.id === newHostId) {
               return { ...player, isHost: true }; // 새 Host → Host
@@ -106,17 +107,19 @@ const useRoomStore = create<RoomStoreType>()(
           };
         }),
 
-      // 방장 변경
-      changeHost: (room) =>
-        set(() => ({
-          roomId: room.roomId,
-          hostId: room.hostId,
-          players: room.players.map((p) => ({
-            id: p.id,
-            name: p.name,
-            status: p.status,
-            isHost: p.id === room.hostId,
-          })),
+      // 방장 퇴장을 통한 방장 변경
+      newHost: (newHostId) =>
+        set((state) => ({
+          hostId: newHostId,
+          players: state.players.map((player) =>
+            player.id === newHostId
+              ? {
+                  ...player,
+                  isHost: true,
+                  status: "WAITING",
+                }
+              : player
+          ),
         })),
 
       // 플레이어 준비 상태 변경

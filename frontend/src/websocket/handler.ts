@@ -282,7 +282,6 @@ export function onLobby(response: WebsocketResponse) {
             ?.name ?? "",
       }));
       getRoomList(mapedRoomList);
-      console.log(mapedRoomList);
       break;
     }
 
@@ -361,6 +360,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
     joinPlayer,
     leavePlayer,
     updateHost,
+    newHost,
     updatePlayerStatus,
     updateSetting,
   } = useRoomStore.getState();
@@ -386,10 +386,15 @@ export function onWaitingRoom(response: WebsocketResponse) {
       break;
 
     // 방장이 바뀐 경우 (방장 퇴장, 권한 넘기기)
-    case "HOST_CHANGED":
-      updateHost(payload.oldHostId, payload.newHostId);
+    case "HOST_CHANGED": {
+      console.log(payload.oldHostId);
+      if (payload.oldHostId) {
+        updateHost(payload.oldHostId, payload.newHostId);
+      } else {
+        newHost(payload.userId);
+      }
       break;
-
+    }
     // 준비 상태 업데이트
     case "ROOM_READY_STATUS_UPDATED":
       console.log(payload.participants);
@@ -425,7 +430,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
     case "END_GAME": {
       const problem = payload.problem;
       const { setRoom } = useRoomStore.getState();
-      
+
       console.log("게임 종료 후 대기방 전환:", payload);
       console.log("problem.answer:", problem?.answer);
       console.log("payload.players:", payload.players);
