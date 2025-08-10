@@ -17,8 +17,8 @@ const ChatInputBar = () => {
   const onAddChat = () => {
     const chatContent = chatInput.trim();
     if (chatContent !== "") {
-      sendChat(roomId, chatContent);
       setChatInput("");
+      sendChat(roomId, chatContent);
     }
   };
 
