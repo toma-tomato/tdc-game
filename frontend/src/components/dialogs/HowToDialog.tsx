@@ -254,7 +254,7 @@ const HowToDialog = ({
         <div className="flex justify-center pt-4 border-t border-border">
           <Button
             onClick={() => onOpenChange(false)}
-            className="bg-point-300 hover:bg-point-500 text-white px-8 py-3 rounded-lg font-medium transition-colors duration-200 text-pc-body-md font-ownglyph"
+            className="bg-point-200 hover:bg-point-300 text-white px-8 py-3 rounded-lg font-medium transition-colors duration-200 text-pc-body-md font-ownglyph"
           >
             확인
           </Button>
