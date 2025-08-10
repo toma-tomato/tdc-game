@@ -18,6 +18,8 @@ interface PlayerInfoProps {
 
 const PlayerInfo = ({ user }: PlayerInfoProps) => {
   const roomId = useRoomStore((s) => s.roomId);
+  const targetUserId = user.id
+
   const myUserId = useUserStore((s) => s.userId);
   const participants = useRoomStore((s) => s.players);
   const me = participants.find((p) => p.id === myUserId);
@@ -29,7 +31,7 @@ const PlayerInfo = ({ user }: PlayerInfoProps) => {
   // 방장 넘기기 Logic 작성
   const onTransferRequest = async () => {
     if (disabled) return;
-    sendTransferHost(roomId, myUserId);
+    sendTransferHost(roomId, targetUserId);
   };
 
   // Player의 현 상태에 따른 Icon 표시
