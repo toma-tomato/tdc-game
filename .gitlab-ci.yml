@@ -31,7 +31,6 @@ build-frontend:
   script:
     - cd frontend
     - npm install
-    # 운영환경 빌드 시 모든 Google 관련 환경변수를 .env.production.local에 추가
     - |
       cat >> .env.production.local << EOF
       VITE_GOOGLE_REDIRECT_URI=${VITE_GOOGLE_REDIRECT_URI}
@@ -57,7 +56,7 @@ deploy:
     - mkdir -p ~/.ssh
     - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
   script:
-    # 대상 디렉토리 생성
+    # 디렉토리 생성
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/backend/build/libs"
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/frontend"
 
@@ -67,15 +66,16 @@ deploy:
     - scp docker-compose.yml ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
     - scp nginx.conf ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/
 
-    # 프론트엔드 파일 복사
-    - rsync -avz --delete frontend/dist/ ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/frontend/ || true
+    # 프론트엔드 파일 복사 (있는 경우에만)
+    - |
+      if [ -d "frontend/dist" ]; then
+        rsync -avz --delete frontend/dist/ ${DEPLOY_USER}@${DEPLOY_SERVER}:/home/ubuntu/app/frontend/
+      fi
 
     # 기존 컨테이너 정리
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker stop tdc-app nginx || true"
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker rm tdc-app nginx || true"
-    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down || true"
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down --remove-orphans || true"
 
-    # 환경변수 전달
+    # 새로 시작
     - |
       ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "
         cd /home/ubuntu/app && 
@@ -84,10 +84,14 @@ deploy:
         DB_PASSWORD='${DB_PASSWORD}' \
         DB_DRIVER='${DB_DRIVER}' \
         SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
+        GMS_API_KEY='${GMS_API_KEY}' \
         docker compose up -d --build
       "
 
-    # 사용하지 않는 이미지 정리
+    # 기존 Redis를 같은 네트워크에 연결 (Docker Compose 기본 네트워크 사용)
+    - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker network connect app_default my-redis || true"
+
+    # 정리
     - ssh ${DEPLOY_USER}@${DEPLOY_SERVER} "docker image prune -f"
 
   rules:
