@@ -33,11 +33,8 @@ public class GameEventListener {
         });
 
         // 게임 시작 알림 전송
-        webSocketNotificationService.sendToTopic(
-                "/topic/games/" + event.getRoomId(),
-                "GAME_STARTED",
-                GameInfoResultDto.createGameInfoResultDto(event.getTimeLimit(), event.getGameInfoResponseDto())
-        );
+        webSocketNotificationService.sendToTopic("/topic/games/" + event.getRoomId(), "GAME_STARTED",
+                GameInfoResultDto.createGameInfoResultDto(event.getTimeLimit(), event.getGameInfoResponseDto()));
     }
 
     // 게임 종료
@@ -73,7 +70,7 @@ public class GameEventListener {
             if (room != null) {
                 // 대기방으로 전환된 방 정보 브로드캐스트 (정답 포함)
                 RoomResponse roomResponse = RoomResponse.from(room, true);
-                webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "ROOM_UPDATED", roomResponse);
+                webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "END_GAME", roomResponse);
             }
         } catch (Exception e) {
             log.error("게임 종료 후 대기방 전환 실패: roomId={}, error={}", roomId, e.getMessage());
@@ -85,17 +82,11 @@ public class GameEventListener {
     public void handlePlayersUpdated(PlayersUpdatedEvent playersUpdatedEvent) {
         log.info("roomId - {}", playersUpdatedEvent.getRoomId());
         // 나간 참가자 chat으로 알림
-        webSocketNotificationService.sendToTopic(
-                "/topic/games/" + playersUpdatedEvent.getRoomId() + "/chat",
-                "LEAVE_PLAYER",
-                playersUpdatedEvent.getLeaveDto()
-        );
+        webSocketNotificationService.sendToTopic("/topic/games/" + playersUpdatedEvent.getRoomId() + "/chat",
+                "LEAVE_PLAYER", playersUpdatedEvent.getLeaveDto());
 
         // 참가자 리스트 broadcast
-        webSocketNotificationService.sendToTopic(
-                "/topic/games/" + playersUpdatedEvent.getRoomId(),
-                "PLAYERS",
-                PlayersUpdatedEvent.createPlayerUpdateEvent(playersUpdatedEvent)
-        );
+        webSocketNotificationService.sendToTopic("/topic/games/" + playersUpdatedEvent.getRoomId(), "PLAYERS",
+                PlayersUpdatedEvent.createPlayerUpdateEvent(playersUpdatedEvent));
     }
 }

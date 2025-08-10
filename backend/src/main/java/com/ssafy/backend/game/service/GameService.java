@@ -1,20 +1,39 @@
 package com.ssafy.backend.game.service;
 
-import com.ssafy.backend.game.dto.*;
-import com.ssafy.backend.memory.*;
+import com.ssafy.backend.game.dto.AnswerRequestDto;
+import com.ssafy.backend.game.dto.AnswerResultDto;
+import com.ssafy.backend.game.dto.ChatRequestDto;
+import com.ssafy.backend.game.dto.ChatResponseDto;
+import com.ssafy.backend.game.dto.EndResponseDto;
+import com.ssafy.backend.game.dto.GameInfoResponseDto;
+import com.ssafy.backend.game.dto.GameInfoResultDto;
+import com.ssafy.backend.game.dto.JudgeRequestDto;
+import com.ssafy.backend.game.dto.JudgeResultDto;
+import com.ssafy.backend.game.dto.LeaveDto;
+import com.ssafy.backend.game.dto.NextTurnDto;
+import com.ssafy.backend.game.dto.PlayersUpdatedEvent;
+import com.ssafy.backend.game.dto.QuestionRequestDto;
+import com.ssafy.backend.game.dto.QuestionResponseDto;
+import com.ssafy.backend.game.dto.ValidationResultDto;
+import com.ssafy.backend.memory.AnswerAttempt;
+import com.ssafy.backend.memory.Game;
+import com.ssafy.backend.memory.HistoryType;
+import com.ssafy.backend.memory.Player;
+import com.ssafy.backend.memory.Problem;
+import com.ssafy.backend.memory.QnA;
+import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.AnswerStatus;
 import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import jakarta.transaction.Transactional;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -68,7 +87,8 @@ public class GameService {
             roomRepository.save(room);
 
             // 게임 시작 이벤트 발행
-            eventPublisher.publishEvent(GameInfoResultDto.createGameInfoResultEvent(roomId, room.getTimeLimit(), createGameInfoDto(room, game)));
+            eventPublisher.publishEvent(GameInfoResultDto.createGameInfoResultEvent(roomId, room.getTimeLimit(),
+                    createGameInfoDto(room, game)));
         } catch (Exception e) {
             // 실패 시 상태 롤백
             room.setState(RoomState.WAITING);
@@ -183,7 +203,8 @@ public class GameService {
             throw new RuntimeException("출제자만 답변할 수 있습니다.");
         }
 
-        if (answerRequestDto.getQuestionerId() == null || answerRequestDto.getQuestion() == null || answerRequestDto.getAnswerStatus() == null) {
+        if (answerRequestDto.getQuestionerId() == null || answerRequestDto.getQuestion() == null
+                || answerRequestDto.getAnswerStatus() == null) {
             throw new RuntimeException("질문이 유효하지 않습니다.");
         }
 
@@ -191,7 +212,8 @@ public class GameService {
 
         // 답변 처리 로직
         // QnA 질문-답변 저장
-        QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(), answerRequestDto.getAnswerStatus());
+        QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(),
+                answerRequestDto.getAnswerStatus());
         game.addQnA(qna);
 
         // 질문 횟수 차감
@@ -301,13 +323,15 @@ public class GameService {
             throw new RuntimeException("출제자만 답변할 수 있습니다.");
         }
 
-        if (judgeRequestDto.getSenderId() == null || judgeRequestDto.getGuess() == null || judgeRequestDto.getAnswerStatus() == null) {
+        if (judgeRequestDto.getSenderId() == null || judgeRequestDto.getGuess() == null
+                || judgeRequestDto.getAnswerStatus() == null) {
             throw new RuntimeException("정답 판정 값이 유효하지 않습니다.");
         }
 
         AnswerAttempt answerAttempt = game.peekOptionalAnswer()
                 .orElseThrow(() -> new RuntimeException("잘못된 정답 시도 입니다."));
-        if (!answerAttempt.getGuess().equals(judgeRequestDto.getGuess()) || !answerAttempt.getUserId().equals(judgeRequestDto.getSenderId())) {
+        if (!answerAttempt.getGuess().equals(judgeRequestDto.getGuess()) || !answerAttempt.getUserId()
+                .equals(judgeRequestDto.getSenderId())) {
             throw new RuntimeException("잘못된 정답 시도 입니다.");
         }
 
@@ -315,7 +339,8 @@ public class GameService {
         try {
             // QnA 정답 시도 - 채점 결과 저장
             game.popAnswer();
-            QnA qna = new QnA(HistoryType.GUESS, judgeRequestDto.getSenderId(), judgeRequestDto.getGuess(), judgeRequestDto.getAnswerStatus());
+            QnA qna = new QnA(HistoryType.GUESS, judgeRequestDto.getSenderId(), judgeRequestDto.getGuess(),
+                    judgeRequestDto.getAnswerStatus());
             game.addQnA(qna);
 
             // 전체 정답 시도 차감
@@ -327,7 +352,10 @@ public class GameService {
             if (judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT || game.getRemainingGuess() <= 0) {
                 Problem problem = room.getSelectedProblem();
 
-                EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER" : "EXHAUSTED_ATTEMPTS",
+                EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem,
+                        game.getRemainingQuestions(),
+                        judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER"
+                                : "EXHAUSTED_ATTEMPTS",
                         judgeRequestDto.getSenderId(), nickname, judgeRequestDto.getGuess());
 
                 // 게임 종료 이벤트 발행
@@ -420,7 +448,8 @@ public class GameService {
         }
 
         Problem problem = room.getSelectedProblem();
-        EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), "TIMEOUT", null, null, null);
+        EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
+                "TIMEOUT", null, null, null);
 
         // 게임 종료 이벤트 발행
         eventPublisher.publishEvent(endResponseDto);
@@ -444,7 +473,8 @@ public class GameService {
         if (room.getHostId().equals(userId)) {
             log.info("출제자 이탈 → 게임 종료");
 
-            EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), "LEAVE_HOST",
+            EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
+                    "LEAVE_HOST",
                     null, null, null);
 
             // 게임 종료 event 발행
@@ -473,7 +503,8 @@ public class GameService {
         // 참가자가 없으면 게임 종료
         if (game.getPlayers().isEmpty()) {
             log.info("출제자만 남음 → 게임 종료");
-            EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(), "ONLY_HOST",
+            EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
+                    "ONLY_HOST",
                     null, null, null);
 
             // 게임 종료 event 발행
@@ -486,6 +517,9 @@ public class GameService {
 
     private void deleteGameInfo(Long roomId) {
         Room room = roomRepository.findById(roomId);
+
+        log.info("게임 종료 후 방 상태: roomId={}, hostId={}, players={}",
+                roomId, room.getHostId(), room.getPlayers().keySet());
 
         // 게임 삭제
         room.setCurrentGame(null);
