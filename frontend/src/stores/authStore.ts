@@ -7,16 +7,22 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       // 상태
       user: null,
+      _hasHydrated: false,
       accessToken: null,
 
       // 액션
       setUser: (user) => set({ user }),
       setAccessToken: (accessToken) => set({ accessToken }),
       clear: () => set({ user: null, accessToken: null }),
+      setHasHydrated: (state: boolean) => set({ _hasHydrated: state }),
     }),
     {
       name: "auth-storage",
       storage: createJSONStorage(() => localStorage),
+
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
     }
   )
 );
