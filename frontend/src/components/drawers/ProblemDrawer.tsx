@@ -98,7 +98,7 @@ const ProblemDrawer = ({
           {triggerText}
         </Button>
       </DrawerTrigger>
-      <DrawerContent className="h-[100%] px-6 py-4">
+      <DrawerContent className="h-[100%] px-6 ">
         <DrawerHeader className="flex flex-row justify-between text-center pb-2">
           <DrawerTitle className="text-xl">{dialogTitle}</DrawerTitle>
           <DrawerClose>
@@ -113,7 +113,7 @@ const ProblemDrawer = ({
         </DrawerHeader>
 
         <Tabs defaultValue="ORIGINAL" className="w-full h-[calc(100%-160px)]">
-          <TabsList className="grid w-full grid-cols-2 mb-4">
+          <TabsList className="grid w-full grid-cols-2 mb-4 ">
             <TabsTrigger value="ORIGINAL">기존 사건</TabsTrigger>
             <TabsTrigger value="CUSTOM">새로운 사건</TabsTrigger>
           </TabsList>
