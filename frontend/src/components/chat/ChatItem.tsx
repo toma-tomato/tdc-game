@@ -31,7 +31,6 @@ const ChatItem = ({ log }: ChatItemProps) => {
     return (
       <div className="w-full flex justify-center my-1 min-w-0">
         <Card className="py-2 px-3 rounded-full mx-auto min-w-0 shrink max-w-full">
-          +{" "}
           <CardContent
             className={`p-0 font-semibold text-xs ${bubbleTextClass} max-w-full`}
           >
