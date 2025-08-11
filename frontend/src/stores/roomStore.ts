@@ -3,6 +3,9 @@ import type { ChatLog } from "@/types/chat";
 import type { RoomStoreType } from "./types/room";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import useProblemStore from "@/stores/problemStore";
 
 const useRoomStore = create<RoomStoreType>()(
   persist(
@@ -19,8 +22,23 @@ const useRoomStore = create<RoomStoreType>()(
       roomEntryTime: null, // 방 입장 시간
 
       // 방 입장
-      setRoom: (roomData) =>
-        set(() => ({
+      setRoom: (roomData) => {
+        const problemStore = useProblemStore.getState();
+        const hasProblem = !!problemStore.problemId && problemStore.problemId.trim() !== "";
+
+        track("room_joined", {
+          // room_age_minutes: 0, 실제 방 생성 시간으로 교체하면 주석 해제하기
+          player_position: roomData.participants.length,
+          room_has_problem: hasProblem,
+          room_id: roomData.roomId,
+          max_players: roomData.maxPlayers,
+          current_players: roomData.numPlayers,
+          problem_id: problemStore.problemId || null,
+          problem_type: problemStore.problemType || null,
+          timestamp: getKoreanTimestamp(),
+        });
+
+        return set(() => ({
           roomId: roomData.roomId,
           gameState: roomData.gameState,
           maxPlayers: roomData.maxPlayers,
@@ -29,7 +47,8 @@ const useRoomStore = create<RoomStoreType>()(
           players: roomData.participants,
           timeLimit: roomData.timeLimit,
           roomEntryTime: Date.now(),
-        })),
+        }));
+      },
 
       // 방 퇴장
       resetRoom: () =>
