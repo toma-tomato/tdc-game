@@ -11,6 +11,7 @@ export interface GameStoreType {
   // 질문 정보
   currentPlayer: User | null;
   currentQuestion: Interaction | null;
+  PendingInteraction: Interaction[];
   gameHistory: Interaction[];
 
   // 결과 정보
@@ -48,7 +49,7 @@ export interface GameStoreType {
     content: string,
     replyContent: AnswerStatus
   ) => void;
-  turnOver: (targetUserId: number, nextPlayerNickname: string) => void;
+  nextTurn: (targetUserId: number) => void;
   syncTimer: (remainingTime: number) => void;
   setResultOpen: (open: boolean) => void;
   gameOver: (

@@ -12,7 +12,7 @@ const ChangeProblemDialog = () => {
   const currentAnswer = useProblemStore((s) => s.answer);
   const currentDifficulty = useProblemStore((s) => s.difficulty);
   const currentGenres = useProblemStore((s) => s.genres);
-  const currentCreatedBy = useProblemStore((s) => s.createdBy);
+  const currentCreator = useProblemStore((s) => s.creator);
   const currentProblemType = useProblemStore((s) => s.problemType);
 
   // 기존 문제 (Store에서 가져오기)
@@ -25,7 +25,7 @@ const ChangeProblemDialog = () => {
       answer: currentAnswer,
       difficulty: currentDifficulty,
       genres: currentGenres,
-      createdBy: currentCreatedBy,
+      creator: currentCreator,
       problemType: currentProblemType,
     };
   }, [
@@ -35,7 +35,7 @@ const ChangeProblemDialog = () => {
     currentAnswer,
     currentDifficulty,
     currentGenres,
-    currentCreatedBy,
+    currentCreator,
     currentProblemType,
   ]);
 
@@ -49,11 +49,14 @@ const ChangeProblemDialog = () => {
       selectedProblem.difficulty !== originProblem?.difficulty ||
       (selectedProblem.genres ?? []).join("|") !==
         (originProblem?.genres ?? []).join("|") ||
-      selectedProblem.createdBy !== originProblem?.createdBy ||
+      selectedProblem.creator.id !== originProblem?.creator.id ||
       selectedProblem.problemType !== originProblem?.problemType;
 
     if (isProblemChanged) {
-      sendChangeProblem(selectedProblem.problemId!, selectedProblem.problemType!);
+      sendChangeProblem(
+        selectedProblem.problemId!,
+        selectedProblem.problemType!
+      );
     }
   };
 
@@ -62,7 +65,7 @@ const ChangeProblemDialog = () => {
       onProblemSelect={handleProblemSelect}
       triggerText="사건 변경"
       triggerVariant="outline"
-      triggerClassName="h-full text-[24px] cursor-pointer"
+      triggerClassName="h-full text-lg cursor-pointer font-ownglyph text-pc-title-sm font-bold hover:bg-point-200/50 transition-colors duration-200"
       dialogTitle="사건 변경"
     />
   );

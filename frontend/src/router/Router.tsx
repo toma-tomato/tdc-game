@@ -4,6 +4,7 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { openConnect } from "@/websocket/webSocketConnection";
 import useUserStore from "@/stores/userStore";
 import BaseLayout from "@/layouts/BaseLayout";
+import { useAuthStore } from "@/stores/authStore";
 
 // Lazy-loaded pages
 const IndexPage = lazy(() => import("@/pages/index"));
@@ -16,15 +17,20 @@ const ProfilePage = lazy(() => import("@/pages/profile"));
 const RankingPage = lazy(() => import("@/pages/ranking"));
 
 function Router() {
+  const hydrated = useAuthStore((s) => s._hasHydrated);
+  const token = useAuthStore((s) => s.accessToken);
+
   useEffect(() => {
-    useUserStore.getState().setUserFromStorage();
-    openConnect(); // 앱 시작 시 WebSocket 연결 시도
-  }, []);
+    if (hydrated && token) {
+      useUserStore.getState().setUserFromStorage();
+      openConnect(); // 앱 시작 시 WebSocket 연결 시도
+    }
+  }, [hydrated, token]);
 
   // 보호된 라우트 정의
   const protectedRoutes = [
     { path: "/lobby", element: <LobbyPage />, showHeader: true },
-    { path: "/room/:id", element: <RoomPage />, showHeader: true },
+    { path: "/room/:id", element: <RoomPage />, showHeader: false },
     { path: "/profile", element: <ProfilePage />, showHeader: true },
     { path: "/users/:userId", element: <ProfilePage />, showHeader: true },
     { path: "/rankings", element: <RankingPage />, showHeader: true },

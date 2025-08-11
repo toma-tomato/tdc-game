@@ -20,7 +20,6 @@ const messageStyle = (msg: Interaction) => {
   const isQuestion = msg.type === "QUESTION";
 
   switch (msg.status) {
-
     case AnswerStatus.CORRECT:
       return {
         icon: isQuestion ? (
@@ -60,7 +59,7 @@ const messageStyle = (msg: Interaction) => {
           ? "bg-blue-50 border-blue-300"
           : "bg-orange-50 border-orange-300",
       };
-      
+
     default:
       return {
         icon: <MessageCircleQuestionMark className="stroke-gray-400" />,

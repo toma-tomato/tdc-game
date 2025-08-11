@@ -7,7 +7,10 @@ export interface ProblemStoreType {
   answer: string;
   difficulty: "EASY" | "NORMAL" | "HARD";
   genres: string[]; // 1~3개
-  createdBy: string;
+  creator: {
+    id: number;
+    nickname: string;
+  };
   problemType: "ORIGINAL" | "CUSTOM";
 
   joinAsHost: (problem: SelectedProblem) => void;

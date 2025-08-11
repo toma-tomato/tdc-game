@@ -1,7 +1,14 @@
 import { Button } from "@/components/ui/button";
 import useRoomStore from "@/stores/roomStore";
-import { AnswerStatus, type Interaction, type PlayAction } from "@/types/game/game";
+import {
+  AnswerStatus,
+  type Interaction,
+  type PlayAction,
+} from "@/types/game/game";
 import { sendJudgement } from "@/websocket/sender";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import useGameStore from "@/stores/gameStore";
 
 interface AnswerAssessButtonGroupProps {
   question: Interaction;
@@ -10,46 +17,54 @@ interface AnswerAssessButtonGroupProps {
 const AnswerAssessButtonGroup = ({
   question,
 }: AnswerAssessButtonGroupProps) => {
-  const roomId = useRoomStore(state => state.roomId);
+  const roomId = useRoomStore((state) => state.roomId);
+
+  const gameHistory = useGameStore((state) => state.gameHistory);
+
+  const handleJudgement = (isCorrect: boolean) => {
+    if (question.status !== AnswerStatus.PENDING) return;
+
+    const totalQuestions = gameHistory.filter(
+      (h) => h.type === "QUESTION"
+    ).length;
+
+    track("answer_judged", {
+      is_correct: isCorrect,
+      judgment_time_seconds: 0, // 판정 시간은 즉시이므로 0
+      total_questions_when_judged: totalQuestions,
+      judgment_time_limit_seconds: 60,
+      timestamp: getKoreanTimestamp(),
+    });
+
+    const answerType = isCorrect
+      ? AnswerStatus.CORRECT
+      : AnswerStatus.INCORRECT;
+    sendJudgement(roomId, question.id, question.content, answerType);
+  };
 
   const buttons: PlayAction[] = [
     {
       buttonLabel: "맞습니다",
-      onClick: () => {
-        if (question.status === AnswerStatus.PENDING)
-          sendJudgement(
-            roomId,
-            question.id,
-            question.content,
-            AnswerStatus.CORRECT
-          );
-      },
+      onClick: () => handleJudgement(true),
     },
     {
       buttonLabel: "아닙니다",
-      onClick: () => {
-        if (question.status === AnswerStatus.PENDING)
-          sendJudgement(
-            roomId,
-            question.id,
-            question.content,
-            AnswerStatus.INCORRECT
-          );
-      },
+      onClick: () => handleJudgement(false),
     },
   ];
 
+  const buttonStyles = [
+    "bg-green-500/30 border-green-400/50 hover:bg-green-500/50 hover:border-green-400/70 text-black",
+    "bg-red-500/30 border-red-400/50 hover:bg-red-500/50 hover:border-red-400/70 text-black",
+  ];
+
   return (
-    <div className="flex w-full rounded-md shadow-sm" role="group">
+    <div className="flex w-full gap-3" role="group">
       {buttons.map((keys, index) => (
         <Button
           key={index}
-          className="
-          flex-1
-          first:rounded-r-none
-          last:rounded-l-none
-          not-first:border-l-0
-          not-first:not-last:rounded-none"
+          variant="outline"
+          className={`flex-1 h-12 text-pc-title-lg font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
           onClick={keys.onClick}
         >
           {keys.buttonLabel}

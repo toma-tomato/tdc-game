@@ -3,10 +3,12 @@ import { AnswerStatus, type Interaction } from "@/types/game/game";
 import type { GameStoreType } from "./types";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const useGameStore = create<GameStoreType>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       // Initial State
       // 게임 정보
       roomId: 0,
@@ -16,6 +18,7 @@ const useGameStore = create<GameStoreType>()(
 
       currentPlayer: null,
       currentQuestion: null,
+      PendingInteraction: [],
       gameHistory: [],
       currentTimer: 0,
 
@@ -30,6 +33,13 @@ const useGameStore = create<GameStoreType>()(
       // 기타 정보
       nextInteractionId: 1, // Interaction 표시용
       resultOpen: false, // Modal Open 용
+
+      // 디버깅을 위한 함수
+      debugState: () => {
+        const state = get();
+        console.log("현재 게임 스토어 상태:", state);
+        return state;
+      },
 
       gameStart: (
         roomId,
@@ -96,24 +106,65 @@ const useGameStore = create<GameStoreType>()(
           };
         }),
 
-      turnOver: (targetUserId, nextPlayerNickname) =>
+      nextTurn: (targetUserId) =>
         set((state) => {
-          if (
-            nextPlayerNickname ==
-            state.players.find((p) => p.id === targetUserId)?.name
-          ) {
-            return { currentPlayer: nextPlayerNickname };
+          console.log("nextTurn 호출됨:", {
+            targetUserId,
+            currentState: state,
+          });
+          
+          const targetPlayer = state.players.find((p) => p.id === targetUserId);
+          if (targetPlayer) {
+            console.log(`턴 변경: ${targetPlayer.name} (ID: ${targetUserId})`);
+            const newState = {
+              currentPlayer: {
+                id: targetUserId,
+                name: targetPlayer.name,
+                isHost: targetPlayer.isHost,
+                status: targetPlayer.status,
+              },
+              currentTimer: 0, // 타이머 리셋
+              // 강제 리렌더링을 위한 더미 값 (현재 시간)
+              lastTurnChange: Date.now(),
+            };
+            console.log("nextTurn 새로운 상태:", newState);
+            return newState;
           } else {
-            return { currentPlayer: "Unknown" };
+            console.warn(`유효하지 않은 플레이어 ID: ${targetUserId}`);
+            // 유효하지 않은 경우 현재 상태 유지
+            return {};
           }
         }),
+
+      clearCurrentQuestion: () => {
+        console.log("clearCurrentQuestion 호출됨");
+        set({ currentQuestion: null });
+      },
 
       syncTimer: (remainingTime) => set({ currentTimer: remainingTime }),
 
       setResultOpen: (open) => set(() => ({ resultOpen: open })),
 
-      gameOver: (endReason, userId, nickname, content, questionCnt, playTime) =>
-        set(() => ({
+      gameOver: (
+        endReason,
+        userId,
+        nickname,
+        content,
+        questionCnt,
+        playTime
+      ) => {
+        // 🎯 게임 종료 추적 (핵심 게임 완주율 지표)
+        track("game_ended", {
+          end_reason: endReason.toLowerCase(), // "timeout", "correct_answer", etc.
+          total_duration_seconds: playTime ? parseInt(playTime) : 0,
+          total_questions_count: questionCnt,
+          total_answer_attempts: 0, // 실제 답변 시도 횟수로 교체 필요
+          winner_exists: !!userId,
+          winner_id: userId,
+          timestamp: getKoreanTimestamp(),
+        });
+
+        return set(() => ({
           endReason,
           winnerId: userId,
           winnerName: nickname,
@@ -121,7 +172,8 @@ const useGameStore = create<GameStoreType>()(
           playTime: playTime,
           totalQuestionCount: questionCnt,
           resultOpen: true,
-        })),
+        }));
+      },
 
       clearGameData: () =>
         set(() => ({
@@ -141,6 +193,7 @@ const useGameStore = create<GameStoreType>()(
         remainingQuestions: state.remainingQuestions,
         totalQuestions: state.totalQuestions,
         currentPlayer: state.currentPlayer,
+        currentQuestion: state.currentQuestion, // currentQuestion도 저장에 포함
 
         // 결과 저장
         resultOpen: state.resultOpen,

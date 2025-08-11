@@ -7,12 +7,14 @@ const GoogleLoginButton = () => {
 
   return (
     <Button
-      className="flex w-full items-center justify-center gap-2 rounded-md bg-point-200 text-sm font-medium text-white transition-colors duration-300 hover:bg-point-200/90 disabled:opacity-50"
+      className="w-full flex items-center justify-center gap-3 rounded-md text-lg font-bold py-6 bg-point-200/30 hover:bg-point-200 text-point-700 transition-colors duration-200"
       onClick={handleGoogleLogin}
       disabled={isLoading}
     >
-      <FcGoogle size={20} />
-      {isLoading ? "로그인 중..." : "구글 계정으로 로그인"}
+      <FcGoogle size={24} />
+      <span className="text-point-700">
+        {isLoading ? "로그인 중..." : "구글 계정으로 로그인"}
+      </span>
     </Button>
   );
 };

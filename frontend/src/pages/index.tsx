@@ -6,13 +6,31 @@ import ComingSoonDialog from "@/components/dialogs/ComingSoonDialog";
 import { useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
 import { useTypingEffect } from "@/hooks/useTypingEffect";
+import { useEffect } from "react";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const IndexPage = () => {
   const [isGuestDialogOpen, setIsGuestDialogOpen] = useState(false);
   const { user, accessToken } = useAuthStore();
   const isLoggedIn = !!(user && accessToken);
 
+  useEffect(() => {
+    track("page_viewed", {
+      page_name: "main",
+      previous_page: "unknown",
+      view_source: "direct_access",
+      is_logged_in: isLoggedIn,
+      timestamp: getKoreanTimestamp(),
+    });
+  }, [isLoggedIn]);
+
   const handleGuestStart = () => {
+    track("guest_mode_attempted", {
+      access_method: "main_page_button",
+      timestamp: getKoreanTimestamp(),
+    });
+    
     setIsGuestDialogOpen(true);
   };
 

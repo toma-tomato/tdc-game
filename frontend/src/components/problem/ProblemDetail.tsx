@@ -48,7 +48,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
         variant="outline"
         size="sm"
         onClick={() => setShowAnswer(!showAnswer)}
-        className="flex items-center gap-2"
+        className="flex items-center gap-2 hover:bg-point-200/50"
       >
         {showAnswer ? (
           <>
@@ -76,10 +76,11 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
           {difficultyConfig[difficultyKey].icon}{" "}
           {difficultyConfig[difficultyKey].label}
         </span>
+        <span>작성자: {problem.creator.nickname}</span>
       </div>
 
       <Button
-        className="w-full mt-6"
+        className="w-full mt-6 hover:bg-point-200/50"
         size="lg"
         onClick={onConfirm}
         variant="secondary"
