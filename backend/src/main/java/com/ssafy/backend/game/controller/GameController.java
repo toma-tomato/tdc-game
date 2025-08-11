@@ -110,6 +110,12 @@ public class GameController {
 
             // 남은 정답 시도가 없으면 turn pass
             if (!result.getHasRemainGuess()) {
+                // 현재 유저에게 다음 턴 알림
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
+                        result.getNextTurnDto()); // 남은 정답 시도
+                // 다음 턴 유저에게 다음 턴 알림
+                webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN",
+                        result.getNextTurnDto()); // 남은 정답 시도
                 // 모두에게 턴 변경 알림
                 webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN",
                         result.getNextTurnDto());
@@ -182,6 +188,13 @@ public class GameController {
                     webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND",
                             AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build()); // 남은 정답 시도 없음
 
+
+                    // 현재 유저에게 다음 턴 알림
+                    webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
+                            result.getNextTurnDto()); // 남은 정답 시도
+                    // 다음 턴 유저에게 다음 턴 알림
+                    webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN",
+                            result.getNextTurnDto());
                     // 모두에게 턴 변경 알림
                     webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN",
                             result.getNextTurnDto()); // 남은 정답 시도
@@ -224,6 +237,13 @@ public class GameController {
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
             NextTurnDto result = gameService.passTurn(roomId, passTurnRequestDto, userId);
+            // 현재 유저에게 다음 턴 알림
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
+                    result); // 남은 정답 시도
+            // 다음 턴 유저에게 다음 턴 알림
+            webSocketNotificationService.sendToUser(result.getNextPlayerId(), "/queue/game", "NEXT_TURN",
+                    result);
+
             // 모두에게 턴 변경 알림
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN",
                     result); // 남은 정답 시도
