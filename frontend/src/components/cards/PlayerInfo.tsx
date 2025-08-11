@@ -11,6 +11,8 @@ import { sendTransferHost } from "@/websocket/sender";
 import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import barrierIcon from "@/assets/barrier.png";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 interface PlayerInfoProps {
   user: User;
@@ -31,6 +33,16 @@ const PlayerInfo = ({ user }: PlayerInfoProps) => {
   // 방장 넘기기 Logic 작성
   const onTransferRequest = async () => {
     if (disabled) return;
+
+    // 🎯 방장 권한 위임 추적
+    track("game_host_transferred", {
+      transfer_reason: "manual",
+      new_host_ready_status: user.status === "READY",
+      target_user_id: targetUserId,
+      room_id: roomId,
+      timestamp: getKoreanTimestamp(),
+    });
+
     sendTransferHost(roomId, targetUserId);
   };
 
