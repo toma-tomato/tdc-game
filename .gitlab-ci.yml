@@ -68,37 +68,64 @@ deploy-development:
     - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "sudo chown -R ubuntu:ubuntu /home/ubuntu/app-dev"
     - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "sudo chmod -R 755 /home/ubuntu/app-dev"
 
-    # 파일 복사
-    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/backend/build/libs/ || true
-    - scp backend/Dockerfile ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/backend/ || true
+    # 백엔드 파일 복사 (있는 경우에만)
+    - |
+      if ls backend/build/libs/*.jar 1> /dev/null 2>&1; then
+        echo "백엔드 파일 복사 중..."
+        scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/backend/build/libs/
+        scp backend/Dockerfile ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/backend/
+      else
+        echo "백엔드 파일이 없습니다. 백엔드 복사를 건너뜁니다."
+      fi
+
+    # 설정 파일 복사
     - scp docker-compose.dev.yml ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/docker-compose.yml
     - scp nginx.dev.conf ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/nginx.dev.conf
 
     # 프론트엔드 파일 복사 (있는 경우에만)
     - |
       if [ -d "frontend/dist" ]; then
+        echo "프론트엔드 파일 복사 중..."
         rsync -avz --delete frontend/dist/ ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/frontend/
+      else
+        echo "프론트엔드 파일이 없습니다. 프론트엔드 복사를 건너뜁니다."
       fi
 
     # 기존 컨테이너 정리
     - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "cd /home/ubuntu/app-dev && docker compose down --remove-orphans || true"
 
-    # 개발 서버 시작
+    # 개발 서버 시작 (조건부)
     - |
-      ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "
-        cd /home/ubuntu/app-dev && 
-        DB_URL='${DB_URL}' \
-        DB_USERNAME='${DB_USERNAME}' \
-        DB_PASSWORD='${DB_PASSWORD}' \
-        DB_DRIVER='${DB_DRIVER}' \
-        SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
-        GMS_API_KEY='${GMS_API_KEY}' \
-        VITE_AMPLITUDE_API_KEY='${VITE_AMPLITUDE_API_KEY}' \
-        docker compose up -d --build
-      "
+      if ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "ls /home/ubuntu/app-dev/backend/build/libs/*.jar" 1> /dev/null 2>&1; then
+        echo "백엔드가 있어 전체 서비스를 시작합니다."
+        ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "
+          cd /home/ubuntu/app-dev && 
+          DB_URL='${DB_URL}' \
+          DB_USERNAME='${DB_USERNAME}' \
+          DB_PASSWORD='${DB_PASSWORD}' \
+          DB_DRIVER='${DB_DRIVER}' \
+          SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
+          GMS_API_KEY='${GMS_API_KEY}' \
+          VITE_AMPLITUDE_API_KEY='${VITE_AMPLITUDE_API_KEY}' \
+          docker compose up -d --build
+        "
+      else
+        echo "백엔드가 없어 프론트엔드만 시작합니다."
+        ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "
+          cd /home/ubuntu/app-dev && 
+          VITE_AMPLITUDE_API_KEY='${VITE_AMPLITUDE_API_KEY}' \
+          docker compose up -d nginx-dev
+        "
+      fi
 
-    # 개발용 Redis 연결
-    - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "docker network connect app-dev_dev-network my-redis || true"
+    # 개발용 Redis 연결 (백엔드가 있는 경우에만)
+    - |
+      if ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "docker ps | grep tdc-app-dev" 1> /dev/null 2>&1; then
+        echo "백엔드 컨테이너가 실행 중이므로 Redis를 연결합니다."
+        ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "docker network connect app-dev_dev-network my-redis || true"
+      else
+        echo "백엔드가 없어 Redis 연결을 건너뜁니다."
+      fi
 
     # 정리
     - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "docker image prune -f"
@@ -123,34 +150,55 @@ deploy-production:
     - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "sudo chown -R ubuntu:ubuntu /home/ubuntu/app"
     - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "sudo chmod -R 755 /home/ubuntu/app"
 
-    # 파일 복사
-    - scp backend/build/libs/*.jar ${DEPLOY_USER}@${PROD_DEPLOY_SERVER}:/home/ubuntu/app/backend/build/libs/ || true
-    - scp backend/Dockerfile ${DEPLOY_USER}@${PROD_DEPLOY_SERVER}:/home/ubuntu/app/backend/ || true
+    # 백엔드 파일 복사 (있는 경우에만)
+    - |
+      if ls backend/build/libs/*.jar 1> /dev/null 2>&1; then
+        echo "백엔드 파일 복사 중..."
+        scp backend/build/libs/*.jar ${DEPLOY_USER}@${PROD_DEPLOY_SERVER}:/home/ubuntu/app/backend/build/libs/
+        scp backend/Dockerfile ${DEPLOY_USER}@${PROD_DEPLOY_SERVER}:/home/ubuntu/app/backend/
+      else
+        echo "백엔드 파일이 없습니다. 백엔드 복사를 건너뜁니다."
+      fi
+
+    # 설정 파일 복사
     - scp docker-compose.yml ${DEPLOY_USER}@${PROD_DEPLOY_SERVER}:/home/ubuntu/app/
     - scp nginx.conf ${DEPLOY_USER}@${PROD_DEPLOY_SERVER}:/home/ubuntu/app/
 
     # 프론트엔드 파일 복사 (있는 경우에만)
     - |
       if [ -d "frontend/dist" ]; then
+        echo "프론트엔드 파일 복사 중..."
         rsync -avz --delete frontend/dist/ ${DEPLOY_USER}@${PROD_DEPLOY_SERVER}:/home/ubuntu/app/frontend/
+      else
+        echo "프론트엔드 파일이 없습니다. 프론트엔드 복사를 건너뜁니다."
       fi
 
     # 기존 컨테이너 정리
     - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "cd /home/ubuntu/app && docker compose down --remove-orphans || true"
 
-    # 배포 서버 시작
+    # 배포 서버 시작 (조건부)
     - |
-      ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "
-        cd /home/ubuntu/app && 
-        DB_URL='${DB_URL}' \
-        DB_USERNAME='${DB_USERNAME}' \
-        DB_PASSWORD='${DB_PASSWORD}' \
-        DB_DRIVER='${DB_DRIVER}' \
-        SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
-        GMS_API_KEY='${GMS_API_KEY}' \
-        VITE_AMPLITUDE_API_KEY='${VITE_AMPLITUDE_API_KEY}' \
-        docker compose up -d --build
-      "
+      if ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "ls /home/ubuntu/app/backend/build/libs/*.jar" 1> /dev/null 2>&1; then
+        echo "백엔드가 있어 전체 서비스를 시작합니다."
+        ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "
+          cd /home/ubuntu/app && 
+          DB_URL='${DB_URL}' \
+          DB_USERNAME='${DB_USERNAME}' \
+          DB_PASSWORD='${DB_PASSWORD}' \
+          DB_DRIVER='${DB_DRIVER}' \
+          SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
+          GMS_API_KEY='${GMS_API_KEY}' \
+          VITE_AMPLITUDE_API_KEY='${VITE_AMPLITUDE_API_KEY}' \
+          docker compose up -d --build
+        "
+      else
+        echo "백엔드가 없어 프론트엔드만 시작합니다."
+        ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "
+          cd /home/ubuntu/app && 
+          VITE_AMPLITUDE_API_KEY='${VITE_AMPLITUDE_API_KEY}' \
+          docker compose up -d nginx
+        "
+      fi
 
     # 기존 Redis를 같은 네트워크에 연결
     - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "docker network connect app_default my-redis || true"
@@ -160,4 +208,4 @@ deploy-production:
 
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
-  when: manual  # 수동 배포
+      when: manual  # 수동 배포
