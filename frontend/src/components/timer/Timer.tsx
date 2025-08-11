@@ -21,7 +21,7 @@ export const TimerLeft = React.memo(function TimerLeft({
       case "answer":
         return 20; // 답변하기 20초
       case "judge":
-        return 60; // 정답 채점 (답변 포함 60초 이내)
+        return 40; // 정답 채점 (답변 포함 40초 이내)
       case "waiting":
         return 30; // 대기 중 (기본값)
       default:
