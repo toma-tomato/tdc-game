@@ -32,20 +32,28 @@ export function onRoomSetting(response: WebsocketResponse) {
     case "ROOM_LIST": {
       const rooms = payload.rooms ?? [];
       getRoomList(
-        rooms.map((room: any) => ({
-          roomId: room.roomId,
-          title: room.problem.title,
-          currentPlayers: room.currentPlayers,
-          maxPlayers: room.maxPlayers,
-          gameState: room.state,
-          problemType: room.problem.source,
-          genres: room.problem.genres,
-          difficulty: room.problem.difficulty,
-          timeLimit: room.timeLimit,
-          hostName:
-            room.players.find((player: any) => player.userId === payload.hostId)
-              ?.name ?? "",
-        }))
+        rooms.map((room: any) => {
+          // 🔧 수정: host 객체 구조로 변경
+          const hostPlayer = room.players?.find(
+            (player: any) => player.userId === room.hostId
+          );
+          
+          return {
+            roomId: room.roomId,
+            title: room.problem?.title || "제목 없음",
+            currentPlayers: room.currentPlayers,
+            maxPlayers: room.maxPlayers,
+            gameState: room.state,
+            problemType: room.problem?.source || "ORIGINAL",
+            genres: room.problem?.genres || [],
+            difficulty: room.problem?.difficulty || "NORMAL",
+            timeLimit: room.timeLimit,
+            host: {
+              id: room.hostId,
+              nickname: hostPlayer?.nickname || hostPlayer?.name || "알 수 없음",
+            },
+          };
+        })
       );
       break;
     }

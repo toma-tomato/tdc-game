@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, Users } from "lucide-react";
+import { Clock, Users, Crown } from "lucide-react";
 import type { RoomSummary } from "@/types/room/roomSummary";
 import policeline from "@/assets/policeline.png";
 import { track } from "@amplitude/analytics-browser";
@@ -18,20 +18,25 @@ interface RoomCardProps {
 }
 
 const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
-  // [대기중] 상태만 클릭하도록 제어
+  const current_players_count = room.currentPlayers;
+  const max_players = room.maxPlayers;
+
+  // [대기중] 상태이면서, 최대 인원 미달인 방만 클릭하도록 제어
   const handleClick = () => {
-    if (room.gameState === "WAITING") {
-      // 🎯 방 입장 시도 추적
+    if (room.gameState === "WAITING" && current_players_count < max_players) {
+      // 방 입장 시도 추적
       track("room_join_attempted", {
         room_status: room.gameState.toLowerCase(),
-        current_players_count: room.currentPlayers,
-        max_players: room.maxPlayers,
+        current_players_count,
+        max_players,
         join_method: "room_list_click",
         room_id: room.roomId,
         room_difficulty: room.difficulty.toLowerCase(),
         room_time_limit: room.timeLimit,
+        host_id: room.host.id,
         timestamp: getKoreanTimestamp(),
       });
+
       onClick(room.roomId);
     }
   };
@@ -163,6 +168,14 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
               {difficultyConfig[room.difficulty].label}
             </Badge>
           </div>
+
+          {/* 방장 닉네임 */}
+          <div className="flex items-center gap-1">
+            <Crown className="w-3 h-3 text-yellow-600" />
+            <CardDescription className="text-xs text-muted-foreground font-medium">
+              {room.host.nickname}
+            </CardDescription>
+          </div>
         </CardHeader>
 
         <CardFooter className="mt-auto pt-2 pb-2 ">
@@ -176,14 +189,16 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
             onClick={(e) => {
               e.stopPropagation();
               if (isWaiting) {
-                // 🎯 수사하기 버튼 클릭 추적
+                // 수사하기 버튼 클릭 추적
                 track("join_room_button_clicked", {
                   room_id: room.roomId,
                   room_status: room.gameState.toLowerCase(),
                   current_players_count: room.currentPlayers,
                   max_players: room.maxPlayers,
+                  host_id: room.host.id,
                   timestamp: getKoreanTimestamp(),
                 });
+
                 handleClick();
               }
             }}
