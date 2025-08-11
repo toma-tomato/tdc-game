@@ -216,6 +216,7 @@ public class GameService {
             Long nextQuestionerId = game.getCurrentQuestionerId();
 
             return AnswerResultDto.builder()
+                    .remainingQuestions(game.getRemainingQuestions())
                     .hasRemainGuess(false)
                     .qnA(qna)
                     .nextTurnDto(NextTurnDto.builder()
@@ -227,6 +228,7 @@ public class GameService {
 
         // 응답 생성
         return AnswerResultDto.builder()
+                .remainingQuestions(game.getRemainingQuestions())
                 .hasRemainGuess(true)
                 .qnA(qna)
                 .nextGuessDto(AnswerResultDto.GuessDto.builder()
