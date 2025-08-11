@@ -616,18 +616,19 @@ export function onChat(response: WebsocketResponse) {
   switch (response.eventType) {
     // 상호 대화 정보 수신
     case "CHAT":
-      // 특수 메시지로 NEXT_TURN 이벤트 시뮬레이션 감지
-      if (payload.message && payload.message.startsWith("__NEXT_TURN__")) {
+      // 특수 메시지로 턴 패스 이벤트 감지
+      if (payload.message && payload.message.startsWith("__TURN_PASSED__")) {
         const parts = payload.message.split("__");
         if (parts.length >= 4) {
           const nextPlayerId = parseInt(parts[2]);
           const nextPlayerName = parts[3];
           
-          console.log("채팅을 통한 NEXT_TURN 이벤트 시뮬레이션 감지:", {
+          console.log("채팅을 통한 턴 패스 이벤트 감지:", {
             nextPlayerId,
             nextPlayerName
           });
           
+          // 다른 플레이어들도 즉시 턴 변경
           nextTurn(nextPlayerId);
         }
       } else {
