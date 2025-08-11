@@ -117,7 +117,7 @@ const useRoomStore = create<RoomStoreType>()(
         })),
 
       // 채팅 내역 추가
-    addChatting: (username, content, timestamp) =>
+    addChatting: (username, content, timestamp, type, status) =>
       set((state) => {
         const last = state.chattings[state.chattings.length - 1];
         if (last && last.user === username && last.content === content) {
@@ -129,6 +129,8 @@ const useRoomStore = create<RoomStoreType>()(
           user: username,
           content,
           timestamp,
+          type,
+          status,
         };
 
         return {

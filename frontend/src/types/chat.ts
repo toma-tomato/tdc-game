@@ -3,6 +3,8 @@ export interface ChatLog {
   user: string;
   content: string;
   timestamp: string;
+  type?: "QUESTION" | "GUESS" | "CHAT"; // 메시지 타입
+  status?: "PENDING" | "CORRECT" | "INCORRECT" | "IRRELEVANT"; // 응답 상태
 }
 
 export interface ChatResponse {
