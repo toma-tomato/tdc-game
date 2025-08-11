@@ -94,7 +94,10 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
     track("problem_searched", {
       search_query: filters.searchQuery || "",
       genre_filters: filters.genres,
-      difficulty_filter: filters.difficulties.length === 1 ? filters.difficulties[0].toLowerCase() : "all",
+      difficulty_filter:
+        filters.difficulties.length === 1
+          ? filters.difficulties[0].toLowerCase()
+          : "all",
       results_count: problems.length,
       selected_problem_id: problemId,
       timestamp: getKoreanTimestamp(),
@@ -102,7 +105,6 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
 
     onSelect(problemId);
   };
-
 
   return (
     <div className="w-1/2 border-r pr-4 overflow-y-auto space-y-4">
@@ -162,7 +164,7 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
 
       <ScrollArea className="space-y-2">
         {problems.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-gray-500 font-ownglyph">
             <div className="text-4xl mb-2">🔍</div>
             <p className="text-sm">조건에 맞는 사건이 없습니다</p>
           </div>
@@ -174,7 +176,9 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
               onClick={() => handleProblemClick(problem.problemId)}
             >
               <div className="flex justify-between items-start mb-1">
-                <p className="font-semibold text-sm">{problem.title}</p>
+                <p className="font-bold text-xl font-ownglyph">
+                  {problem.title}
+                </p>
                 <div className="flex items-center gap-1 text-xs text-gray-500">
                   <span>👍 {problem.likes}</span>
                 </div>

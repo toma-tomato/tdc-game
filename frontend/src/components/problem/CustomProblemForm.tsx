@@ -149,7 +149,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
   };
 
   return (
-    <div className="space-y-4 pb-6">
+    <div className="space-y-4 p-6">
       <div className="flex items-center gap-2">
         <DifficultySelect value={difficulty} onValueChange={setDifficulty} />
         <GenreSelectionGroup
@@ -195,11 +195,13 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         </TooltipProvider>
       </div>
       <Input
+        className="text-black py-4"
         placeholder="사건 제목"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
       <Textarea
+        className="text-black h-30"
         placeholder="사건 내용"
         value={content}
         onChange={(e) => setContent(e.target.value)}
