@@ -2,6 +2,8 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import useUserStore from "@/stores/userStore";
 import { useEffect } from "react";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import TDC_logo from "@/assets/TDC_logo.svg";
 import TDC_image from "@/assets/TDC_image.svg";
 
@@ -15,10 +17,52 @@ const Header = () => {
   }, [setUserFromStorage]);
 
   const handleLogout = () => {
+    track("user_logged_out", {
+      logout_method: "header_button",
+      timestamp: getKoreanTimestamp(),
+    });
+
     localStorage.removeItem("auth-storage");
     setUser(0, "");
     navigate("/");
     window.location.reload();
+  };
+
+  const handleNavigateToRankings = () => {
+    // 🎯 랭킹 페이지 접근 추적
+    track("page_viewed", {
+      page_name: "rankings",
+      previous_page: location.pathname.replace("/", "") || "main",
+      access_method: "header_navigation",
+      timestamp: getKoreanTimestamp(),
+    });
+
+    navigate("/rankings");
+  };
+
+  const handleNavigateToLobby = () => {
+    // 🎯 로비 접근 추적
+    track("room_list_viewed", {
+      total_rooms_count: 0, // 실제 방 수로 교체 필요
+      waiting_rooms_count: 0,
+      playing_rooms_count: 0,
+      view_source: "header_navigation",
+      timestamp: getKoreanTimestamp(),
+    });
+
+    navigate("/lobby");
+  };
+
+  const handleNavigateToProfile = () => {
+    // 🎯 프로필 페이지 접근 추적
+    track("page_viewed", {
+      page_name: "profile",
+      previous_page: location.pathname.replace("/", "") || "main",
+      access_method: "header_navigation",
+      timestamp: getKoreanTimestamp(),
+    });
+
+    navigate("/profile");
   };
 
   return (
@@ -39,14 +83,14 @@ const Header = () => {
 
       <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center gap-10 text-gray font-ownglyph text-xl font-bold">
         <button
-          onClick={() => navigate("/rankings")}
+          onClick={handleNavigateToRankings}
           className={`${location.pathname === "/rankings" ? "text-3xl" : ""}`}
         >
           인기 사건 랭킹
         </button>
         <span>|</span>
         <button
-          onClick={() => navigate("/lobby")}
+          onClick={handleNavigateToLobby}
           className={`${location.pathname === "/lobby" ? "text-3xl" : ""}`}
         >
           사건 파일 목록
@@ -64,7 +108,7 @@ const Header = () => {
         {userId !== 0 ? (
           <>
             <button
-              onClick={() => navigate("/profile")}
+              onClick={handleNavigateToProfile}
               className="hover:underline"
             >
               <div className="flex items-center gap-1">
