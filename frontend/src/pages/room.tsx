@@ -91,12 +91,14 @@ const RoomPage = () => {
     }
 
     return () => {
-      leaveRoom(roomId);
-      sendLeaveRoom(roomId);
-      setCurrentRoomId(null);
-      joinedRef.current = false;
+      if (joinedRef.current) {
+        leaveRoom(roomId);
+        sendLeaveRoom(roomId);
+        setCurrentRoomId(null);
+        joinedRef.current = false;
+      }
     };
-  }, [client, roomId, isHost, setCurrentRoomId]);
+  }, [client, roomId, setCurrentRoomId]);
 
   const templateStatus = (): ReactNode => {
     switch (gameState) {

@@ -1,7 +1,9 @@
 import useGameStore from "@/stores/gameStore";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
+import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
+import { Navigate, useNavigate } from "react-router-dom";
 
 const { addChatting, updateRoomStatus } = useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
@@ -12,6 +14,7 @@ const {
   addInteraction,
   addHistory,
   dropOutPlayer,
+  setResultOpen,
 } = useGameStore.getState();
 
 // 방 내부 정보 WS 전체 수신
@@ -156,11 +159,44 @@ export function onChat(response: WebsocketResponse) {
 
     // 유저 퇴장 시스템 메시지
     case "LEAVE_PLAYER":
-      addChatting(
-        "system",
-        `${payload.nickname}님이 방을 나갔습니다.`,
-        payload.timestamp || new Date().toISOString()
-      );
+      {
+        const myUserId = useUserStore.getState().userId;
+        const leavingUserId =
+          typeof payload === "number" ? payload : payload.userId;
+
+        const isMe = leavingUserId === myUserId;
+
+        if (isMe) {
+          // 기존 leave 버튼 눌렀을 때와 동일한 로직 실행
+          addChatting(
+            "system",
+            "강제 퇴장 처리되었습니다.",
+            new Date().toISOString()
+          );
+
+          setResultOpen(false);
+
+          setTimeout(() => {
+            const { resetRoom } = useRoomStore.getState();
+            const { resetProblem } = useProblemStore.getState();
+            const { clearGameData } = useGameStore.getState();
+
+            resetRoom();
+            resetProblem();
+            clearGameData();
+
+            // 로비로 이동
+            window.location.replace("/lobby");
+          }, 300);
+
+          return; // 본인 처리 후 다른 로직은 건너뜀
+        }
+        addChatting(
+          "system",
+          `${payload.nickname}님이 방을 나갔습니다.`,
+          payload.timestamp || new Date().toISOString()
+        );
+      }
       break;
 
     // 질문 응답 수신
