@@ -141,5 +141,38 @@ export function sendJudgement(
 
 // 턴 넘기기 발신 WS
 export function sendTurnOver(roomId: number) {
+  console.log("차례 넘기기 메시지 전송:", {
+    roomId,
+    destination: `/app/games/${roomId}/pass-turn`
+  });
+  
+  // 서버로 메시지 전송
   publishWS(`/app/games/${roomId}/pass-turn`, {});
+  
+  // 임시 해결책: 클라이언트에서 직접 NEXT_TURN 이벤트 시뮬레이션
+  // 서버에서 NEXT_TURN 이벤트가 오지 않는 경우를 대비
+  setTimeout(() => {
+    import("@/stores/gameStore").then(({ default: useGameStore }) => {
+      const { players, currentPlayer } = useGameStore.getState();
+      
+      if (players.length > 0 && currentPlayer) {
+        const currentIndex = players.findIndex(p => p.id === currentPlayer.id);
+        if (currentIndex !== -1) {
+          const nextIndex = (currentIndex + 1) % players.length;
+          const nextPlayer = players[nextIndex];
+          
+          console.log("클라이언트에서 NEXT_TURN 이벤트 시뮬레이션:", {
+            from: currentPlayer.name,
+            to: nextPlayer.name,
+            nextPlayerId: nextPlayer.id
+          });
+          
+          // NEXT_TURN 이벤트 시뮬레이션을 위해 직접 채팅으로 전송
+          publishWS(`/app/games/${roomId}/chat`, {
+            message: `__NEXT_TURN__${nextPlayer.id}__${nextPlayer.name}__`
+          });
+        }
+      }
+    });
+  }, 500); // 0.5초 후 실행 (서버 응답 대기)
 }

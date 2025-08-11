@@ -26,6 +26,7 @@ const InGamePlayerInput = () => {
   const storeState = useGameStore((state) => state);
   const currentPlayer = storeState.currentPlayer;
   const currentQuestion = storeState.currentQuestion;
+  const lastTurnChange = storeState.lastTurnChange; // 턴 변경 감지용
   
   // 추가적인 디버깅을 위해 개별 상태도 구독
   const currentPlayerName = useGameStore((state) => state.currentPlayer?.name);
@@ -39,12 +40,15 @@ const InGamePlayerInput = () => {
   
   // 내가 방장인지 확인
   const isHost = players.find(p => p.name === myName)?.isHost || false;
+  
+  // 타이머 동기화를 위한 key 상태
+  const [timerKey, setTimerKey] = useState(Date.now());
 
-  // 강제 업데이트를 위한 useEffect
+  // 강제 업데이트를 위한 useEffect (빈도 줄임)
   useEffect(() => {
     const interval = setInterval(() => {
       setForceUpdate(prev => prev + 1);
-    }, 1000); // 1초마다 강제 업데이트
+    }, 5000); // 5초마다 강제 업데이트 (빈도 줄임)
     
     return () => clearInterval(interval);
   }, []);
@@ -52,6 +56,7 @@ const InGamePlayerInput = () => {
   // 디버깅용 콘솔 출력
   console.log("InGamePlayerInput Debug:", {
     forceUpdate, // 강제 업데이트 카운터
+    lastTurnChange, // 턴 변경 타임스탬프
     currentPlayer: currentPlayer?.name,
     currentPlayerName, // 개별 구독 값
     myName,
@@ -63,6 +68,16 @@ const InGamePlayerInput = () => {
     currentQuestionUsername: currentQuestion?.username,
   });
 
+  // currentQuestion 상태 변경 감지 (타이머 동기화용)
+  useEffect(() => {
+    console.log("InGamePlayerInput - currentQuestion 상태 변경:", {
+      hasQuestion: !!currentQuestion,
+      questionStatus: currentQuestion?.status,
+      questionUsername: currentQuestion?.username
+    });
+    setTimerKey(Date.now()); // 질문 상태 변경시 타이머 리셋
+  }, [currentQuestion?.status, currentQuestion?.username]);
+  
   // 상태 변경 모니터링을 위한 useEffect 추가
   useEffect(() => {
     console.log("InGamePlayerInput State Changed:", {
@@ -94,11 +109,11 @@ const InGamePlayerInput = () => {
         inputMode: "question" as const,
       };
     } else if (isMyTurn && currentQuestion && currentQuestion.status === "PENDING") {
-      // 내 턴이고 내 질문에 대한 응답을 기다리는 경우
+      // 내 턴이고 내 질문에 대한 응답을 기다리는 경우 (20초)
       return {
         message: "내 질문에 대한 응답을 기다리는 중...",
         showTimer: true,
-        gameState: "waiting" as const,
+        gameState: "answer" as const, // 방장이 답변하는 시간이므로 20초
         inputMode: "none" as const,
       };
     } else if (!isMyTurn && !currentQuestion) {
@@ -120,11 +135,11 @@ const InGamePlayerInput = () => {
           inputMode: "answer" as const,
         };
       } else {
-        // 일반 참가자인 경우 - 방장의 응답 대기
+        // 일반 참가자인 경우 - 방장의 응답 대기 (20초)
         return {
           message: "다른 참가자의 질문에 대한 방장의 응답을 기다리는 중...",
           showTimer: true,
-          gameState: "waiting" as const,
+          gameState: "answer" as const, // 방장이 답변하는 시간이므로 20초
           inputMode: "none" as const,
         };
       }
@@ -201,7 +216,11 @@ const InGamePlayerInput = () => {
         {/* 타이머 표시 */}
         {showTimer && (
           <div className="w-full">
-            <TimerLeft gameState={gameState} onComplete={handleTimerComplete} />
+            <TimerLeft 
+              key={`timer-${timerKey}`}
+              gameState={gameState} 
+              onComplete={handleTimerComplete} 
+            />
           </div>
         )}
 

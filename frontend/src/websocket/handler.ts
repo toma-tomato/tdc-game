@@ -592,7 +592,15 @@ export function onRoom(response: WebsocketResponse) {
 
     // 턴 넘기기 수신 (모든 참가자)
     case "NEXT_TURN":
+      console.log("NEXT_TURN 브로드캐스트 이벤트 수신:", {
+        nextPlayerId: payload.nextPlayerId,
+        nextPlayerNickname: payload.nextPlayerNickname,
+        currentState: useGameStore.getState(),
+      });
       nextTurn(payload.nextPlayerId);
+      console.log("NEXT_TURN 브로드캐스트 처리 완료:", {
+        newCurrentPlayer: useGameStore.getState().currentPlayer,
+      });
       break;
   }
 }
@@ -643,7 +651,24 @@ export function onChat(response: WebsocketResponse) {
   switch (response.eventType) {
     // 상호 대화 정보 수신
     case "CHAT":
-      addChatting(payload.nickname, payload.message, payload.timestamp);
+      // 특수 메시지로 NEXT_TURN 이벤트 시뮬레이션 감지
+      if (payload.message && payload.message.startsWith("__NEXT_TURN__")) {
+        const parts = payload.message.split("__");
+        if (parts.length >= 4) {
+          const nextPlayerId = parseInt(parts[2]);
+          const nextPlayerName = parts[3];
+          
+          console.log("채팅을 통한 NEXT_TURN 이벤트 시뮬레이션 감지:", {
+            nextPlayerId,
+            nextPlayerName
+          });
+          
+          nextTurn(nextPlayerId);
+        }
+      } else {
+        // 일반 채팅 메시지 처리
+        addChatting(payload.nickname, payload.message, payload.timestamp);
+      }
       break;
 
     // 질문 응답 수신

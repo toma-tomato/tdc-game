@@ -120,6 +120,9 @@ const useGameStore = create<GameStoreType>()(
                 isHost: targetPlayer.isHost,
                 status: targetPlayer.status,
               },
+              currentTimer: 0, // 타이머 리셋
+              // 강제 리렌더링을 위한 더미 값 (현재 시간)
+              lastTurnChange: Date.now(),
             };
             console.log("nextTurn 새로운 상태:", newState);
             return newState;
