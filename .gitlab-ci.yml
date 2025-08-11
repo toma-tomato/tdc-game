@@ -22,7 +22,9 @@ build-backend:
       - backend/build/libs/*.jar
       - backend/Dockerfile
       - ./docker-compose.yml
+      - ./docker-compose.dev.yml
       - ./nginx.conf
+      - ./nginx.dev.conf
     expire_in: 1 hour
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "master"'
@@ -60,9 +62,11 @@ deploy-development:
     - mkdir -p ~/.ssh
     - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
   script:
-    # 개발 서버 디렉토리 생성
-    - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "mkdir -p /home/ubuntu/app-dev/backend/build/libs"
-    - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "mkdir -p /home/ubuntu/app-dev/frontend"
+    # 개발 서버 디렉토리 생성 및 권한 설정
+    - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "sudo mkdir -p /home/ubuntu/app-dev/backend/build/libs"
+    - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "sudo mkdir -p /home/ubuntu/app-dev/frontend"
+    - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "sudo chown -R ubuntu:ubuntu /home/ubuntu/app-dev"
+    - ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "sudo chmod -R 755 /home/ubuntu/app-dev"
 
     # 파일 복사
     - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/backend/build/libs/ || true
@@ -89,6 +93,7 @@ deploy-development:
         DB_DRIVER='${DB_DRIVER}' \
         SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
         GMS_API_KEY='${GMS_API_KEY}' \
+        VITE_AMPLITUDE_API_KEY='${VITE_AMPLITUDE_API_KEY}' \
         docker compose up -d --build
       "
 
@@ -112,9 +117,11 @@ deploy-production:
     - mkdir -p ~/.ssh
     - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
   script:
-    # 배포 서버 디렉토리 생성
-    - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/backend/build/libs"
-    - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "mkdir -p /home/ubuntu/app/frontend"
+    # 배포 서버 디렉토리 생성 및 권한 설정
+    - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "sudo mkdir -p /home/ubuntu/app/backend/build/libs"
+    - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "sudo mkdir -p /home/ubuntu/app/frontend"
+    - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "sudo chown -R ubuntu:ubuntu /home/ubuntu/app"
+    - ssh ${DEPLOY_USER}@${PROD_DEPLOY_SERVER} "sudo chmod -R 755 /home/ubuntu/app"
 
     # 파일 복사
     - scp backend/build/libs/*.jar ${DEPLOY_USER}@${PROD_DEPLOY_SERVER}:/home/ubuntu/app/backend/build/libs/ || true
