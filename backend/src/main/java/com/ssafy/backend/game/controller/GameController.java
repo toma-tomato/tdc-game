@@ -184,6 +184,10 @@ public class GameController {
                             result.getGuessDto()); // 남은 정답 시도
                     log.debug("남은 정답 시도: guess={}", result.getGuessDto());
                 } else {
+                    // 출제자에게 남은 정답 시도 없음을 알림
+                    webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND",
+                            AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build()); // 남은 정답 시도 없음
+
                     // 현재 유저에게 다음 턴 알림
                     webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
                             result.getNextTurnDto()); // 남은 정답 시도
