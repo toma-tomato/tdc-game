@@ -12,7 +12,6 @@ import { getTimerColors } from "@/utils/timerColors";
 const InGamePlayerInput = () => {
   const roomId = useRoomStore((s) => s.roomId);
   const [contentInput, setContentInput] = useState("");
-  const [forceUpdate, setForceUpdate] = useState(0); // 강제 업데이트를 위한 상태
   const [currentProgress, setCurrentProgress] = useState(100); // 타이머 progress 상태
 
   // 필요한 상태만 개별적으로 구독
@@ -31,26 +30,19 @@ const InGamePlayerInput = () => {
   // 타이머 동기화를 위한 key 상태
   const [timerKey, setTimerKey] = useState(Date.now());
 
-  // 강제 업데이트를 위한 useEffect (빈도 줄임)
+
+  // 디버깅용 콘솔 출력 (턴 변경 시에만)
   useEffect(() => {
-    const interval = setInterval(() => {
-      setForceUpdate((prev) => prev + 1);
-    }, 5000); // 5초마다 강제 업데이트 (빈도 줄임)
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // 디버깅용 콘솔 출력
-  console.log("InGamePlayerInput Debug:", {
-    forceUpdate, // 강제 업데이트 카운터
-    lastTurnChange, // 턴 변경 타임스탬프
-    currentPlayer: currentPlayer?.name,
-    myName,
-    isMyTurn,
-    isHost, // 방장 여부
-    currentQuestion: currentQuestion,
-    currentQuestionUsername: currentQuestion?.username,
-  });
+    console.log("InGamePlayerInput Debug:", {
+      lastTurnChange, // 턴 변경 타임스탬프
+      currentPlayer: currentPlayer?.name,
+      myName,
+      isMyTurn,
+      isHost, // 방장 여부
+      currentQuestion: currentQuestion,
+      currentQuestionUsername: currentQuestion?.username,
+    });
+  }, [lastTurnChange, isMyTurn, currentQuestion]);
 
   // currentQuestion 상태 변경 감지 (타이머 동기화용)
   useEffect(() => {
@@ -60,11 +52,11 @@ const InGamePlayerInput = () => {
       questionUsername: currentQuestion?.username,
     });
     setTimerKey(Date.now()); // 질문 상태 변경시 타이머 리셋
-  }, [currentQuestion?.status, currentQuestion?.username]);
+  }, [currentQuestion]);
 
 
   // 게임 상태에 따른 메시지와 타이머 표시 로직
-  const getGameStatusInfo = () => {
+  const getGameStatusInfo = useMemo(() => {
     console.log("getGameStatusInfo Debug:", {
       isMyTurn,
       currentQuestion: currentQuestion,
@@ -159,9 +151,9 @@ const InGamePlayerInput = () => {
         inputMode: "none" as const,
       };
     }
-  };
+  }, [isMyTurn, currentQuestion, isHost]);
 
-  const { message, showTimer, gameState, inputMode } = getGameStatusInfo();
+  const { message, showTimer, gameState, inputMode } = getGameStatusInfo;
 
   const inputColors = getTimerColors(currentProgress);
 
