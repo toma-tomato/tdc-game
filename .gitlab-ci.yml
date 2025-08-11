@@ -68,7 +68,7 @@ deploy-development:
     - scp backend/build/libs/*.jar ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/backend/build/libs/ || true
     - scp backend/Dockerfile ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/backend/ || true
     - scp docker-compose.dev.yml ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/docker-compose.yml
-    - scp nginx.dev.conf ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/nginx.conf
+    - scp nginx.dev.conf ${DEPLOY_USER}@${DEV_DEPLOY_SERVER}:/home/ubuntu/app-dev/nginx.dev.conf
 
     # 프론트엔드 파일 복사 (있는 경우에만)
     - |
