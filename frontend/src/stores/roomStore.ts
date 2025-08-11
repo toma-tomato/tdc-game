@@ -98,11 +98,7 @@ const useRoomStore = create<RoomStoreType>()(
           };
 
           return {
-            chattings: [...state.chattings, newChatLog].sort(
-              (a, b) =>
-                new Date(a.timestamp).getTime() -
-                new Date(b.timestamp).getTime()
-            ),
+            chattings: [...state.chattings, newChatLog],
             nextChatlogId: state.nextChatlogId + 1,
           };
         }),
