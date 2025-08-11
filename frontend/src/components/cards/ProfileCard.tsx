@@ -6,6 +6,8 @@ import { apiClient } from "@/services/api/apiClient";
 import type { User } from "@/types/auth";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "../ui/alert";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const ProfileCard = () => {
   const { user: authUser } = useAuthStore();
@@ -27,7 +29,20 @@ const ProfileCard = () => {
     try {
       const userData = await apiClient.get<User>(`/users/${userId}`);
       setUser(userData);
+
+      track("profile_loaded", {
+        user_id: userId,
+        total_games: userData.totalGames,
+        wins: userData.wins,
+        timestamp: getKoreanTimestamp(),
+      });
     } catch (err) {
+      track("profile_load_failed", {
+        user_id: userId,
+        error_reason: err instanceof Error ? err.message : "unknown",
+        timestamp: getKoreanTimestamp(),
+      });
+
       console.error("프로필 조회 실패:", err);
       setError("프로필 정보를 불러오는데 실패했습니다.");
       setUser(null);
@@ -37,6 +52,16 @@ const ProfileCard = () => {
   };
 
   useEffect(() => {
+    track("page_viewed", {
+      page_name: "profile",
+      previous_page: document.referrer
+        ? new URL(document.referrer).pathname
+        : "direct",
+      session_page_count: 1, // 세션 페이지 카운트로 교체 필요
+      load_time_ms: 0, // 실제 로드 시간으로 교체 필요
+      timestamp: getKoreanTimestamp(),
+    });
+
     fetchUserProfile();
   }, [authUser?.userId]);
 
@@ -68,7 +93,15 @@ const ProfileCard = () => {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
         <div className="flex gap-4">
-          <Button onClick={fetchUserProfile} variant="outline">
+          <Button
+            onClick={() => {
+              track("profile_retry_clicked", {
+                timestamp: getKoreanTimestamp(),
+              });
+              fetchUserProfile();
+            }}
+            variant="outline"
+          >
             다시 시도
           </Button>
           <Link to="/lobby">
