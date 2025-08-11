@@ -603,7 +603,7 @@ public class GameService {
     }
 
     /**
-     * 게임 종료 시 UserSolvedProblem 저장
+     * 게임 종료 시 UserSolvedProblem 저장 및 User 통계 업데이트
      */
     @Transactional
     private void saveUserSolvedProblems(Room room, Game game, Long winnerId, boolean hasWinner) {
@@ -615,13 +615,13 @@ public class GameService {
         try {
             problemIdLong = Long.parseLong(problem.getProblemId());
         } catch (NumberFormatException e) {
-            // 창작문제(UUID)의 경우 - DB 저장 여부를 확인해야 함
-            // TODO: 창작문제 DB 저장 여부 확인 로직 추가 필요
-            log.info("창작문제는 현재 UserSolvedProblem에 저장하지 않음: problemId={}", problem.getProblemId());
+            // 창작문제(UUID)의 경우 - UserSolvedProblem에는 저장하지 않지만 User 통계는 업데이트
+            log.info("창작문제 - UserSolvedProblem 저장 생략, User 통계만 업데이트: problemId={}", problem.getProblemId());
+            updateUserStatistics(game, winnerId, hasWinner);
             return;
         }
         
-        // 일반문제(숫자 ID)만 UserSolvedProblem에 저장
+        // 일반문제(숫자 ID) - UserSolvedProblem 저장 및 User 통계 업데이트
         final Long finalProblemId = problemIdLong;
         game.getPlayers().values().forEach(player -> {
             Long userId = player.getUserId();
@@ -637,8 +637,35 @@ public class GameService {
             userSolvedProblemRepository.save(userSolvedProblem);
         });
         
-        log.info("UserSolvedProblem 저장 완료: problemId={}, 참가자 수={}, 승자={}", 
+        // User 통계 업데이트
+        updateUserStatistics(game, winnerId, hasWinner);
+        
+        log.info("UserSolvedProblem 저장 및 User 통계 업데이트 완료: problemId={}, 참가자 수={}, 승자={}", 
                 finalProblemId, game.getPlayers().size(), winnerId);
+    }
+    
+    /**
+     * 게임 참가자들의 User 테이블 통계 업데이트
+     */
+    @Transactional
+    private void updateUserStatistics(Game game, Long winnerId, boolean hasWinner) {
+        game.getPlayers().values().forEach(player -> {
+            Long userId = player.getUserId();
+            boolean isWinner = hasWinner && userId.equals(winnerId);
+            
+            // User 조회
+            User user = userRepository.findByUserId(userId).orElse(null);
+            if (user != null) {
+                // 게임 통계 업데이트
+                user.updateGameStats(isWinner);
+                
+                userRepository.save(user);
+                log.debug("사용자 통계 업데이트: userId={}, totalGames={}, wins={}", 
+                        userId, user.getTotalGames(), user.getWins());
+            } else {
+                log.warn("통계 업데이트 실패 - 사용자를 찾을 수 없음: userId={}", userId);
+            }
+        });
     }
 
 }
