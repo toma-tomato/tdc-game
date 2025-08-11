@@ -15,6 +15,8 @@ import { joinLobby, leaveLobby } from "@/websocket/subscription";
 import TDC_image from "@/assets/TDC_image.svg";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import HowToDialog from "@/components/dialogs/HowToDialog";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 // 취소 가능한 타임아웃
 const createCancellableTimeout = (ms: number) => {
@@ -105,6 +107,15 @@ const LobbyTemplate = () => {
 
   // 방 목록 요청
   useEffect(() => {
+    // 방 목록 조회 추적
+    track("room_list_viewed", {
+      total_rooms_count: roomList.length,
+      waiting_rooms_count: roomList.filter(r => r.gameState === "WAITING").length,
+      playing_rooms_count: roomList.filter(r => r.gameState === "PLAYING").length,
+      view_source: "direct_access",
+      timestamp: getKoreanTimestamp(),
+    });
+
     const initializeAsync = async () => {
       setLoading(true);
 
@@ -131,7 +142,7 @@ const LobbyTemplate = () => {
     return () => {
       leaveLobby();
     };
-  }, [setLoading, setLoadingTimeoutCancel]);
+  }, [setLoading, setLoadingTimeoutCancel, roomList.length]);
 
   // 주기적 새로고침 (1분마다)
   useEffect(() => {
@@ -147,11 +158,29 @@ const LobbyTemplate = () => {
 
   // 수동 새로고침 핸들러
   const handleManualRefresh = () => {
+    // 🎯 수동 새로고침 추적
+    track("room_list_refreshed", {
+      refresh_method: "manual_button",
+      current_rooms_count: roomList.length,
+      has_active_filters: hasActiveFilters,
+      timestamp: getKoreanTimestamp(),
+    });
+
     console.log("새로고침 버튼 클릭");
     refreshRoomList();
   };
 
   const handleRoomClick = (roomId: number) => {
+    const selectedRoom = roomList.find(r => r.roomId === roomId);
+    track("room_join_attempted", {
+      room_status: selectedRoom?.gameState?.toLowerCase() || "unknown",
+      current_players_count: selectedRoom?.currentPlayers || 0,
+      max_players: selectedRoom?.maxPlayers || 0,
+      join_method: "room_list_click",
+      room_id: roomId,
+      timestamp: getKoreanTimestamp(),
+    });
+
     console.log(`방 ${roomId}번에 입장 시도`);
     sendJoinRoom(roomId);
     navigate(`/room/${roomId}`);

@@ -1,6 +1,6 @@
 package com.ssafy.backend.entity;
 
-import com.ssafy.backend.common.enums.Difficulty;
+import com.ssafy.backend.memory.type.Difficulty;
 import jakarta.persistence.*;
 import lombok.*;
 

@@ -110,7 +110,7 @@ const InputThrowButtonGroup = ({
       timestamp: getKoreanTimestamp(),
     });
 
-    sendTurnOver(roomId);
+    sendTurnOver(roomId, "MANUAL");
     setTurnStartTime(null);
   };
 

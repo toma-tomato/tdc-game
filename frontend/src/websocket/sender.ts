@@ -140,38 +140,38 @@ export function sendJudgement(
 }
 
 // 턴 넘기기 발신 WS
-export function sendTurnOver(roomId: number) {
+export function sendTurnOver(roomId: number, passTurnReason: "TIMEOUT" | "MANUAL") {
   console.log("차례 넘기기 메시지 전송:", {
     roomId,
-    destination: `/app/games/${roomId}/pass-turn`
+    destination: `/app/games/${roomId}/pass-turn`,
   });
-  
+
   // 서버로 메시지 전송
-  publishWS(`/app/games/${roomId}/pass-turn`, {});
-  
+  publishWS(`/app/games/${roomId}/pass-turn`, { passTurnReason });
+
   // 즉시 턴 패스 로직 실행 (시간 초과와 동일한 방식)
   import("@/stores/gameStore").then(({ default: useGameStore }) => {
     const { players, currentPlayer } = useGameStore.getState();
-    
+
     if (players.length > 0 && currentPlayer) {
-      const currentIndex = players.findIndex(p => p.id === currentPlayer.id);
+      const currentIndex = players.findIndex((p) => p.id === currentPlayer.id);
       if (currentIndex !== -1) {
         const nextIndex = (currentIndex + 1) % players.length;
         const nextPlayer = players[nextIndex];
-        
+
         console.log("차례 넘기기로 인한 즉시 턴 패스:", {
           from: currentPlayer.name,
           to: nextPlayer.name,
-          nextPlayerId: nextPlayer.id
+          nextPlayerId: nextPlayer.id,
         });
-        
+
         // 즉시 nextTurn 호출하여 턴 변경
         useGameStore.getState().nextTurn(nextPlayer.id);
-        
+
         // 모든 플레이어에게 턴 변경을 알리는 채팅 메시지 전송
         // 이렇게 하면 다른 플레이어들도 즉시 턴 변경을 인식할 수 있음
         publishWS(`/app/games/${roomId}/chat`, {
-          message: `__TURN_PASSED__${nextPlayer.id}__${nextPlayer.name}__`
+          message: `__TURN_PASSED__${nextPlayer.id}__${nextPlayer.name}__`,
         });
       }
     }

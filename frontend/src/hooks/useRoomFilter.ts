@@ -30,7 +30,7 @@ const roomFilterFunction = (room: RoomSummary, filters: FilterState): boolean =>
     const query = filters.searchQuery.toLowerCase();
     const searchableText = [
       room.title,
-      room.hostName,
+      room.host.nickname,
       ...room.genres
     ].join(' ').toLowerCase();
     

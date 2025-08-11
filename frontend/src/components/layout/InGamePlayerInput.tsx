@@ -108,7 +108,11 @@ const InGamePlayerInput = () => {
     });
 
     // 먼저 정답 판정 상태를 확인 (최우선)
-    if (currentQuestion && currentQuestion.type === "GUESS" && currentQuestion.status === "PENDING") {
+    if (
+      currentQuestion &&
+      currentQuestion.type === "GUESS" &&
+      currentQuestion.status === "PENDING"
+    ) {
       // 정답 제출이 있고 방장이 판정 중인 상태
       if (isHost) {
         // 방장인 경우 - 정답 판정
@@ -127,9 +131,13 @@ const InGamePlayerInput = () => {
           inputMode: "none" as const,
         };
       }
-    } 
+    }
     // 질문에 대한 응답 대기 상태 확인
-    else if (currentQuestion && currentQuestion.type === "QUESTION" && currentQuestion.status === "PENDING") {
+    else if (
+      currentQuestion &&
+      currentQuestion.type === "QUESTION" &&
+      currentQuestion.status === "PENDING"
+    ) {
       if (isMyTurn) {
         // 내 턴이고 내 질문에 대한 응답을 기다리는 경우
         return {
@@ -155,7 +163,7 @@ const InGamePlayerInput = () => {
           inputMode: "none" as const,
         };
       }
-    } 
+    }
     // 질문이 없는 상태
     else if (!currentQuestion) {
       if (isMyTurn) {
@@ -175,7 +183,7 @@ const InGamePlayerInput = () => {
           inputMode: "none" as const,
         };
       }
-    } 
+    }
     // 기타 상태
     else {
       return {
@@ -194,10 +202,12 @@ const InGamePlayerInput = () => {
   // 응답 대기 상태 확인 (내 턴이고 내 질문에 대한 응답을 기다리는 중)
   const isWaitingForResponse =
     isMyTurn && currentQuestion && currentQuestion.status === "PENDING";
-  
+
   // 방장 판정 대기 상태 확인 (정답이 제출되어 방장이 판정 중인 상태)
-  const isWaitingForJudgment = 
-    currentQuestion && currentQuestion.type === "GUESS" && currentQuestion.status === "PENDING";
+  const isWaitingForJudgment =
+    currentQuestion &&
+    currentQuestion.type === "GUESS" &&
+    currentQuestion.status === "PENDING";
 
   const handleProgressChange = useCallback((progress: number) => {
     setCurrentProgress(progress);
@@ -209,7 +219,7 @@ const InGamePlayerInput = () => {
     // 단, 방장이 판정 중인 상태에서는 턴을 넘기지 않음
     if (isMyTurn && !isWaitingForResponse && !isWaitingForJudgment) {
       console.log("타이머 시간 초과 - 자동 턴 패스");
-      sendTurnOver(roomId);
+      sendTurnOver(roomId, "TIMEOUT");
     } else if (isWaitingForResponse) {
       console.log("질문 응답 대기 중 - 턴 패스 보류");
     } else if (isWaitingForJudgment) {
@@ -308,7 +318,9 @@ const InGamePlayerInput = () => {
               contentInput={contentInput}
               setContentInput={setContentInput}
               isMyTurn={isMyTurn}
-              isWaitingForResponse={isWaitingForResponse || isWaitingForJudgment || false}
+              isWaitingForResponse={
+                isWaitingForResponse || isWaitingForJudgment || false
+              }
             />
           </>
         )}

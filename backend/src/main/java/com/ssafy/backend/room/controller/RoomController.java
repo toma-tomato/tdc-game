@@ -258,13 +258,13 @@ public class RoomController {
             // 서비스에서 문제 변경 처리
             ProblemUpdateResult result = roomService.updateRoomProblem(request, userId, nickname);
 
-            // 방장에게 변경 결과 알림 (정답 포함)
-            ProblemUpdateSuccessResponse hostResponse = ProblemUpdateSuccessResponse.from(result.getUpdatedProblem(), true);
-            webSocketNotificationService.sendToUser(userId, "/queue/room", "PROBLEM_UPDATE_SUCCESS", hostResponse);
-
             // 방에 있는 다른 참가자들에게 알림 (정답 숨김)
             ProblemUpdateSuccessResponse participantResponse = ProblemUpdateSuccessResponse.from(result.getUpdatedProblem(), false);
             webSocketNotificationService.sendToTopic("/topic/room/" + result.getRoom().getRoomId(), "ROOM_PROBLEM_UPDATED", participantResponse);
+
+            // 방장에게 변경 결과 알림 (정답 포함)
+            ProblemUpdateSuccessResponse hostResponse = ProblemUpdateSuccessResponse.from(result.getUpdatedProblem(), true);
+            webSocketNotificationService.sendToUser(userId, "/queue/room", "PROBLEM_UPDATE_SUCCESS", hostResponse);
 
             // 로비
             RoomListRequest roomListRequest = new RoomListRequest();

@@ -1,6 +1,5 @@
 package com.ssafy.backend.problem.service;
 
-import com.ssafy.backend.common.enums.Difficulty;
 import com.ssafy.backend.common.enums.Source;
 import com.ssafy.backend.entity.*;
 import com.ssafy.backend.problem.dto.Request.ProblemCreateDto;
@@ -67,7 +66,7 @@ public class ProblemService {
         // 난이도, 좋아요 수, 플레이 수 등 부가 정보 저장
         ProblemInfo info = ProblemInfo.builder()
                 .id(saved.getId())
-                .difficulty(Difficulty.valueOf(dto.getDifficulty()))
+                .difficulty(dto.getDifficulty())
                 .likes(0)
                 .playCount(0)
                 .successCount(0)
@@ -139,7 +138,7 @@ public class ProblemService {
                 .content(problem.getContent())
                 .answer(problem.getAnswer())
                 .genres(genres)
-                .difficulty(problemInfo.getDifficulty().name())
+                .difficulty(problemInfo.getDifficulty())
                 .creator(ProblemDetailResponseDto.CreatorInfo.builder()
                         .userId(creator.getSocialId())
                         .nickname(creator.getNickname())

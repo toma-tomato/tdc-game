@@ -24,7 +24,7 @@ export interface RoomStoreType {
   newHost: (newHostId: number) => void;
 
   updateSetting: (maxPlayers: number, timeLimit: number) => void;
-  addChatting: (username: string, content: string, timestamp: string) => void;
+  addChatting: (username: string, content: string, timestamp: string, type?: "QUESTION" | "GUESS" | "CHAT", status?: "PENDING" | "CORRECT" | "INCORRECT" | "IRRELEVANT") => void;
   clearChattings: () => void;
   updatePlayerStatus: (players: User[]) => void;
   updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;
@@ -34,3 +34,10 @@ export interface RoomStoreType {
   isNotAlone: () => boolean;
   getRoomStayDuration: () => number;
 }
+
+// 유틸: id 기준 중복 제거
+export const uniqById = <T extends { id: number }>(list: T[]) => {
+  const m = new Map<number, T>();
+  for (const it of list) m.set(it.id, it);
+  return Array.from(m.values());
+};

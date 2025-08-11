@@ -56,14 +56,20 @@ const InGamePlayerQuestion = () => {
         showTimer: true,
         gameState: "waiting" as const,
       };
-    } else if (currentQuestion.status === "PENDING" && currentQuestion.type === "QUESTION") {
+    } else if (
+      currentQuestion.status === "PENDING" &&
+      currentQuestion.type === "QUESTION"
+    ) {
       // 질문에 대한 답변
       return {
         message: "내 차례! 질문에 답을 골라보세요",
         showTimer: true,
         gameState: "answer" as const,
       };
-    } else if (currentQuestion.status === "PENDING" && currentQuestion.type === "GUESS") {
+    } else if (
+      currentQuestion.status === "PENDING" &&
+      currentQuestion.type === "GUESS"
+    ) {
       // 정답 제출에 대한 판정
       return {
         message: "정답이 도착했어요! 정답 여부를 골라주세요!",
@@ -90,13 +96,17 @@ const InGamePlayerQuestion = () => {
   // 타이머 시간 초과 시 자동으로 턴 패스
   const handleTimerComplete = useCallback(() => {
     // 정답 판정 중일 때는 턴을 넘기지 않음
-    if (currentQuestion && currentQuestion.type === "GUESS" && currentQuestion.status === "PENDING") {
+    if (
+      currentQuestion &&
+      currentQuestion.type === "GUESS" &&
+      currentQuestion.status === "PENDING"
+    ) {
       console.log("방장 정답 판정 중 - 턴 패스 보류");
       return;
     }
-    
+
     console.log("방장 타이머 시간 초과 - 자동 턴 패스");
-    sendTurnOver(roomId);
+    sendTurnOver(roomId, "TIMEOUT");
   }, [roomId, currentQuestion]);
 
   return (

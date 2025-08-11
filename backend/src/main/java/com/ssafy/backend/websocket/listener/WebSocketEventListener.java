@@ -79,6 +79,7 @@ public class WebSocketEventListener {
     public void handleWebSocketDisconnectListener(SessionDisconnectEvent event) {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
         Long userId = (Long) accessor.getSessionAttributes().get("userId");
+        String nickname = (String) accessor.getSessionAttributes().get("nickname");
 
         if (userId != null) {
             Long currentRoomId = roomRepository.getCurrentRoom(userId);
@@ -88,7 +89,7 @@ public class WebSocketEventListener {
                 if (room != null) {
                     Game game = room.getCurrentGame();
                     if (game != null && room.getState() == RoomState.PLAYING && (room.getHostId().equals(userId) || game.getPlayers().get(userId) != null)) {
-                        gameService.handlePlayerDisconnect(userId, currentRoomId);
+                        gameService.handlePlayerDisconnect(userId, currentRoomId, nickname);
                         return;
                     }
                 }

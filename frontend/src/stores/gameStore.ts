@@ -18,6 +18,7 @@ const useGameStore = create<GameStoreType>()(
 
       currentPlayer: null,
       currentQuestion: null,
+      PendingInteraction: [],
       gameHistory: [],
       currentTimer: 0,
 

@@ -60,13 +60,6 @@ const RealTimeRanking = ({
   };
 
   useEffect(() => {
-    track("page_viewed", {
-      page_name: "rankings",
-      previous_page: document.referrer ? "unknown" : "main",
-      view_source: "direct_access",
-      timestamp: getKoreanTimestamp(),
-    });
-
     fetchRanking();
 
     if (autoRefresh) {

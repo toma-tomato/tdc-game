@@ -1,5 +1,6 @@
 package com.ssafy.backend.problem.dto.Response;
 
+import com.ssafy.backend.memory.type.Difficulty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -21,7 +22,7 @@ public class ProblemCreateResponseDto {
     private String content;
     private String answer;
     private List<String> genres;
-    private String difficulty;
+    private Difficulty difficulty;
     private CreatorInfo creator;
     private LocalDateTime createdAt;
     private StorageType storageType;
