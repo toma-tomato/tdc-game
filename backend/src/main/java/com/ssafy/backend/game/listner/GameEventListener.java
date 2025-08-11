@@ -49,12 +49,9 @@ public class GameEventListener {
         // 타이머 삭제
         gameTimerService.cancelGameTimer(endResponseDto.getRoomId());
 
-        // 게임 종료를 모든 사용자에게 broadcast
-        webSocketNotificationService.sendToTopic(
-                "/topic/games/" + endResponseDto.getRoomId(),
-                "END_GAME",
-                EndResponseDto.createEndResponseDto(endResponseDto)
-        );
+        // 게임 종료 브로드캐스트
+        webSocketNotificationService.sendToTopic("/topic/games/" + endResponseDto.getRoomId(), "END_GAME",
+                endResponseDto);
 
         // 대기방 전환 처리
         handleGameEndTransition(endResponseDto.getRoomId());
