@@ -103,6 +103,13 @@ const useRoomStore = create<RoomStoreType>()(
           };
         }),
 
+      // 채팅 내역 초기화
+      clearChattings: () =>
+        set(() => ({
+          chattings: [],
+          nextChatlogId: 0,
+        })),
+
       // 방장 퇴장을 통한 방장 변경
       newHost: (newHostId) =>
         set((state) => ({

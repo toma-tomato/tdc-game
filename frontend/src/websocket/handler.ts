@@ -529,6 +529,11 @@ export function onRoom(response: WebsocketResponse) {
     // 게임 시작
     case "GAME_STARTED": {
       const gameData = payload.gameInfoResponseDto;
+      const clearChattings = useRoomStore.getState().clearChattings;
+      
+      // 게임 시작 시 채팅창 초기화
+      clearChattings();
+      
       gameStart(
         gameData.roomId,
         gameData.players.map((player) => ({
