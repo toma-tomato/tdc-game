@@ -21,7 +21,7 @@ export function onPersonalGame(response: WebsocketResponse) {
     // 방 입장 (개인)
     case "ROOM_JOINED": {
       const problem = payload.problem;
-
+      console.log(payload);
       // // 방 정보 설정
       setRoom({
         ...payload,
@@ -40,12 +40,6 @@ export function onPersonalGame(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
-
-      console.log(useRoomStore.getState().roomId);
-      console.log(useRoomStore.getState().players);
-      console.log(useProblemStore.getState().title);
-      console.log(useProblemStore.getState().answer);
-
       break;
     }
 
