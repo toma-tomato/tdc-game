@@ -14,8 +14,10 @@ import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const MainCardToLobby = () => {
   const handleLobbyClick = () => {
-    track("room_list_accessed", {
-      access_method: "main_page_card",
+    track("page_navigation", {
+      from_page: "main",
+      to_page: "lobby",
+      navigation_method: "main_card_click",
       timestamp: getKoreanTimestamp(),
     });
   };
