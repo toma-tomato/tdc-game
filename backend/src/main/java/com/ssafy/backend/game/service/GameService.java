@@ -1,6 +1,7 @@
 package com.ssafy.backend.game.service;
 
 import com.ssafy.backend.entity.User;
+import com.ssafy.backend.entity.UserSolvedProblem;
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
@@ -9,6 +10,7 @@ import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.repository.UserRepository;
+import com.ssafy.backend.repository.UserSolvedProblemRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +29,7 @@ public class GameService {
 
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
+    private final UserSolvedProblemRepository userSolvedProblemRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -347,6 +350,10 @@ public class GameService {
                     winnerNickname = game.getPlayers().get(judgeRequestDto.getSenderId()).getNickname();
                 }
 
+                // UserSolvedProblem 저장
+                saveUserSolvedProblems(room, game, judgeRequestDto.getSenderId(), 
+                        judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT);
+
                 EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem,
                         game.getRemainingQuestions(),
                         judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER"
@@ -458,6 +465,9 @@ public class GameService {
             throw new RuntimeException("게임을 찾을 수 없습니다.");
         }
 
+        // UserSolvedProblem 저장 (타임아웃으로 인한 종료 - 승자 없음)
+        saveUserSolvedProblems(room, game, null, false);
+
         Problem problem = room.getSelectedProblem();
         EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
                 "TIMEOUT", null, null, null);
@@ -483,6 +493,9 @@ public class GameService {
         // 출제자인 경우
         if (room.getHostId().equals(userId)) {
             log.info("출제자 이탈 → 게임 종료");
+
+            // UserSolvedProblem 저장 (출제자 이탈로 인한 종료 - 승자 없음)
+            saveUserSolvedProblems(room, game, null, false);
 
             EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
                     "LEAVE_HOST",
@@ -514,6 +527,10 @@ public class GameService {
         // 참가자가 없으면 게임 종료
         if (game.getPlayers().isEmpty()) {
             log.info("출제자만 남음 → 게임 종료");
+            
+            // UserSolvedProblem 저장 (출제자만 남음으로 인한 종료 - 승자 없음)
+            saveUserSolvedProblems(room, game, null, false);
+            
             EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
                     "ONLY_HOST",
                     null, null, null);
@@ -583,6 +600,33 @@ public class GameService {
 
         // 저장
         roomRepository.save(room);
+    }
+
+    /**
+     * 게임 종료 시 UserSolvedProblem 저장
+     */
+    @Transactional
+    private void saveUserSolvedProblems(Room room, Game game, Long winnerId, boolean hasWinner) {
+        Problem problem = room.getSelectedProblem();
+        LocalDateTime now = LocalDateTime.now();
+        
+        // 모든 게임 참가자에 대해 UserSolvedProblem 저장
+        game.getPlayers().values().forEach(player -> {
+            Long userId = player.getUserId();
+            boolean isWinner = hasWinner && userId.equals(winnerId);
+            
+            UserSolvedProblem userSolvedProblem = UserSolvedProblem.builder()
+                    .userId(userId)
+                    .problemId(problem.getProblemId())
+                    .isWinner(isWinner)
+                    .solvedAt(now)
+                    .build();
+            
+            userSolvedProblemRepository.save(userSolvedProblem);
+        });
+        
+        log.info("UserSolvedProblem 저장 완료: problemId={}, 참가자 수={}, 승자={}", 
+                problem.getProblemId(), game.getPlayers().size(), winnerId);
     }
 
 }
