@@ -10,6 +10,7 @@ import { sendJoinRoom, sendLeaveRoom } from "@/websocket/sender";
 import ResultDialog from "@/components/dialogs/ResultDialog";
 import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import useLeaveRoom from "@/hooks/useLeaveRoom";
 
 const RoomPage = () => {
   const client = useWebsocketStore((s) => s.client);
@@ -25,6 +26,8 @@ const RoomPage = () => {
   const joinedRef = useRef(false);
 
   const [hasTrackedPageView, setHasTrackedPageView] = useState(false);
+
+  const leave = useLeaveRoom();
 
   // 방 페이지 조회 추적 (한 번만)
   useEffect(() => {
@@ -56,6 +59,27 @@ const RoomPage = () => {
     };
   }, []);
 
+  // 브라우저 뒤로가기
+  useEffect(() => {
+    const pushDummy = () => {
+      try {
+        window.history.pushState(null, "", window.location.href);
+      } catch {
+        //
+      }
+    };
+    pushDummy();
+
+    const onPopState = () => {
+      leave();
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [leave]);
+
   useEffect(() => {
     if (!client || !client.connected || !roomId) return;
 
@@ -72,7 +96,7 @@ const RoomPage = () => {
       setCurrentRoomId(null);
       joinedRef.current = false;
     };
-  }, [client, roomId]);
+  }, [client, roomId, isHost, setCurrentRoomId]);
 
   const templateStatus = (): ReactNode => {
     switch (gameState) {

@@ -51,7 +51,7 @@ const HostAcceptDialog = () => {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>방장 권한을 수락하시겠습니까?</DialogTitle>
+          <DialogTitle className="font-ownglyph text-pc-title-sm" >방장 권한을 수락하시겠습니까?</DialogTitle>
           <DialogDescription>
             수락하면 방장 권한이 즉시 부여됩니다.
           </DialogDescription>
@@ -61,7 +61,7 @@ const HostAcceptDialog = () => {
           <Button variant="outline" onClick={handleReject}>
             거절
           </Button>
-          <Button onClick={handleAccept}>수락</Button>
+          <Button className="bg-gray" onClick={handleAccept}>수락</Button>
         </div>
       </DialogContent>
     </Dialog>
