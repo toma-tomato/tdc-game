@@ -1,42 +1,24 @@
 package com.ssafy.backend.game.service;
 
-import com.ssafy.backend.game.dto.AnswerRequestDto;
-import com.ssafy.backend.game.dto.AnswerResultDto;
-import com.ssafy.backend.game.dto.ChatRequestDto;
-import com.ssafy.backend.game.dto.ChatResponseDto;
-import com.ssafy.backend.game.dto.EndResponseDto;
-import com.ssafy.backend.game.dto.GameInfoResponseDto;
-import com.ssafy.backend.game.dto.GameInfoResultDto;
-import com.ssafy.backend.game.dto.JudgeRequestDto;
-import com.ssafy.backend.game.dto.JudgeResultDto;
-import com.ssafy.backend.game.dto.LeaveDto;
-import com.ssafy.backend.game.dto.NextTurnDto;
-import com.ssafy.backend.game.dto.PlayersUpdatedEvent;
-import com.ssafy.backend.game.dto.QuestionRequestDto;
-import com.ssafy.backend.game.dto.QuestionResponseDto;
-import com.ssafy.backend.game.dto.ValidationResultDto;
-import com.ssafy.backend.memory.AnswerAttempt;
-import com.ssafy.backend.memory.Game;
-import com.ssafy.backend.memory.HistoryType;
-import com.ssafy.backend.memory.Player;
-import com.ssafy.backend.memory.Problem;
-import com.ssafy.backend.memory.QnA;
-import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.entity.User;
+import com.ssafy.backend.game.dto.*;
+import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.AnswerStatus;
 import com.ssafy.backend.memory.type.PlayerRole;
 import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
-import com.ssafy.backend.entity.User;
 import com.ssafy.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -358,8 +340,8 @@ public class GameService {
 
                 // 정답자 정보 가져오기 (게임 참가자에서)
                 String winnerNickname = null;
-                if (judgeRequestDto.getSenderId() != null && 
-                    game.getPlayers().containsKey(judgeRequestDto.getSenderId())) {
+                if (judgeRequestDto.getSenderId() != null &&
+                        game.getPlayers().containsKey(judgeRequestDto.getSenderId())) {
                     winnerNickname = game.getPlayers().get(judgeRequestDto.getSenderId()).getNickname();
                 }
 
@@ -418,7 +400,7 @@ public class GameService {
 
     }
 
-    public NextTurnDto passTurn(Long roomId, Long userId) {
+    public NextTurnDto passTurn(Long roomId, PassTurnRequestDto passTurnRequestDto, Long userId) {
         // 방 조회
         Room room = roomRepository.findById(roomId);
         if (room == null) {
@@ -435,9 +417,25 @@ public class GameService {
             throw new RuntimeException("자신의 차례가 아닙니다.");
         }
 
-        //   todo -> 함수로 빼기
-        //    다음 차례 계산하기
-        game.advanceTurn();
+        // 시간 초과로 인한 턴 패스
+        if (Objects.equals(passTurnRequestDto.getPassTurnReason(), "TIMEOUT")) {
+            log.info("시간 초과 턴 패스");
+            Player player = game.getPlayers().get(userId);
+            // 응답 없음 횟수 추가
+            player.incrementNoResponseCount();
+            if (player.getNoResponseCount() >= 2) {
+                log.info("강퇴 처리");
+                // 강퇴 처리
+                handlePlayerDisconnect(userId, roomId, player.getNickname());
+            } else {
+                // 다음 차례 계산하기
+                game.advanceTurn();
+            }
+        } else {
+            log.info("수동 턴 패스");
+            // 다음 차례 계산하기
+            game.advanceTurn();
+        }
 
         Long nextQuestionerId = game.getCurrentQuestionerId();
 
@@ -542,27 +540,27 @@ public class GameService {
         Long hostId = room.getHostId();
         if (hostId != null && !room.getPlayers().containsKey(hostId)) {
             log.info("방장이 참가자 목록에 없음. 방장 다시 추가: hostId={}", hostId);
-            
+
             try {
                 // 방장 정보 조회
                 User hostUser = userRepository.findByUserId(hostId)
                         .orElse(null);
-                
+
                 String hostNickname = hostUser != null ? hostUser.getNickname() : "Host";
-                
+
                 // 방장 Player 객체 생성
                 Player hostPlayer = new Player(hostId, hostNickname);
                 hostPlayer.setRole(PlayerRole.HOST);
                 hostPlayer.setReadyState(ReadyState.READY);
-                
+
                 // 방장을 참가자 목록에 추가
                 room.getPlayers().put(hostId, hostPlayer);
-                
+
                 // 플레이어 순서에도 추가 (맨 앞에)
                 if (!room.getPlayerOrder().contains(hostId)) {
                     room.getPlayerOrder().add(0, hostId);
                 }
-                
+
                 log.info("방장 추가 완료: nickname={}, players={}", hostNickname, room.getPlayers().keySet());
             } catch (Exception e) {
                 log.error("방장 추가 중 오류 발생: hostId={}, error={}", hostId, e.getMessage());
