@@ -54,6 +54,8 @@ export interface GameStoreType {
   ) => void;
   
   nextTurn: (targetUserId: number) => void;
+  clearCurrentQuestion: () => void;
+  processAnswerQueue: () => void;
   syncTimer: (remainingTime: number) => void;
   setResultOpen: (open: boolean) => void;
   
