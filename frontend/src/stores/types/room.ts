@@ -12,6 +12,7 @@ export interface RoomStoreType {
   chattings: ChatLog[];
   nextChatlogId: number;
   timeLimit: number;
+  roomEntryTime: number | null; // 방 체류 시간 계산을 위한 변수
 
   setRoom: (roomData: RoomDetailResponse) => void;
   resetRoom: () => void;
@@ -24,9 +25,12 @@ export interface RoomStoreType {
 
   updateSetting: (maxPlayers: number, timeLimit: number) => void;
   addChatting: (username: string, content: string, timestamp: string) => void;
+  clearChattings: () => void;
   updatePlayerStatus: (players: User[]) => void;
   updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;
 
   // 참가자 준비 상태 체크 함수
   areAllPlayersReady: () => boolean;
+  isNotAlone: () => boolean;
+  getRoomStayDuration: () => number;
 }

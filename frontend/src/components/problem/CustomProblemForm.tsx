@@ -16,6 +16,8 @@ import type { SelectedProblem } from "@/types/problem/problem";
 import { apiClient } from "@/services/api/apiClient";
 import { useAuthStore } from "@/stores/authStore";
 import { useNavigate } from "react-router-dom";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 interface CustomProblemFormProps {
   onSubmit: (problem: SelectedProblem) => void;
@@ -40,6 +42,15 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
       return;
     }
 
+    track("problem_custom_create_attempted", {
+      problem_title_length: title.length,
+      problem_content_length: content.length,
+      answer_length: answer.length,
+      genres_count: genres.length,
+      selected_difficulty: difficulty.toLowerCase(),
+      timestamp: getKoreanTimestamp(),
+    });
+
     const payload = {
       title,
       content,
@@ -58,9 +69,25 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         "/problems/memory",
         payload
       );
+
+      track("problem_custom_created", {
+        problem_title_length: title.length,
+        problem_content_length: content.length,
+        answer_length: answer.length,
+        genres_count: genres.length,
+        selected_difficulty: difficulty.toLowerCase(),
+        timestamp: getKoreanTimestamp(),
+      });
+
       console.log("Memory 문제 생성 성공:", createdProblem);
       onSubmit({ ...createdProblem, problemType: "CUSTOM" });
     } catch (error) {
+      track("problem_custom_create_failed", {
+        error_reason: "api_error",
+        problem_title_length: title.length,
+        problem_content_length: content.length,
+        timestamp: getKoreanTimestamp(),
+      });
       console.error("문제 생성 실패:", error);
       alert("문제 생성에 실패했습니다.");
     }
@@ -71,6 +98,11 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
       alert("AI 문제 생성을 위해 장르를 먼저 선택해주세요.");
       return;
     }
+
+    track("problem_ai_generate_attempted", {
+      selected_genres: genres,
+      timestamp: getKoreanTimestamp(),
+    });
 
     setIsGeneratingAI(true);
 
@@ -85,6 +117,15 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         genres: genres,
       });
 
+      track("problem_ai_generated", {
+        prompt_length: 0, // genres.join(',').length로 대체 가능
+        generation_duration_seconds: 0, // 필요시 측정
+        was_accepted: true, // 생성 성공 시 true
+        edit_attempts: 0,
+        generated_difficulty: response.difficulty.toLowerCase(),
+        timestamp: getKoreanTimestamp(),
+      });
+
       // AI로 생성된 데이터를 폼에 채움
       setTitle(response.title);
       setContent(response.content);
@@ -94,6 +135,12 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
 
       alert("AI가 문제를 생성했습니다! 내용을 확인하고 수정해보세요.");
     } catch (error) {
+      track("problem_ai_generate_failed", {
+        error_reason: "api_error",
+        selected_genres: genres,
+        timestamp: getKoreanTimestamp(),
+      });
+
       console.error("AI 문제 생성 실패:", error);
       alert("AI 문제 생성에 실패했습니다. 다시 시도해주세요.");
     } finally {

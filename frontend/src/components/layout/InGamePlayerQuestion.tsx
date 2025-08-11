@@ -8,15 +8,49 @@ import {
 import QnAButtonGroup from "../buttons/QnAButtonGroup";
 import { TimerLeft } from "../timer/Timer";
 import useGameStore from "@/stores/gameStore";
+import useRoomStore from "@/stores/roomStore";
+import { sendTurnOver } from "@/websocket/sender";
+import { useCallback, useEffect, useState, useMemo } from "react";
 
 const InGamePlayerQuestion = () => {
-  const currentQuestion = useGameStore((state) => state.currentQuestion);
+  // 전체 게임 상태를 구독하여 변경사항을 확실히 감지
+  const gameState = useGameStore((state) => state);
+  const currentQuestion = gameState.currentQuestion;
+  const currentPlayer = gameState.currentPlayer;
+  const lastTurnChange = gameState.lastTurnChange; // 턴 변경 감지용
+  const roomId = useRoomStore((state) => state.roomId);
+  const [, forceUpdate] = useState({});
+  // 타이머 동기화를 위한 key (상태 기반)
+  const timerKey = useMemo(() => {
+    return `${lastTurnChange}-${currentQuestion?.status}-${currentQuestion?.username}`;
+  }, [lastTurnChange, currentQuestion?.status, currentQuestion?.username]);
+  
+  // lastTurnChange 감지하여 강제 업데이트
+  useEffect(() => {
+    console.log("InGamePlayerQuestion - lastTurnChange 감지:", lastTurnChange);
+    forceUpdate({});
+  }, [lastTurnChange]);
+
+  // 디버깅을 위한 로그
+  console.log("InGamePlayerQuestion - 현재 상태:", {
+    lastTurnChange, // 턴 변경 타임스탬프
+    timerKey, // 타이머 키
+    currentQuestion,
+    currentPlayer,
+  });
 
   // 방장의 게임 상태에 따른 메시지와 타이머 표시 로직
   const getHostGameStatusInfo = () => {
+    console.log("getHostGameStatusInfo 호출:", {
+      currentQuestion,
+      currentPlayer,
+      currentPlayerName: currentPlayer?.name
+    });
+    
     if (!currentQuestion) {
+      const currentPlayerName = currentPlayer?.name || "알 수 없음";
       return {
-        message: "참가자의 질문을 기다리는 중...",
+        message: `${currentPlayerName}님의 질문을 기다리는 중...`,
         showTimer: true,
         gameState: "waiting" as const,
       };
@@ -35,7 +69,13 @@ const InGamePlayerQuestion = () => {
     }
   };
 
-  const { message, showTimer, gameState } = getHostGameStatusInfo();
+  const { message, showTimer, gameState: timerGameState } = getHostGameStatusInfo();
+
+  // 타이머 시간 초과 시 자동으로 턴 패스
+  const handleTimerComplete = useCallback(() => {
+    console.log("방장 타이머 시간 초과 - 자동 턴 패스");
+    sendTurnOver(roomId);
+  }, [roomId]);
 
   return (
     <Card className="bg-white rounded-xl border border-white/10 h-full flex flex-col p-6 gap-4">
@@ -44,7 +84,7 @@ const InGamePlayerQuestion = () => {
           <Card className="bg-point-200/30 backdrop-blur-sm rounded-lg p-4 border border-white/10 font-ownglyph text-pc-body-lg">
             {currentQuestion
               ? `${currentQuestion.username}의 질문`
-              : "잠시 뒤 참가자가 질문을 시작합니다!"}
+              : `${currentPlayer?.name || "참가자"}의 차례`}
           </Card>
         </CardTitle>
       </CardHeader>
@@ -52,7 +92,13 @@ const InGamePlayerQuestion = () => {
       {/* 방장용 게임 상태 메시지와 타이머 */}
       <div className="text-center">
         <div className="text-pc-body-sm text-gray/80 mb-2">{message}</div>
-        {showTimer && <TimerLeft gameState={gameState} onComplete={() => {}} />}
+        {showTimer && (
+          <TimerLeft 
+            key={timerKey}
+            gameState={timerGameState} 
+            onComplete={handleTimerComplete} 
+          />
+        )}
       </div>
 
       <CardContent className="flex-1 overflow-y-auto p-0">

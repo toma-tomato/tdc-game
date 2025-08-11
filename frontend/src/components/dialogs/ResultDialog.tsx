@@ -11,6 +11,8 @@ import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import useGameStore from "@/stores/gameStore";
 import useUserStore from "@/stores/userStore";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const evaluateProblem = async ({
   problemId, // string (숫자 or uuid)
@@ -47,7 +49,7 @@ const ResultDialog = () => {
 
   const endReason = useGameStore((state) => state.endReason);
   const winnerName = useGameStore((state) => state.winnerName);
-  const answerContent = useGameStore((state) => state.submitted_answer);
+  // const answerContent = useGameStore((state) => state.submitted_answer);
   const totalQuestionCount = useGameStore((state) => state.totalQuestionCount);
   const playTime = useGameStore((state) => state.playTime);
 
@@ -64,9 +66,37 @@ const ResultDialog = () => {
   const hostId = useRoomStore((s) => s.hostId);
   const isHost = userId === hostId;
 
+  // 문제 평가 버튼 클릭 핸들러
+  const handleEvaluateClick = async () => {
+    track("problem_rated", {
+      problem_type: problemId.includes("-") ? "custom" : "existing",
+      rating: "like",
+      game_outcome: endReason === "CORRECT_ANSWER" ? "victory" : "timeout",
+      game_duration_seconds: playTime ? parseInt(playTime.replace(/[^0-9]/g, '')) * 60 : 0,
+      timestamp: getKoreanTimestamp(),
+    });
+
+    await evaluateProblem({
+      problemId: problemId,
+      totalPlayers: totalPlayers,
+    });
+  };
+
   // Modal이 닫힌 경우 로직
   const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      track("game_result_viewed", {
+        game_outcome: endReason === "CORRECT_ANSWER" ? "victory" : "timeout",
+        winner_name: winnerName || "none",
+        total_questions: totalQuestionCount,
+        play_time: playTime || "0",
+        was_host: isHost,
+        timestamp: getKoreanTimestamp(),
+      });
+    }
+
     setResultOpen(open);
+
     if (!open) {
       console.log(isHost ? "방장이 모달을 닫았습니다" : "참가자가 모달을 닫았습니다");
       clearGameData(); // 게임 관련 일시 데이터 초기화
@@ -129,12 +159,7 @@ const ResultDialog = () => {
           <Button
             variant="secondary"
             size="lg"
-            onClick={() =>
-              evaluateProblem({
-                problemId: problemId,
-                totalPlayers: totalPlayers,
-              })
-            }
+            onClick={handleEvaluateClick}
             className="hover:bg-point-200/50"
           >
             👍 이 문제 좋아요

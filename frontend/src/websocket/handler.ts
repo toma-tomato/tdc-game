@@ -14,8 +14,6 @@ export function onPersonalGame(response: WebsocketResponse) {
 
   const payload = response.payload;
   const addInteraction = useGameStore.getState().addInteraction;
-  const setRoom = useRoomStore.getState().setRoom;
-  const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
   const nextTurn = useGameStore.getState().nextTurn;
 
   switch (response.eventType) {
@@ -92,8 +90,28 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
     case "NEXT_TURN":
+      console.log("NEXT_TURN 이벤트 수신:", {
+        nextPlayerId: payload.nextPlayerId,
+        nextPlayerNickname: payload.nextPlayerNickname,
+        currentState: useGameStore.getState(),
+      });
       nextTurn(payload.nextPlayerId);
+      console.log("NEXT_TURN 처리 완료:", {
+        newCurrentPlayer: useGameStore.getState().currentPlayer,
+        newCurrentQuestion: useGameStore.getState().currentQuestion,
+      });
       break;
+
+    // 정답 채점 결과 수신
+    case "JUDGEMENT": {
+      const { questionId, status, content } = payload;
+      console.log(`정답 채점 결과: ${content} - ${status}`);
+      
+      // 정답 채점 후 서버에서 NEXT_TURN 이벤트를 보내므로
+      // 클라이언트에서 자동으로 턴을 변경하지 않음
+      // 서버의 턴 관리에 의존
+      break;
+    }
 
     // 오류 발생
     case "ERROR":
@@ -111,7 +129,6 @@ export function onRoomSetting(response: WebsocketResponse) {
   const { setRoom, resetRoom, updateSetting } = useRoomStore.getState();
   const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
 
-  console.log(payload);
   switch (response.eventType) {
     // 방 목록 전체 수신
     case "ROOM_LIST": {
@@ -155,7 +172,6 @@ export function onRoomSetting(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
-      console.log(useRoomStore.getState().roomId);
       break;
     }
 
@@ -169,7 +185,7 @@ export function onRoomSetting(response: WebsocketResponse) {
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST" ? true : false,
-          status: "WAITING",
+          status: player.readyState,
         })),
         numPlayers: payload.currentPlayers,
       });
@@ -180,7 +196,6 @@ export function onRoomSetting(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
-      console.log(useRoomStore.getState().roomId);
       break;
     }
 
@@ -194,11 +209,11 @@ export function onRoomSetting(response: WebsocketResponse) {
     case "HOST_TRANSFER_REQUEST": {
       openHostAcceptDialog();
       // todo; state와 연결
-      console.log({
-        requesterId: payload.requesterId,
-        requesterNickname: payload.requesterNickname,
-        roomId: payload.roomId,
-      });
+      // console.log({
+      //   requesterId: payload.requesterId,
+      //   requesterNickname: payload.requesterNickname,
+      //   roomId: payload.roomId,
+      // });
       break;
     }
 
@@ -216,17 +231,16 @@ export function onRoomSetting(response: WebsocketResponse) {
     // 방장에게 방장 권한 요청 거절 알림
     case "HOST_TRANSFER_DECLINED": {
       // todo; state와 연결
-      console.log({
-        targetUserId: payload.targetUserId,
-        targetNickname: payload.targetNickname,
-        message: payload.message,
-      });
+      // console.log({
+      //   targetUserId: payload.targetUserId,
+      //   targetNickname: payload.targetNickname,
+      //   message: payload.message,
+      // });
       break;
     }
 
     // 방 설정 변경 알림 (개인)
     case "ROOM_SETTINGS_UPDATED": {
-      console.log(payload);
       if (payload.updatedSettings) {
         updateSetting(
           payload.updatedSettings.maxPlayers,
@@ -238,7 +252,6 @@ export function onRoomSetting(response: WebsocketResponse) {
 
     // 방 설정 변경 알림 (브로드캐스트)
     case "ROOM_SETTINGS_CHANGED": {
-      console.log(payload);
       updateSetting(payload.maxPlayers, payload.timeLimit);
       break;
     }
@@ -357,12 +370,13 @@ export function onLobby(response: WebsocketResponse) {
 export function onWaitingRoom(response: WebsocketResponse) {
   console.log("Waiting Msg: ", response.eventType);
   const payload = response.payload;
-  const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
+  const { joinAsPlayer, joinAsHost } = useProblemStore.getState();
   const {
     joinPlayer,
     leavePlayer,
     updateHost,
     newHost,
+    addChatting,
     updatePlayerStatus,
     updateSetting,
   } = useRoomStore.getState();
@@ -382,12 +396,11 @@ export function onWaitingRoom(response: WebsocketResponse) {
         },
         payload.currentPlayers
       );
-      // 채팅에 시스템 메시지 추가
-      // addChatting(
-      //   "system",
-      //   `${payload.nickname}님이 방에 입장했습니다.`,
-      //   new Date().toISOString()
-      // );
+      addChatting(
+        "system",
+        `${payload.nickname}님이 입장하였습니다.`,
+        new Date().toISOString()
+      );
       break;
 
     // 참가자 퇴장
@@ -488,17 +501,16 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
     // 방장이 바뀐 경우 (방장 퇴장, 권한 넘기기)
     case "HOST_CHANGED": {
-      console.log(payload.oldHostId);
       if (payload.oldHostId) {
         updateHost(payload.oldHostId, payload.newHostId);
       } else {
         newHost(payload.userId);
       }
+      addChatting("system", `방장이 변경되었습니다.`, new Date().toISOString());
       break;
     }
     // 준비 상태 업데이트
     case "ROOM_READY_STATUS_UPDATED":
-      console.log(payload.participants);
       updatePlayerStatus(
         payload.participants.map((player: any) => ({
           id: player.userId,
@@ -512,6 +524,11 @@ export function onWaitingRoom(response: WebsocketResponse) {
     // 방 설정 변경 알림
     case "ROOM_SETTINGS_CHANGED": {
       updateSetting(payload.maxPlayers, payload.timeLimit);
+      addChatting(
+        "system",
+        `방 설정이 변경되었습니다.`,
+        new Date().toISOString()
+      );
       break;
     }
 
@@ -524,6 +541,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
+      addChatting("system", `문제가 변경되었습니다.`, new Date().toISOString());
       break;
     }
 
@@ -619,16 +637,21 @@ export function onRoom(response: WebsocketResponse) {
 
   const payload = response.payload;
   const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
+  const addChatting = useRoomStore.getState().addChatting;
   const openAnswer = useProblemStore.getState().openAnswer;
   const { gameStart, gameOver, addInteraction, nextTurn } =
     useGameStore.getState();
   const myId = useUserStore.getState().userId;
 
-  console.log(payload);
   switch (response.eventType) {
     // 게임 시작
     case "GAME_STARTED": {
       const gameData = payload.gameInfoResponseDto;
+      const clearChattings = useRoomStore.getState().clearChattings;
+      
+      // 게임 시작 시 채팅창 초기화
+      clearChattings();
+      
       gameStart(
         gameData.roomId,
         gameData.players.map((player: any) => ({
@@ -648,6 +671,7 @@ export function onRoom(response: WebsocketResponse) {
         }
       );
       updateRoomStatus(gameData.roomState);
+      addChatting("system", `게임이 시작되었습니다!`, new Date().toISOString());
       break;
     }
 
@@ -667,7 +691,15 @@ export function onRoom(response: WebsocketResponse) {
 
     // 턴 넘기기 수신 (모든 참가자)
     case "NEXT_TURN":
+      console.log("NEXT_TURN 브로드캐스트 이벤트 수신:", {
+        nextPlayerId: payload.nextPlayerId,
+        nextPlayerNickname: payload.nextPlayerNickname,
+        currentState: useGameStore.getState(),
+      });
       nextTurn(payload.nextPlayerId);
+      console.log("NEXT_TURN 브로드캐스트 처리 완료:", {
+        newCurrentPlayer: useGameStore.getState().currentPlayer,
+      });
       break;
   }
 }
@@ -714,11 +746,28 @@ export function onChat(response: WebsocketResponse) {
     }
   };
 
-  console.log(payload);
   switch (response.eventType) {
     // 상호 대화 정보 수신
     case "CHAT":
-      addChatting(payload.nickname, payload.message, payload.timestamp);
+      // 특수 메시지로 턴 패스 이벤트 감지
+      if (payload.message && payload.message.startsWith("__TURN_PASSED__")) {
+        const parts = payload.message.split("__");
+        if (parts.length >= 4) {
+          const nextPlayerId = parseInt(parts[2]);
+          const nextPlayerName = parts[3];
+          
+          console.log("채팅을 통한 턴 패스 이벤트 감지:", {
+            nextPlayerId,
+            nextPlayerName
+          });
+          
+          // 다른 플레이어들도 즉시 턴 변경
+          nextTurn(nextPlayerId);
+        }
+      } else {
+        // 일반 채팅 메시지 처리
+        addChatting(payload.nickname, payload.message, payload.timestamp);
+      }
       break;
 
     // 유저 퇴장 시스템 메시지
@@ -737,14 +786,13 @@ export function onChat(response: WebsocketResponse) {
         payload.questionRequestDto.question,
         new Date().toISOString()
       );
-      // 질문을 보낸 참가자가 아닌 다른 참가자들에게만 currentQuestion 설정
-      if (payload.questionRequestDto.senderId !== myId) {
-        addInteraction(
-          "QUESTION",
-          payload.questionRequestDto.senderId,
-          payload.questionRequestDto.question
-        );
-      }
+      // 질문을 보낸 참가자도 자신의 질문을 currentQuestion으로 설정
+      // 이렇게 하면 질문자도 "응답을 기다리는 중" 상태를 볼 수 있음
+      addInteraction(
+        "QUESTION",
+        payload.questionRequestDto.senderId,
+        payload.questionRequestDto.question
+      );
       break;
 
     // 질문 답변 수신
@@ -753,6 +801,12 @@ export function onChat(response: WebsocketResponse) {
       const question = qnA.question ?? "(질문 없음)";
       const answerText = displayReply(qnA.answer ?? "UNKNOWN");
 
+      console.log("RESPOND_QUESTION 이벤트 수신:", {
+        qnA,
+        nextGuessDto,
+        currentState: useGameStore.getState(),
+      });
+
       // 질문과 답변만 출력
       addChatting(
         getPlayerName(qnA.questionerId ?? -1),
@@ -760,28 +814,57 @@ export function onChat(response: WebsocketResponse) {
         new Date().toISOString()
       );
 
-      // 답변 후 다음 턴으로 넘어가기
-      // nextGuessDto.senderId가 있으면 해당 플레이어로, 없으면 다음 플레이어로
-      if (nextGuessDto.senderId) {
-        console.log(
-          "RESPOND_QUESTION 후 nextGuessDto.senderId로 턴 변경:",
-          nextGuessDto.senderId
-        );
+      // currentQuestion을 정리하여 질문 제출자의 UI 상태 업데이트
+      const { clearCurrentQuestion, addHistory } = useGameStore.getState();
+      
+      // 히스토리에 질문-답변 추가 (중복 체크는 addHistory 내부에서 처리)
+      addHistory(
+        "QUESTION", 
+        qnA.questionerId ?? -1, 
+        question, 
+        qnA.answer ?? "UNKNOWN"
+      );
+      
+      // 현재 질문 정리 - 이것이 질문 제출자의 UI 상태를 업데이트함
+      clearCurrentQuestion();
+      
+      console.log("RESPOND_QUESTION 처리 완료:", {
+        currentState: useGameStore.getState(),
+        clearedCurrentQuestion: true,
+      });
+      
+      // nextGuessDto가 있으면 다음 정답 시도자에게 턴을 넘김
+      // 없으면 질문자 다음 플레이어에게 턴을 넘김
+      if (nextGuessDto?.senderId) {
+        console.log("다음 정답 시도자에게 턴 넘김:", nextGuessDto.senderId);
         nextTurn(nextGuessDto.senderId);
       } else {
-        // nextGuessDto.senderId가 없으면 현재 플레이어 목록에서 다음 플레이어 찾기
-        const currentPlayerId = useGameStore.getState().currentPlayer?.id;
-        if (currentPlayerId) {
-          const currentIndex = playerList.findIndex(
-            (p) => p.id === currentPlayerId
-          );
-          const nextIndex = (currentIndex + 1) % playerList.length;
-          const nextPlayer = playerList[nextIndex];
-          console.log(
-            "RESPOND_QUESTION 후 자동으로 다음 플레이어로 턴 변경:",
-            nextPlayer.id
-          );
-          nextTurn(nextPlayer.id);
+        // nextGuessDto.senderId가 null인 경우 질문자 다음 플레이어에게 턴 넘김
+        const currentState = useGameStore.getState();
+        const players = currentState.players;
+        const currentQuestionerId = qnA.questionerId;
+        
+        if (players.length > 0 && currentQuestionerId) {
+          const currentIndex = players.findIndex(p => p.id === currentQuestionerId);
+          if (currentIndex !== -1) {
+            // 다음 플레이어 찾기 (순환)
+            const nextIndex = (currentIndex + 1) % players.length;
+            const nextPlayer = players[nextIndex];
+            
+            console.log("질문자 다음 플레이어에게 턴 넘김:", {
+              currentQuestionerId,
+              currentIndex,
+              nextIndex,
+              nextPlayerId: nextPlayer.id,
+              nextPlayerName: nextPlayer.name
+            });
+            
+            nextTurn(nextPlayer.id);
+          } else {
+            console.log("RESPOND_QUESTION 완료 - 서버의 NEXT_TURN 이벤트 대기 중");
+          }
+        } else {
+          console.log("RESPOND_QUESTION 완료 - 서버의 NEXT_TURN 이벤트 대기 중");
         }
       }
       break;
