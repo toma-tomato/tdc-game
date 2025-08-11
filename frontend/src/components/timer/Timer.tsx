@@ -70,7 +70,11 @@ export const TimerLeft = React.memo(function TimerLeft({
       if (percentage <= 0) {
         clearInterval(timerRef.current!);
         timerRef.current = null;
-        if (onComplete) onComplete();
+        // 시간 초과 시 onComplete 콜백 실행
+        if (onComplete) {
+          console.log("타이머 시간 초과 - onComplete 실행");
+          onComplete();
+        }
       }
     }, 100);
 
@@ -80,7 +84,7 @@ export const TimerLeft = React.memo(function TimerLeft({
         timerRef.current = null;
       }
     };
-  }, [gameState, duration]); // onComplete 제거하여 불필요한 리렌더링 방지
+  }, [gameState, duration, onComplete]); // onComplete를 의존성 배열에 추가
 
   return (
     <div className="flex flex-col items-center gap-2">
