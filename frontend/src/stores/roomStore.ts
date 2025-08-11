@@ -43,6 +43,7 @@ const useRoomStore = create<RoomStoreType>()(
           chattings: [],
           nextChatlogId: 0,
         })),
+        
 
       // 다른 플레이어 입장
       joinPlayer: (newPlayer, currentPlayers) =>
@@ -82,13 +83,12 @@ const useRoomStore = create<RoomStoreType>()(
       // 채팅 내역 추가
       addChatting: (username, content, timestamp) =>
         set((state) => {
-          const isDuplicate = state.chattings.some(
-            (c) =>
-              c.user === username &&
-              c.content === content &&
-              c.timestamp === timestamp
-          );
-          if (isDuplicate) return state;
+          const prev = state.chattings[state.chattings.length - 1];
+
+          // 직전 메시지와 user+content가 같으면 추가 안 함
+          if (prev && prev.user === username && prev.content === content) {
+            return state;
+          }
 
           const newChatLog: ChatLog = {
             id: state.nextChatlogId,
@@ -100,13 +100,12 @@ const useRoomStore = create<RoomStoreType>()(
           return {
             chattings: [...state.chattings, newChatLog].sort(
               (a, b) =>
-                new Date(a.timestamp).getTime() -
-                new Date(b.timestamp).getTime()
+                new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
             ),
             nextChatlogId: state.nextChatlogId + 1,
           };
         }),
-
+        
       // 방장 퇴장을 통한 방장 변경
       newHost: (newHostId) =>
         set((state) => ({

@@ -462,7 +462,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
           
           // 로비로 이동
           window.location.href = '/lobby';
-        }, 2000); // 2초 후 로비로 이동
+        }, 3000); 
       } else {
         // 일반 참가자가 나가는 경우
         // 먼저 닉네임을 저장하고 나서 leavePlayer 호출
