@@ -15,21 +15,10 @@ const InGamePlayerInput = () => {
   const [forceUpdate, setForceUpdate] = useState(0); // 강제 업데이트를 위한 상태
   const [currentProgress, setCurrentProgress] = useState(100); // 타이머 progress 상태
 
-  // 게임 상태를 하나의 selector로 가져오기 (re-rendering 문제 해결)
-  // 전체 게임 상태를 구독하여 변경사항을 확실히 감지
-  const storeState = useGameStore((state) => state);
-  const currentPlayer = storeState.currentPlayer;
-  const currentQuestion = storeState.currentQuestion;
-  const lastTurnChange = storeState.lastTurnChange; // 턴 변경 감지용
-
-  // 추가적인 디버깅을 위해 개별 상태도 구독
-  const currentPlayerName = useGameStore((state) => state.currentPlayer?.name);
-  const currentQuestionContent = useGameStore(
-    (state) => state.currentQuestion?.content
-  );
-  const currentQuestionStatus = useGameStore(
-    (state) => state.currentQuestion?.status
-  );
+  // 필요한 상태만 개별적으로 구독
+  const currentPlayer = useGameStore((state) => state.currentPlayer);
+  const currentQuestion = useGameStore((state) => state.currentQuestion);
+  const lastTurnChange = useGameStore((state) => state.lastTurnChange);
   const myName = useUserStore((state) => state.userName);
   const players = useGameStore((state) => state.players);
 
@@ -56,13 +45,10 @@ const InGamePlayerInput = () => {
     forceUpdate, // 강제 업데이트 카운터
     lastTurnChange, // 턴 변경 타임스탬프
     currentPlayer: currentPlayer?.name,
-    currentPlayerName, // 개별 구독 값
     myName,
     isMyTurn,
     isHost, // 방장 여부
     currentQuestion: currentQuestion,
-    currentQuestionContent, // 개별 구독 값
-    currentQuestionStatus, // 개별 구독 값
     currentQuestionUsername: currentQuestion?.username,
   });
 
@@ -76,26 +62,6 @@ const InGamePlayerInput = () => {
     setTimerKey(Date.now()); // 질문 상태 변경시 타이머 리셋
   }, [currentQuestion?.status, currentQuestion?.username]);
 
-  // 상태 변경 모니터링을 위한 useEffect 추가
-  useEffect(() => {
-    console.log("InGamePlayerInput State Changed:", {
-      forceUpdate, // 강제 업데이트 카운터
-      currentPlayer: currentPlayer?.name,
-      currentPlayerName,
-      isMyTurn,
-      currentQuestion: currentQuestion?.content,
-      currentQuestionContent,
-      currentQuestionStatus,
-    });
-  }, [
-    forceUpdate,
-    currentPlayer,
-    currentPlayerName,
-    isMyTurn,
-    currentQuestion,
-    currentQuestionContent,
-    currentQuestionStatus,
-  ]);
 
   // 게임 상태에 따른 메시지와 타이머 표시 로직
   const getGameStatusInfo = () => {
