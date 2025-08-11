@@ -85,9 +85,6 @@ public class Room {
         if (!canUpdateSettings()) {
             throw new RuntimeException("게임이 시작된 방의 설정은 변경할 수 없습니다.");
         }
-        if (timeLimit < 10 || timeLimit > 15) {
-            throw new RuntimeException("제한 시간은 10분 이상 15분 이하로 설정해야 합니다.");
-        }
         this.timeLimit = timeLimit;
     }
 

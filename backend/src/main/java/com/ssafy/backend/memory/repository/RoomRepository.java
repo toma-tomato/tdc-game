@@ -13,15 +13,17 @@ import org.springframework.stereotype.Repository;
 @Slf4j
 @Repository
 public class RoomRepository {
-    private static final int MAX_ROOMS = 1000;
+    private static final int MIN_ROOM_ID = 100; // 3자리 최소값
+    private static final int MAX_ROOM_ID = 999; // 3자리 최대값
+    private static final int MAX_ROOMS = MAX_ROOM_ID - MIN_ROOM_ID + 1; // 900개 방
     // 방 저장 (방ID, 방 객체)
     private final ConcurrentHashMap<Long, Room> rooms = new ConcurrentHashMap<>();
     // 사용 가능한 방ID
     private final ConcurrentLinkedQueue<Long> availableIds = new ConcurrentLinkedQueue<>();
 
     public RoomRepository() {
-        // 방ID를 사용 가능한 ID 풀에 추가
-        for (long i = 0; i < MAX_ROOMS; i++) {
+        // 방ID를 사용 가능한 ID 풀에 추가 (100~999)
+        for (long i = MIN_ROOM_ID; i <= MAX_ROOM_ID; i++) {
             availableIds.offer(i);
         }
     }

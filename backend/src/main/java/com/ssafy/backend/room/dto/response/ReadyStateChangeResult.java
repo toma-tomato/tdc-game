@@ -82,11 +82,11 @@ public class ReadyStateChangeResult {
         }
     }
 
-    public static ReadyStateChangeResult success(Room room, Long userId, ReadyState newReadbyState, boolean allReady, boolean canStartGame) {
+    public static ReadyStateChangeResult success(Room room, Long userId, ReadyState newReadyState, boolean allReady, boolean canStartGame) {
         return ReadyStateChangeResult.builder()
                 .room(room)
                 .userId(userId)
-                .newReadyState(newReadbyState)
+                .newReadyState(newReadyState)
                 .allReady(allReady)
                 .canStartGame(canStartGame)
                 .build();

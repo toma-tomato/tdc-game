@@ -35,7 +35,7 @@ public class MemoryProblemService {
                 .content(dto.getContent())
                 .answer(dto.getAnswer())
                 .genre(dto.getGenres())
-                .difficulty(Difficulty.valueOf(dto.getDifficulty().toUpperCase()))
+                .difficulty(dto.getDifficulty())
                 .creatorId(dto.getCreator().getId())
                 .nickname(dto.getCreator().getNickname())
                 .source(Source.valueOf("CUSTOM"))
@@ -71,6 +71,29 @@ public class MemoryProblemService {
         return memoryProblemRepository.findById(problemId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 메모리 문제를 찾을 수 없습니다: " + problemId));
     }
+
+    public ProblemCreateResponseDto getDetailById(String problemId) {
+        Problem problem = memoryProblemRepository.findById(problemId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 메모리 문제를 찾을 수 없습니다: " + problemId));
+
+        return ProblemCreateResponseDto.builder()
+                .problemId(problem.getProblemId())
+                .title(problem.getTitle())
+                .content(problem.getContent())
+                .answer(problem.getAnswer())
+                .genres(problem.getGenre())
+                .difficulty(problem.getDifficulty())
+                .creator(
+                        ProblemCreateResponseDto.CreatorInfo.builder()
+                                .id(problem.getCreatorId())
+                                .nickname(problem.getNickname())
+                                .build()
+                )
+                .createdAt(problem.getCreatedAt())
+                .storageType(ProblemCreateResponseDto.StorageType.MEMORY)
+                .build();
+    }
+
 
     /**
      * 메모리에서 문제 삭제

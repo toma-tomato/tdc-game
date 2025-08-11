@@ -5,7 +5,6 @@ import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import com.ssafy.backend.common.enums.Difficulty;
 import com.ssafy.backend.common.enums.Source;
 import com.ssafy.backend.entity.*;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
@@ -49,7 +48,7 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
 
         // 필터 조건 (난이도, 출처, 키워드, 장르)
         if (requestDto.getDifficulty() != null) {
-            builder.and(info.difficulty.eq(Difficulty.valueOf(requestDto.getDifficulty())));
+            builder.and(info.difficulty.eq(requestDto.getDifficulty()));
         }
 
         // 특정 문제 ID 조회
@@ -154,7 +153,7 @@ public class ProblemRepositoryImpl implements ProblemRepositoryCustom {
                             .content(p.getContent())
                             .answer(p.getAnswer())
                             .genres(genreMap.getOrDefault(p.getId(), List.of()))
-                            .difficulty(pi != null ? pi.getDifficulty().name() : null)
+                            .difficulty(pi != null ? pi.getDifficulty() : null)
                             .creator(creatorMap.get(p.getId()))
                             .likes(pi != null ? pi.getLikes() : 0)
                             .source(p.getSource().name().toLowerCase())

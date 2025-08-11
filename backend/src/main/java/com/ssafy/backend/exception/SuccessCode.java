@@ -32,6 +32,9 @@ public enum SuccessCode {
     EVALUATION_COMPLETE(HttpStatus.OK, "평가가 완료되었습니다."),
     PROBLEM_SAVE_COMPLETE(HttpStatus.CREATED, "문제 저장이 완료되었습니다."),
     ALREADY_EVALUATED(HttpStatus.OK, "이미 평가했습니다."),
+
+    // ===== AI 관련 =====
+    AI_PROBLEM_GENERATE_SUCCESS(HttpStatus.CREATED, "AI 문제 생성 완료")
     ;
 
 

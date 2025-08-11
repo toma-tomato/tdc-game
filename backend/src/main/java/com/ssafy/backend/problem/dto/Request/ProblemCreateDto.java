@@ -1,6 +1,7 @@
 package com.ssafy.backend.problem.dto.Request;
 
 import com.ssafy.backend.memory.Problem;
+import com.ssafy.backend.memory.type.Difficulty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,7 +19,7 @@ public class ProblemCreateDto {
     private String content;
     private String answer;
     private List<String> genres;
-    private String difficulty;
+    private Difficulty difficulty;
     private CreatorDto creator;
 
     @Getter
@@ -41,7 +42,7 @@ public class ProblemCreateDto {
                 .content(memoryProblem.getContent())
                 .answer(memoryProblem.getAnswer())
                 .genres(memoryProblem.getGenre())
-                .difficulty(memoryProblem.getDifficulty().name())
+                .difficulty(memoryProblem.getDifficulty())
                 .creator(CreatorDto.builder()
                         .id(memoryProblem.getCreatorId())
                         .nickname(memoryProblem.getNickname())
