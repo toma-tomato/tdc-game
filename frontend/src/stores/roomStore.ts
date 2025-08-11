@@ -82,30 +82,26 @@ const useRoomStore = create<RoomStoreType>()(
         })),
 
       // 채팅 내역 추가
-      addChatting: (username, content, timestamp) =>
-        set((state) => {
-          const prev = state.chattings[state.chattings.length - 1];
+    addChatting: (username, content, timestamp) =>
+      set((state) => {
+        const last = state.chattings[state.chattings.length - 1];
+        if (last && last.user === username && last.content === content) {
+          return state; // 직전과 동일 문구면 무시
+        }
 
-          // 직전 메시지와 user+content가 같으면 추가 안 함
-          if (prev && prev.user === username && prev.content === content) {
-            return state;
-          }
+        const newChatLog: ChatLog = {
+          id: state.nextChatlogId,
+          user: username,
+          content,
+          timestamp,
+        };
 
-          const newChatLog: ChatLog = {
-            id: state.nextChatlogId,
-            user: username,
-            content,
-            timestamp,
-          };
+        return {
+          chattings: [...state.chattings, newChatLog], 
+          nextChatlogId: state.nextChatlogId + 1,
+        };
+      }),
 
-          return {
-            chattings: [...state.chattings, newChatLog].sort(
-              (a, b) =>
-                new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-            ),
-            nextChatlogId: state.nextChatlogId + 1,
-          };
-        }),
       
 
       // 채팅 내역 초기화
