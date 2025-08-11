@@ -8,11 +8,17 @@ import { sendAnswer, sendQuestion, sendTurnOver } from "@/websocket/sender";
 interface InputThrowButtonGroupProps {
   contentInput: string;
   setContentInput: (value: string) => void;
+  isMyTurn: boolean;
+  currentQuestion?: any; // currentQuestion 상태 추가
+  isButtonEnabled?: boolean; // 버튼 활성화 여부
 }
 
 const InputThrowButtonGroup = ({
   contentInput,
   setContentInput,
+  isMyTurn,
+  currentQuestion,
+  isButtonEnabled = true,
 }: InputThrowButtonGroupProps) => {
   const roomId = useRoomStore((state) => state.roomId);
   const addInteraction = useGameStore((state) => state.addInteraction);
@@ -63,6 +69,9 @@ const InputThrowButtonGroup = ({
           variant="outline"
           className={`flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
           onClick={keys.onClick}
+          disabled={
+            index === 0 || index === 2 ? !isButtonEnabled : false // 질문하기(index 0), 차례 넘기기(index 2) 버튼만 비활성화
+          }
         >
           {keys.buttonLabel}
         </Button>

@@ -8,9 +8,13 @@ import {
 import QnAButtonGroup from "../buttons/QnAButtonGroup";
 import { TimerLeft } from "../timer/Timer";
 import useGameStore from "@/stores/gameStore";
+import useRoomStore from "@/stores/roomStore";
+import { sendTurnOver } from "@/websocket/sender";
+import { useCallback } from "react";
 
 const InGamePlayerQuestion = () => {
   const currentQuestion = useGameStore((state) => state.currentQuestion);
+  const roomId = useRoomStore((state) => state.roomId);
 
   // 방장의 게임 상태에 따른 메시지와 타이머 표시 로직
   const getHostGameStatusInfo = () => {
@@ -37,6 +41,12 @@ const InGamePlayerQuestion = () => {
 
   const { message, showTimer, gameState } = getHostGameStatusInfo();
 
+  // 타이머 시간 초과 시 자동으로 턴 패스
+  const handleTimerComplete = useCallback(() => {
+    console.log("방장 타이머 시간 초과 - 자동 턴 패스");
+    sendTurnOver(roomId);
+  }, [roomId]);
+
   return (
     <Card className="bg-white rounded-xl border border-white/10 h-full flex flex-col p-6 gap-4">
       <CardHeader className="p-0">
@@ -52,7 +62,7 @@ const InGamePlayerQuestion = () => {
       {/* 방장용 게임 상태 메시지와 타이머 */}
       <div className="text-center">
         <div className="text-pc-body-sm text-gray/80 mb-2">{message}</div>
-        {showTimer && <TimerLeft gameState={gameState} onComplete={() => {}} />}
+        {showTimer && <TimerLeft gameState={gameState} onComplete={handleTimerComplete} />}
       </div>
 
       <CardContent className="flex-1 overflow-y-auto p-0">

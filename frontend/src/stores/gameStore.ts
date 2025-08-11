@@ -6,7 +6,7 @@ import { persist } from "zustand/middleware";
 
 const useGameStore = create<GameStoreType>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       // Initial State
       // 게임 정보
       roomId: 0,
@@ -30,6 +30,13 @@ const useGameStore = create<GameStoreType>()(
       // 기타 정보
       nextInteractionId: 1, // Interaction 표시용
       resultOpen: false, // Modal Open 용
+
+      // 디버깅을 위한 함수
+      debugState: () => {
+        const state = get();
+        console.log("현재 게임 스토어 상태:", state);
+        return state;
+      },
 
       gameStart: (
         roomId,
@@ -98,9 +105,15 @@ const useGameStore = create<GameStoreType>()(
 
       nextTurn: (targetUserId) =>
         set((state) => {
+          console.log("nextTurn 호출됨:", {
+            targetUserId,
+            currentState: state,
+          });
+          
           const targetPlayer = state.players.find((p) => p.id === targetUserId);
           if (targetPlayer) {
-            return {
+            console.log(`턴 변경: ${targetPlayer.name} (ID: ${targetUserId})`);
+            const newState = {
               currentPlayer: {
                 id: targetUserId,
                 name: targetPlayer.name,
@@ -108,11 +121,19 @@ const useGameStore = create<GameStoreType>()(
                 status: targetPlayer.status,
               },
             };
+            console.log("nextTurn 새로운 상태:", newState);
+            return newState;
           } else {
+            console.warn(`유효하지 않은 플레이어 ID: ${targetUserId}`);
             // 유효하지 않은 경우 현재 상태 유지
             return {};
           }
         }),
+
+      clearCurrentQuestion: () => {
+        console.log("clearCurrentQuestion 호출됨");
+        set({ currentQuestion: null });
+      },
 
       syncTimer: (remainingTime) => set({ currentTimer: remainingTime }),
 
@@ -147,6 +168,7 @@ const useGameStore = create<GameStoreType>()(
         remainingQuestions: state.remainingQuestions,
         totalQuestions: state.totalQuestions,
         currentPlayer: state.currentPlayer,
+        currentQuestion: state.currentQuestion, // currentQuestion도 저장에 포함
 
         // 결과 저장
         resultOpen: state.resultOpen,
