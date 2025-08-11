@@ -2,19 +2,42 @@ import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useRoomStore from "@/stores/roomStore";
 import useProblemStore from "@/stores/problemStore";
+import useUserStore from "@/stores/userStore";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const GameRoomHeader = () => {
   const roomTitle = useProblemStore((state) => state.title);
   const leaveRoom = useRoomStore((state) => state.resetRoom);
+  const roomId = useRoomStore((state) => state.roomId);
+  const gameState = useRoomStore((state) => state.gameState);
+  const userId = useUserStore((state) => state.userId);
+  const hostId = useRoomStore((state) => state.hostId);
+  const isHost = userId === hostId;
+
   const navigate = useNavigate();
 
   const onLeaveRoom = async () => {
+    track("room_left", {
+      leave_reason: "manual",
+      time_in_room_seconds: 0,
+      room_phase: gameState === "WAITING" ? "waiting" : gameState === "PLAYING" ? "playing" : "result",
+      was_host: isHost,
+      room_id: roomId,
+      timestamp: getKoreanTimestamp(),
+    });
+
     try {
       // 추후 방 나가기 UI 개선 코드 작성 예정
       // await leaveRoomAPI(roomId);
       leaveRoom();
       navigate("/lobby");
     } catch {
+      track("room_leave_failed", {
+        room_id: roomId,
+        error_reason: "navigation_error",
+        timestamp: getKoreanTimestamp(),
+      });
       alert("방 나가기에 실패하였습니다.");
     }
   };
