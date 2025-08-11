@@ -6,9 +6,10 @@ import DifficultyFilter from "@/components/filters/DifficultyFilter";
 import GenreFilter from "@/components/filters/GenreFilter";
 import SearchFilter from "@/components/filters/SearchFilter";
 import type { ProblemSearchParams } from "@/types/problem/search";
-
 import type { Problem } from "@/types/problem/problem";
 import { apiClient } from "@/services/api/apiClient";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 interface ExistingProblemListProps {
   onSelect: (problemId: string) => void;
@@ -89,6 +90,20 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
     fetchAllProblems(filters);
   }, [filters]);
 
+  const handleProblemClick = (problemId: string) => {
+    track("problem_searched", {
+      search_query: filters.searchQuery || "",
+      genre_filters: filters.genres,
+      difficulty_filter: filters.difficulties.length === 1 ? filters.difficulties[0].toLowerCase() : "all",
+      results_count: problems.length,
+      selected_problem_id: problemId,
+      timestamp: getKoreanTimestamp(),
+    });
+
+    onSelect(problemId);
+  };
+
+
   return (
     <div className="w-1/2 border-r pr-4 overflow-y-auto space-y-4">
       <SearchFilter
@@ -156,7 +171,7 @@ const ExistingProblemList = ({ onSelect }: ExistingProblemListProps) => {
             <div
               key={problem.problemId}
               className="p-3 border rounded cursor-pointer hover:bg-point-200/50"
-              onClick={() => onSelect(problem.problemId)}
+              onClick={() => handleProblemClick(problem.problemId)}
             >
               <div className="flex justify-between items-start mb-1">
                 <p className="font-semibold text-sm">{problem.title}</p>
