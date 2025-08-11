@@ -103,6 +103,7 @@ export function sendGameStart(roomId: number) {
 
 // 질문 발신 WS
 export function sendQuestion(roomId: number, content: string) {
+  console.log("질문 전송:", { roomId, content, destination: `/app/games/${roomId}/question` });
   publishWS(`/app/games/${roomId}/question`, { question: content });
 }
 
@@ -140,7 +141,10 @@ export function sendJudgement(
 }
 
 // 턴 넘기기 발신 WS
-export function sendTurnOver(roomId: number, passTurnReason: "TIMEOUT" | "MANUAL") {
+export function sendTurnOver(
+  roomId: number,
+  passTurnReason: "TIMEOUT" | "MANUAL"
+) {
   console.log("차례 넘기기 메시지 전송:", {
     roomId,
     destination: `/app/games/${roomId}/pass-turn`,

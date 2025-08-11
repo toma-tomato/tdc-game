@@ -800,8 +800,9 @@ export function onChat(response: WebsocketResponse) {
       break;
 
     // 질문 응답 수신
-    case "QUESTION":
-      // 다른 참가자들도 질문 횟수 차감 동기화
+    case "QUESTION": {
+      console.log("QUESTION 이벤트 수신됨:", payload);
+      // 모든 참가자의 질문 횟수 차감 동기화
       const currentRemainingQuestions =
         useGameStore.getState().remainingQuestions;
       if (currentRemainingQuestions > 0) {
@@ -809,7 +810,7 @@ export function onChat(response: WebsocketResponse) {
           .getState()
           .updateRemainingQuestions(currentRemainingQuestions - 1);
         console.log(
-          "질문 수신 - 다른 참가자 remainingQuestions 동기화:",
+          "질문 수신 - 모든 참가자 remainingQuestions 동기화:",
           currentRemainingQuestions - 1
         );
       }
@@ -827,6 +828,7 @@ export function onChat(response: WebsocketResponse) {
         payload.questionRequestDto.question
       );
       break;
+    }
 
     // 질문 답변 수신
     case "RESPOND_QUESTION": {

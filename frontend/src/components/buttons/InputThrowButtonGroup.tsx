@@ -73,7 +73,7 @@ const InputThrowButtonGroup = ({
     onAddHistory((content) => {
       sendQuestion(roomId, content);
       addInteraction("QUESTION", myId, content);
-      // remainingQuestions 차감은 QUESTION 이벤트 수신 시 지에서 처리
+      // remainingQuestions 차감은 QUESTION 이벤트 수신 시에서 처리
     });
     
     setTurnStartTime(null);
