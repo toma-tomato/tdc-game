@@ -14,6 +14,7 @@ services:
       - DB_DRIVER=${DB_DRIVER}
       - SPRING_JWT_SECRET=${SPRING_JWT_SECRET}
       - GMS_API_KEY=${GMS_API_KEY}
+      - VITE_AMPLITUDE_API_KEY=${VITE_AMPLITUDE_API_KEY}
     restart: unless-stopped
 
   # Nginx 웹 서버 및 리버스 프록시
