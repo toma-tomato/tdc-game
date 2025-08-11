@@ -28,7 +28,7 @@ services:
       - "8080:80"
     volumes:
       # Nginx 설정 파일
-      - ./nginx.dev.conf:/etc/nginx/nginx-dev.conf:ro
+      - ./nginx.dev.conf:/etc/nginx/nginx.conf:ro
       # SSL 인증서
       - /etc/letsencrypt:/etc/letsencrypt:ro
       # 프론트엔드 빌드 파일
