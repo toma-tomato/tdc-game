@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Clock, Users } from "lucide-react";
 import type { RoomSummary } from "@/types/room/roomSummary";
 import policeline from "@/assets/policeline.png";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 interface RoomCardProps {
   room: RoomSummary;
@@ -19,6 +21,17 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
   // [대기중] 상태만 클릭하도록 제어
   const handleClick = () => {
     if (room.gameState === "WAITING") {
+      // 🎯 방 입장 시도 추적
+      track("room_join_attempted", {
+        room_status: room.gameState.toLowerCase(),
+        current_players_count: room.currentPlayers,
+        max_players: room.maxPlayers,
+        join_method: "room_list_click",
+        room_id: room.roomId,
+        room_difficulty: room.difficulty.toLowerCase(),
+        room_time_limit: room.timeLimit,
+        timestamp: getKoreanTimestamp(),
+      });
       onClick(room.roomId);
     }
   };
@@ -162,7 +175,17 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
             disabled={!isWaiting}
             onClick={(e) => {
               e.stopPropagation();
-              if (isWaiting) handleClick();
+              if (isWaiting) {
+                // 🎯 수사하기 버튼 클릭 추적
+                track("join_room_button_clicked", {
+                  room_id: room.roomId,
+                  room_status: room.gameState.toLowerCase(),
+                  current_players_count: room.currentPlayers,
+                  max_players: room.maxPlayers,
+                  timestamp: getKoreanTimestamp(),
+                });
+                handleClick();
+              }
             }}
           >
             {isWaiting ? "수사하기" : "수사 중"}
