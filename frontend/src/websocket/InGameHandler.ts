@@ -130,7 +130,8 @@ export function onChat(response: WebsocketResponse) {
         addChatting(
           payload.nickname,
           payload.message,
-          new Date().toISOString()
+          new Date().toISOString(),
+          "CHAT"
         );
       }
       break;
@@ -149,7 +150,9 @@ export function onChat(response: WebsocketResponse) {
       addChatting(
         getPlayerName(payload.questionRequestDto.senderId),
         payload.questionRequestDto.question,
-        new Date().toISOString()
+        new Date().toISOString(),
+        "QUESTION",
+        "PENDING"
       );
       // 질문을 보낸 참가자도 자신의 질문을 currentQuestion으로 설정
       // 이렇게 하면 질문자도 "응답을 기다리는 중" 상태를 볼 수 있음
@@ -173,10 +176,16 @@ export function onChat(response: WebsocketResponse) {
       });
 
       // 질문과 답변만 출력
+      const answerStatus = qnA.answer === "CORRECT" ? "CORRECT" : 
+                          qnA.answer === "INCORRECT" ? "INCORRECT" : 
+                          qnA.answer === "IRRELEVANT" ? "IRRELEVANT" : "PENDING";
+      
       addChatting(
         getPlayerName(qnA.questionerId ?? -1),
         `${question} - ${answerText}`,
-        new Date().toISOString()
+        new Date().toISOString(),
+        "QUESTION",
+        answerStatus
       );
 
       // currentQuestion을 정리하여 질문 제출자의 UI 상태 업데이트
@@ -247,17 +256,26 @@ export function onChat(response: WebsocketResponse) {
       const player =
         playerList.find((player) => player.id === payload.senderId)?.name ??
         "Unknown";
-      addChatting(player, displayAnswerWait(player), new Date().toISOString());
+      addChatting(
+        player, 
+        displayAnswerWait(player), 
+        new Date().toISOString(),
+        "GUESS",
+        "PENDING"
+      );
       break;
     }
 
     // 정답에 대한 결과 수신
     case "RESPOND_GUESS":
+      const guessStatus = payload.answer === "CORRECT" ? "CORRECT" : "INCORRECT";
       addChatting(
         playerList.find((player) => player.id === payload.questionerId)?.name ??
           "Unknown",
         `${payload.question} - ${displayJudge(payload.answer)}`,
-        new Date().toISOString()
+        new Date().toISOString(),
+        "GUESS",
+        guessStatus
       );
       break;
   }

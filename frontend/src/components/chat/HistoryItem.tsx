@@ -7,7 +7,8 @@ import {
   CircleMinus,
   MessageCircleWarning,
   Star,
-  OctagonX,
+  // OctagonX,
+  X,
 } from "lucide-react";
 
 interface HistoryItemProps {
@@ -35,9 +36,9 @@ const messageStyle = (msg: Interaction) => {
     case AnswerStatus.INCORRECT:
       return {
         icon: isQuestion ? (
-          <CircleX className="stroke-red-600" />
+          <CircleX className="stroke-red-400" />
         ) : (
-          <OctagonX className="stroke-red-600" strokeWidth={3} />
+          <X className="stroke-red-600" strokeWidth={3} />
         ),
         className: "bg-red-50 border-red-300",
       };
