@@ -7,8 +7,7 @@ import {
   CircleMinus,
   MessageCircleWarning,
   Star,
-  // OctagonX,
-  X,
+  OctagonX,
 } from "lucide-react";
 
 interface HistoryItemProps {

@@ -74,7 +74,7 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 추리한 정답 수신 (방장)
     case "GUESS_SEND":
-      // addInteraction("GUESS", payload.senderId, payload.guess);
+      addInteraction("GUESS", payload.senderId, payload.guess);
       break;
 
     // 질문 이후 가장 오래된 정답 시도 수신 (방장)
@@ -112,7 +112,7 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 정답 채점 결과 수신
     case "JUDGEMENT": {
-      const { questionId, status, content } = payload;
+      const { status, content } = payload;
       console.log(`정답 채점 결과: ${content} - ${status}`);
 
       // 정답 채점 후 서버에서 NEXT_TURN 이벤트를 보내므로
@@ -413,7 +413,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
       break;
 
     // 참가자 퇴장
-    case "PLAYER_LEAVING":
+    case "PLAYER_LEAVING": {
       let leavingUserId: number;
       let leavingNickname: string = "알 수 없는 사용자";
 
@@ -515,6 +515,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
         );
       }
       break;
+    }
 
     // 방장이 바뀐 경우 (방장 퇴장, 권한 넘기기)
     case "HOST_CHANGED": {

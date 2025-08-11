@@ -231,6 +231,11 @@ export function onChat(response: WebsocketResponse) {
       if (nextGuessDto?.senderId) {
         console.log("다음 정답 시도자에게 턴 넘김:", nextGuessDto.senderId);
         nextTurn(nextGuessDto.senderId);
+
+        // 정답 시도자의 정답을 방장 UI에 표시
+        if (nextGuessDto.guess) {
+          addInteraction("GUESS", nextGuessDto.senderId, nextGuessDto.guess);
+        }
       } else {
         // nextGuessDto.senderId가 null인 경우 질문자 다음 플레이어에게 턴 넘김
         const currentState = useGameStore.getState();
@@ -282,6 +287,11 @@ export function onChat(response: WebsocketResponse) {
         "GUESS",
         "PENDING"
       );
+
+      // null 데이터 체크 후에만 방장 UI에 정답 처리 화면 표시
+      if (payload.senderId && payload.guess) {
+        addInteraction("GUESS", payload.senderId, payload.guess);
+      }
       break;
     }
 
@@ -334,8 +344,9 @@ export function onPersonalGame(response: WebsocketResponse) {
       // );
       break;
 
-    // 추리한 정답 수신 (방장)
+    // 추리한 정답 수신 (방장) - 브로드캐스트에서 처리하도록 비활성화
     case "GUESS_SEND":
+      // 브로드캐스트에서 처리하므로 개인 메시지에서는 처리하지 않음
       // addInteraction("GUESS", payload.senderId, payload.guess);
       break;
 
