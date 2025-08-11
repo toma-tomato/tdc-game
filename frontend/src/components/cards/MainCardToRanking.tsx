@@ -9,8 +9,19 @@ import {
 import { Button } from "../ui/button";
 import { Link } from "react-router-dom";
 import ranking from "@/assets/ranking.png";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const MainCardToRanking = () => {
+  const handleRankingClick = () => {
+    track("page_viewed", {
+      page_name: "rankings", 
+      previous_page: "main",
+      access_method: "main_page_card",
+      timestamp: getKoreanTimestamp(),
+    });
+  };
+
   return (
     <div className="relative group">
       {/* ACTIVE 라벨 */}
@@ -25,7 +36,7 @@ const MainCardToRanking = () => {
         <div className="absolute inset-0 bg-yellow-300/50 rounded-t-lg"></div>
       </div>
 
-      <Link to={"/rankings"} className="block">
+      <Link to={"/rankings"} className="block" onClick={handleRankingClick}>
         <Card className="w-full min-w-xs text-center border-2 border-yellow-400 shadow-lg group-hover:shadow-xl transition-all duration-300 cursor-pointer -mt-0 rounded-tl-none transform group-hover:scale-105 group-hover:rotate-1 group-hover:-translate-y-1 gap-3">
           <CardHeader>
             <CardTitle className="text-pc-title-sm font-ownglyph">

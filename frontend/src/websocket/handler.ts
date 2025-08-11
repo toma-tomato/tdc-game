@@ -21,7 +21,7 @@ export function onPersonalGame(response: WebsocketResponse) {
     // 방 입장 (개인)
     case "ROOM_JOINED": {
       const problem = payload.problem;
-
+      console.log(payload);
       // // 방 정보 설정
       setRoom({
         ...payload,
@@ -40,12 +40,6 @@ export function onPersonalGame(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
-
-      console.log(useRoomStore.getState().roomId);
-      console.log(useRoomStore.getState().players);
-      console.log(useProblemStore.getState().title);
-      console.log(useProblemStore.getState().answer);
-
       break;
     }
 
@@ -130,7 +124,6 @@ export function onRoomSetting(response: WebsocketResponse) {
   const { setRoom, resetRoom, updateSetting } = useRoomStore.getState();
   const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
 
-  console.log(payload);
   switch (response.eventType) {
     // 방 목록 전체 수신
     case "ROOM_LIST": {
@@ -245,7 +238,6 @@ export function onRoomSetting(response: WebsocketResponse) {
 
     // 방 설정 변경 알림 (개인)
     case "ROOM_SETTINGS_UPDATED": {
-      console.log(payload);
       if (payload.updatedSettings) {
         updateSetting(
           payload.updatedSettings.maxPlayers,
@@ -257,7 +249,6 @@ export function onRoomSetting(response: WebsocketResponse) {
 
     // 방 설정 변경 알림 (브로드캐스트)
     case "ROOM_SETTINGS_CHANGED": {
-      console.log(payload);
       updateSetting(payload.maxPlayers, payload.timeLimit);
       break;
     }
@@ -376,17 +367,17 @@ export function onLobby(response: WebsocketResponse) {
 export function onWaitingRoom(response: WebsocketResponse) {
   console.log("Waiting Msg: ", response.eventType);
   const payload = response.payload;
-  const joinAsPlayer = useProblemStore.getState().joinAsPlayer;
+  const { joinAsPlayer, joinAsHost } = useProblemStore.getState();
   const {
     joinPlayer,
     leavePlayer,
     updateHost,
     newHost,
+    addChatting,
     updatePlayerStatus,
     updateSetting,
   } = useRoomStore.getState();
 
-  console.log(payload);
   switch (response.eventType) {
     // 참가자 입장
     case "PLAYER_JOINED":
@@ -398,6 +389,11 @@ export function onWaitingRoom(response: WebsocketResponse) {
           status: "WAITING",
         },
         payload.currentPlayers
+      );
+      addChatting(
+        "system",
+        `${payload.nickname}님이 입장하였습니다.`,
+        new Date().toISOString()
       );
       break;
 
@@ -414,6 +410,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
       } else {
         newHost(payload.userId);
       }
+      addChatting("system", `방장이 변경되었습니다.`, new Date().toISOString());
       break;
     }
     // 준비 상태 업데이트
@@ -432,6 +429,11 @@ export function onWaitingRoom(response: WebsocketResponse) {
     // 방 설정 변경 알림
     case "ROOM_SETTINGS_CHANGED": {
       updateSetting(payload.maxPlayers, payload.timeLimit);
+      addChatting(
+        "system",
+        `방 설정이 변경되었습니다.`,
+        new Date().toISOString()
+      );
       break;
     }
 
@@ -444,6 +446,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
         createdBy: problem.creator.nickname,
         problemType: problem.source, // 추후 AI 추가 예정
       });
+      addChatting("system", `문제가 변경되었습니다.`, new Date().toISOString());
       break;
     }
 
@@ -539,12 +542,12 @@ export function onRoom(response: WebsocketResponse) {
 
   const payload = response.payload;
   const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
+  const addChatting = useRoomStore.getState().addChatting;
   const openAnswer = useProblemStore.getState().openAnswer;
   const { gameStart, gameOver, addInteraction, nextTurn } =
     useGameStore.getState();
   const myId = useUserStore.getState().userId;
 
-  console.log(payload);
   switch (response.eventType) {
     // 게임 시작
     case "GAME_STARTED": {
@@ -573,6 +576,7 @@ export function onRoom(response: WebsocketResponse) {
         }
       );
       updateRoomStatus(gameData.roomState);
+      addChatting("system", `게임이 시작되었습니다!`, new Date().toISOString());
       break;
     }
 
@@ -647,7 +651,6 @@ export function onChat(response: WebsocketResponse) {
     }
   };
 
-  console.log(payload);
   switch (response.eventType) {
     // 상호 대화 정보 수신
     case "CHAT":

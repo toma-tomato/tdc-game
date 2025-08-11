@@ -14,14 +14,18 @@ import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const HostButtonSet = () => {
   const roomId = useRoomStore((s) => s.roomId);
-  const areAllPlayersReady = useRoomStore((s) => s.areAllPlayersReady);
   const players = useRoomStore((s) => s.players);
   const maxPlayers = useRoomStore((s) => s.maxPlayers);
   const timeLimit = useRoomStore((s) => s.timeLimit);
   const selectedProblem = useProblemStore((s) => s);
 
-  const [isInfoDialogOpen, setIsInfoDialogOpen] = useState(false);
   const [isHowToOpen, setIsHowToOpen] = useState(false);
+
+  const isNotAlone = useRoomStore((s) => s.isNotAlone);
+  const areAllPlayersReady = useRoomStore((s) => s.areAllPlayersReady);
+
+  const [isAloneDialogOpen, setisAloneDialogOpen] = useState(false);
+  const [allReadyDialogOpen, setAllReadyDialogOpen] = useState(false);
 
   // 이 함수에서는 게임 시작 Logic이 들어가며, 방 상태를 바꿉니다.
   const onGameStart = () => {
@@ -51,8 +55,21 @@ const HostButtonSet = () => {
         time_limit_minutes: timeLimit,
         timestamp: getKoreanTimestamp(),
       });
-      
-      setIsInfoDialogOpen(true);
+      setAllReadyDialogOpen(true);
+      return;
+    }
+
+    if (!isNotAlone()) {
+      // 🎯 게임 시작 실패 추적
+      track("game_start_failed", {
+        failure_reason: "only_one_player",
+        ready_players_count: readyPlayersCount,
+        total_players_count: totalPlayersCount,
+        problem_type: selectedProblem.problemType,
+        time_limit_minutes: timeLimit,
+        timestamp: getKoreanTimestamp(),
+      });
+      setisAloneDialogOpen(true);
       return;
     }
 
@@ -119,11 +136,18 @@ const HostButtonSet = () => {
         />
       </Card>
 
-      {/* 게임 시작 안내 Dialog */}
+      {/* 게임 시작 안내 - 모든 준비 완료 */}
       <GameStartInfoDialog
-        isOpen={isInfoDialogOpen}
-        onOpenChange={setIsInfoDialogOpen}
+        isOpen={allReadyDialogOpen}
+        onOpenChange={setAllReadyDialogOpen}
         message="준비되지 않은 참가자가 있어 게임을 시작할 수 없습니다."
+      />
+
+      {/* 게임 시작 안내 - 방 인원 2명 이상 */}
+      <GameStartInfoDialog
+        isOpen={isAloneDialogOpen}
+        onOpenChange={setisAloneDialogOpen}
+        message="방 인원이 최소 2명 이상이어야 합니다."
       />
     </>
   );

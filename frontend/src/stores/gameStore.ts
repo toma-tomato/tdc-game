@@ -3,6 +3,8 @@ import { AnswerStatus, type Interaction } from "@/types/game/game";
 import type { GameStoreType } from "./types";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const useGameStore = create<GameStoreType>()(
   persist(
@@ -142,8 +144,26 @@ const useGameStore = create<GameStoreType>()(
 
       setResultOpen: (open) => set(() => ({ resultOpen: open })),
 
-      gameOver: (endReason, userId, nickname, content, questionCnt, playTime) =>
-        set(() => ({
+      gameOver: (
+        endReason,
+        userId,
+        nickname,
+        content,
+        questionCnt,
+        playTime
+      ) => {
+        // 🎯 게임 종료 추적 (핵심 게임 완주율 지표)
+        track("game_ended", {
+          end_reason: endReason.toLowerCase(), // "timeout", "correct_answer", etc.
+          total_duration_seconds: playTime ? parseInt(playTime) : 0,
+          total_questions_count: questionCnt,
+          total_answer_attempts: 0, // 실제 답변 시도 횟수로 교체 필요
+          winner_exists: !!userId,
+          winner_id: userId,
+          timestamp: getKoreanTimestamp(),
+        });
+
+        return set(() => ({
           endReason,
           winnerId: userId,
           winnerName: nickname,
@@ -151,7 +171,8 @@ const useGameStore = create<GameStoreType>()(
           playTime: playTime,
           totalQuestionCount: questionCnt,
           resultOpen: true,
-        })),
+        }));
+      },
 
       clearGameData: () =>
         set(() => ({

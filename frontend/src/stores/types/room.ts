@@ -30,4 +30,5 @@ export interface RoomStoreType {
 
   // 참가자 준비 상태 체크 함수
   areAllPlayersReady: () => boolean;
+  isNotAlone: () => boolean;
 }
