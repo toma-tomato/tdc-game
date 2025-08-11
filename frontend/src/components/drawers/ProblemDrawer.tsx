@@ -98,8 +98,8 @@ const ProblemDrawer = ({
           {triggerText}
         </Button>
       </DrawerTrigger>
-      <DrawerContent className="h-[90%] px-6 py-4">
-        <DrawerHeader className="flex flex-row justify-between text-center">
+      <DrawerContent className="h-[100%] px-6 py-4">
+        <DrawerHeader className="flex flex-row justify-between text-center pb-2">
           <DrawerTitle className="text-xl">{dialogTitle}</DrawerTitle>
           <DrawerClose>
             <Button
@@ -112,14 +112,14 @@ const ProblemDrawer = ({
           </DrawerClose>
         </DrawerHeader>
 
-        <Tabs defaultValue="ORIGINAL" className="mt-4 w-full h-full">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="ORIGINAL" className="w-full h-[calc(100%-160px)]">
+          <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="ORIGINAL">기존 사건</TabsTrigger>
             <TabsTrigger value="CUSTOM">새로운 사건</TabsTrigger>
           </TabsList>
 
           {/* 기존 사건 탭 */}
-          <TabsContent value="ORIGINAL" className="h-full mt-4">
+          <TabsContent value="ORIGINAL" className="h-full">
             <div className="flex h-full gap-4">
               <ExistingProblemList onSelect={handleSelect} />
               <ProblemDetail
@@ -130,10 +130,7 @@ const ProblemDrawer = ({
           </TabsContent>
 
           {/* 새로운 사건 탭 */}
-          <TabsContent
-            value="CUSTOM"
-            className="pt-4 space-y-4 h-full overflow-y-auto"
-          >
+          <TabsContent value="CUSTOM" className="h-full overflow-y-auto">
             <CustomProblemForm onSubmit={handleCustomSubmit} />
           </TabsContent>
         </Tabs>

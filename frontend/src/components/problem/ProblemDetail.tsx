@@ -32,7 +32,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
     problem.difficulty.toLowerCase() as keyof typeof difficultyConfig;
 
   return (
-    <div className="w-1/2 overflow-y-auto space-y-4">
+    <div className="w-1/2 overflow-y-auto space-y-4 my-3">
       <h2 className="text-xl font-bold">{problem.title}</h2>
       <div className="flex gap-2">
         {[...new Set(problem.genres)].map((g, i) => (
