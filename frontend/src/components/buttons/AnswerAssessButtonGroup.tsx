@@ -64,7 +64,7 @@ const AnswerAssessButtonGroup = ({
         <Button
           key={index}
           variant="outline"
-          className={`flex-1 h-12 text-pc-title-lg font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
+          className={`flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
           onClick={keys.onClick}
         >
           {keys.buttonLabel}

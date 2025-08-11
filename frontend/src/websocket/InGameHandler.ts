@@ -3,7 +3,7 @@ import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
-const {addChatting, updateRoomStatus} = useRoomStore.getState();
+const { addChatting, updateRoomStatus } = useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
 const { gameStart, gameOver, nextTurn, addInteraction, addHistory } =
   useGameStore.getState();
@@ -146,7 +146,20 @@ export function onChat(response: WebsocketResponse) {
       break;
 
     // 질문 응답 수신
-    case "QUESTION":
+    case "QUESTION": {
+      // 모든 참가자의 질문 횟수 차감 동기화
+      const currentRemainingQuestions =
+        useGameStore.getState().remainingQuestions;
+      if (currentRemainingQuestions > 0) {
+        useGameStore
+          .getState()
+          .updateRemainingQuestions(currentRemainingQuestions - 1);
+        console.log(
+          "질문 수신 - 모든 참가자 remainingQuestions 동기화:",
+          currentRemainingQuestions - 1
+        );
+      }
+
       addChatting(
         getPlayerName(payload.questionRequestDto.senderId),
         payload.questionRequestDto.question,
@@ -162,6 +175,7 @@ export function onChat(response: WebsocketResponse) {
         payload.questionRequestDto.question
       );
       break;
+    }
 
     // 질문 답변 수신
     case "RESPOND_QUESTION": {
@@ -176,10 +190,15 @@ export function onChat(response: WebsocketResponse) {
       });
 
       // 질문과 답변만 출력
-      const answerStatus = qnA.answer === "CORRECT" ? "CORRECT" : 
-                          qnA.answer === "INCORRECT" ? "INCORRECT" : 
-                          qnA.answer === "IRRELEVANT" ? "IRRELEVANT" : "PENDING";
-      
+      const answerStatus =
+        qnA.answer === "CORRECT"
+          ? "CORRECT"
+          : qnA.answer === "INCORRECT"
+          ? "INCORRECT"
+          : qnA.answer === "IRRELEVANT"
+          ? "IRRELEVANT"
+          : "PENDING";
+
       addChatting(
         getPlayerName(qnA.questionerId ?? -1),
         `${question} - ${answerText}`,
@@ -189,7 +208,7 @@ export function onChat(response: WebsocketResponse) {
       );
 
       // currentQuestion을 정리하여 질문 제출자의 UI 상태 업데이트
-      const { clearCurrentQuestion, addHistory } = useGameStore.getState();
+      const { addHistory } = useGameStore.getState();
 
       // 히스토리에 질문-답변 추가 (중복 체크는 addHistory 내부에서 처리)
       addHistory(
@@ -200,7 +219,7 @@ export function onChat(response: WebsocketResponse) {
       );
 
       // 현재 질문 정리 - 이것이 질문 제출자의 UI 상태를 업데이트함
-      clearCurrentQuestion();
+      // clearCurrentQuestion();
 
       console.log("RESPOND_QUESTION 처리 완료:", {
         currentState: useGameStore.getState(),
@@ -257,8 +276,8 @@ export function onChat(response: WebsocketResponse) {
         playerList.find((player) => player.id === payload.senderId)?.name ??
         "Unknown";
       addChatting(
-        player, 
-        displayAnswerWait(player), 
+        player,
+        displayAnswerWait(player),
         new Date().toISOString(),
         "GUESS",
         "PENDING"
@@ -267,8 +286,9 @@ export function onChat(response: WebsocketResponse) {
     }
 
     // 정답에 대한 결과 수신
-    case "RESPOND_GUESS":
-      const guessStatus = payload.answer === "CORRECT" ? "CORRECT" : "INCORRECT";
+    case "RESPOND_GUESS": {
+      const guessStatus =
+        payload.answer === "CORRECT" ? "CORRECT" : "INCORRECT";
       addChatting(
         playerList.find((player) => player.id === payload.questionerId)?.name ??
           "Unknown",
@@ -278,6 +298,7 @@ export function onChat(response: WebsocketResponse) {
         guessStatus
       );
       break;
+    }
   }
 }
 
@@ -353,7 +374,7 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 정답 채점 결과 수신
     case "JUDGEMENT": {
-      const { questionId, status, content } = payload;
+      const { status, content } = payload;
       console.log(`정답 채점 결과: ${content} - ${status}`);
 
       // 정답 채점 후 서버에서 NEXT_TURN 이벤트를 보내므로

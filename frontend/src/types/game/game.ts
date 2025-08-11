@@ -1,3 +1,5 @@
+import React from 'react';
+
 // 해당 타입은 UI 사용 및 Props를 위한 FE Custom Type입니다.
 // 실제 타입은 BE API 응답에 따라 결정됩니다.
 
@@ -32,6 +34,6 @@ export const AnswerStatus = {
 export type AnswerStatus = typeof AnswerStatus[keyof typeof AnswerStatus];
 
 export interface PlayAction {
-  buttonLabel: string;
+  buttonLabel: React.ReactNode;
   onClick: () => void;
 }

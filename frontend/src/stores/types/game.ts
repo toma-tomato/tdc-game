@@ -29,6 +29,9 @@ export interface GameStoreType {
   nextInteractionId: number;
   resultOpen: boolean; // Modal Open 용
 
+  // 추가된 상태들
+  lastTurnChange: number; // 턴 변경 감지용
+
   gameStart: (
     roomId: number,
     playerList: GamePlayer[],
@@ -49,9 +52,15 @@ export interface GameStoreType {
     content: string,
     replyContent: AnswerStatus
   ) => void;
+  
   nextTurn: (targetUserId: number) => void;
   syncTimer: (remainingTime: number) => void;
   setResultOpen: (open: boolean) => void;
+  
+  // 추가된 액션들
+  updateRemainingQuestions: (remaining: number) => void;
+  updatePlayerAnswerAttempts: (playerId: number, attempts: number) => void;
+  
   gameOver: (
     endReason: "CORRECT_ANSWER" | "TIMEOUT" | "MANUAL",
     userId: number,
