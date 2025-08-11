@@ -54,6 +54,7 @@ export interface GameStoreType {
   ) => void;
   
   nextTurn: (targetUserId: number) => void;
+  dropOutPlayer: (_leaveUserId: number, nowPlayers: GamePlayer[]) => void,
   syncTimer: (remainingTime: number) => void;
   setResultOpen: (open: boolean) => void;
   

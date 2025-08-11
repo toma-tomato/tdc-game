@@ -5,8 +5,14 @@ import { type WebsocketResponse } from "@/types/game/game";
 
 const { addChatting, updateRoomStatus } = useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
-const { gameStart, gameOver, nextTurn, addInteraction, addHistory } =
-  useGameStore.getState();
+const {
+  gameStart,
+  gameOver,
+  nextTurn,
+  addInteraction,
+  addHistory,
+  dropOutPlayer,
+} = useGameStore.getState();
 
 // 방 내부 정보 WS 전체 수신
 // /topic/games/${roomId}
@@ -45,6 +51,24 @@ export function onRoom(response: WebsocketResponse) {
       );
       updateRoomStatus(gameData.roomState);
       addChatting("system", `게임이 시작되었습니다!`, new Date().toISOString());
+      break;
+    }
+
+    // 예외 상황 - 플레이어 퇴장
+    case "PLAYERS": {
+      const newPlayersInput = payload.players;
+      const leaveUserId = payload.leaveDto.userId;
+
+      dropOutPlayer(
+        leaveUserId,
+        newPlayersInput.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST",
+          status: player.readyState,
+          answerAttempts: player.answerAttempts,
+        }))
+      );
       break;
     }
 
@@ -115,14 +139,8 @@ export function onChat(response: WebsocketResponse) {
         const parts = payload.message.split("__");
         if (parts.length >= 4) {
           const nextPlayerId = parseInt(parts[2]);
-          const nextPlayerName = parts[3];
 
-          console.log("채팅을 통한 턴 패스 이벤트 감지:", {
-            nextPlayerId,
-            nextPlayerName,
-          });
-
-          // 다른 플레이어들도 즉시 턴 변경
+          // 다른 플레이어들도 즉시 턴 변경 적용
           nextTurn(nextPlayerId);
         }
       } else {
@@ -183,12 +201,6 @@ export function onChat(response: WebsocketResponse) {
       const question = qnA.question ?? "(질문 없음)";
       const answerText = displayReply(qnA.answer ?? "UNKNOWN");
 
-      console.log("RESPOND_QUESTION 이벤트 수신:", {
-        qnA,
-        nextGuessDto,
-        currentState: useGameStore.getState(),
-      });
-
       // 질문과 답변만 출력
       const answerStatus =
         qnA.answer === "CORRECT"
@@ -221,15 +233,9 @@ export function onChat(response: WebsocketResponse) {
       // 현재 질문 정리 - 이것이 질문 제출자의 UI 상태를 업데이트함
       // clearCurrentQuestion();
 
-      console.log("RESPOND_QUESTION 처리 완료:", {
-        currentState: useGameStore.getState(),
-        clearedCurrentQuestion: true,
-      });
-
       // nextGuessDto가 있으면 다음 정답 시도자에게 턴을 넘김
       // 없으면 질문자 다음 플레이어에게 턴을 넘김
       if (nextGuessDto?.senderId) {
-        console.log("다음 정답 시도자에게 턴 넘김:", nextGuessDto.senderId);
         nextTurn(nextGuessDto.senderId);
       } else {
         // nextGuessDto.senderId가 null인 경우 질문자 다음 플레이어에게 턴 넘김
@@ -245,14 +251,6 @@ export function onChat(response: WebsocketResponse) {
             // 다음 플레이어 찾기 (순환)
             const nextIndex = (currentIndex + 1) % players.length;
             const nextPlayer = players[nextIndex];
-
-            console.log("질문자 다음 플레이어에게 턴 넘김:", {
-              currentQuestionerId,
-              currentIndex,
-              nextIndex,
-              nextPlayerId: nextPlayer.id,
-              nextPlayerName: nextPlayer.name,
-            });
 
             nextTurn(nextPlayer.id);
           } else {
