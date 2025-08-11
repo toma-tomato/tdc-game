@@ -11,6 +11,9 @@ const GameRoomHeader = () => {
   const leaveRoom = useRoomStore((state) => state.resetRoom);
   const roomId = useRoomStore((state) => state.roomId);
   const gameState = useRoomStore((state) => state.gameState);
+  const getRoomStayDuration = useRoomStore((state) => state.getRoomStayDuration);
+
+  // 방장 여부 확인
   const userId = useUserStore((state) => state.userId);
   const hostId = useRoomStore((state) => state.hostId);
   const isHost = userId === hostId;
@@ -18,10 +21,12 @@ const GameRoomHeader = () => {
   const navigate = useNavigate();
 
   const onLeaveRoom = async () => {
+    const stayDurationSeconds = getRoomStayDuration(); // 방에 체류한 시간
+
     track("room_left", {
       leave_reason: "manual",
-      time_in_room_seconds: 0,
-      room_phase: gameState === "WAITING" ? "waiting" : gameState === "PLAYING" ? "playing" : "result",
+      time_in_room_seconds: stayDurationSeconds,
+      room_phase: gameState === "WAITING" ? "waiting" : "playing",
       was_host: isHost,
       room_id: roomId,
       timestamp: getKoreanTimestamp(),
