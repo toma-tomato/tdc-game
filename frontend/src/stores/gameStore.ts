@@ -96,20 +96,21 @@ const useGameStore = create<GameStoreType>()(
           };
         }),
 
-      nextTurn: (targetUserId, nextPlayerNickname) =>
+      nextTurn: (targetUserId) =>
         set((state) => {
-          if (
-            nextPlayerNickname ==
-            state.players.find((p) => p.id === targetUserId)?.name
-          ) {
-            return { currentPlayer: {
-              id: targetUserId,
-              name: nextPlayerNickname,
-              isHost: false,
-              status: "PLAYING",
-            } };
+          const targetPlayer = state.players.find((p) => p.id === targetUserId);
+          if (targetPlayer) {
+            return {
+              currentPlayer: {
+                id: targetUserId,
+                name: targetPlayer.name,
+                isHost: targetPlayer.isHost,
+                status: targetPlayer.status,
+              },
+            };
           } else {
-            return { currentPlayer: "Unknown" };
+            // 유효하지 않은 경우 현재 상태 유지
+            return {};
           }
         }),
 

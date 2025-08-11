@@ -9,7 +9,10 @@ import { checkNicknameDuplicate } from "@/services/api/auth/nicknameApi";
 import { useAuthStore } from "@/stores/authStore";
 import useUserStore from "@/stores/userStore";
 import { validateNickname } from "@/utils";
-import { CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CardHeader, CardTitle } from "@/components/ui/card";
+import { track } from "@amplitude/analytics-browser";
+import { getDeviceType } from "@/utils/deviceType";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const SignupCard = () => {
   const [nickname, setNickname] = useState("");
@@ -17,31 +20,64 @@ const SignupCard = () => {
   const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   const navigate = useNavigate();
   const { setUser, setAccessToken } = useAuthStore();
   const { setUser: setUserStore } = useUserStore();
 
   const handleCheckDuplicate = async () => {
+    track("nickname_check_attempted", {
+      nickname_length: nickname.length,
+      timestamp: getKoreanTimestamp(),
+    });
+
     const validation = validateNickname(nickname);
+
     if (!validation.isValid) {
+      track("nickname_validation_failed", {
+        nickname_length: nickname.length,
+        validation_error: validation.message,
+        timestamp: getKoreanTimestamp(),
+      });
+
       setError(validation.message);
       return;
     }
 
     setIsChecking(true);
     setError(null);
-    
+
     try {
       const available = await checkNicknameDuplicate(nickname);
       setIsAvailable(available);
-      
+
       if (!available) {
+        track("nickname_check_success", {
+          nickname_length: nickname.length,
+          is_available: false,
+          timestamp: getKoreanTimestamp(),
+        });
+
         setError("이미 사용 중인 닉네임입니다.");
       }
+      else {
+        track("nickname_check_success", {
+          nickname_length: nickname.length,
+          is_available: true,
+          timestamp: getKoreanTimestamp(),
+        });
+      }
     } catch (error) {
+      track("nickname_check_failed", {
+        nickname_length: nickname.length,
+        error_reason: error instanceof Error ? error.message : 'unknown',
+        timestamp: getKoreanTimestamp(),
+      });
       console.error("닉네임 중복 확인 중 오류:", error);
-      const errorMessage = error instanceof Error ? error.message : "닉네임 중복 확인 중 오류가 발생했습니다.";
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "닉네임 중복 확인 중 오류가 발생했습니다.";
       setError(errorMessage);
       setIsAvailable(null);
     } finally {
@@ -50,18 +86,40 @@ const SignupCard = () => {
   };
 
   const handleSignup = async () => {
+    track("user_signup_attempted", {
+      login_method: "google",
+      nickname_length: nickname.length,
+      timestamp: getKoreanTimestamp(),
+    });
+
     const validation = validateNickname(nickname);
+
     if (!validation.isValid) {
+      track("user_signup_failed", {
+        login_method: "google",
+        error_reason: "nickname_validation_failed",
+        timestamp: getKoreanTimestamp(),
+      });
       setError(validation.message);
       return;
     }
 
     if (isAvailable === null) {
+      track("user_signup_failed", {
+        login_method: "google",
+        error_reason: "nickname_not_checked",
+        timestamp: getKoreanTimestamp(),
+      });
       setError("닉네임 중복 확인을 먼저 해주세요.");
       return;
     }
 
     if (!isAvailable) {
+      track("user_signup_failed", {
+        login_method: "google",
+        error_reason: "nickname_unavailable",
+        timestamp: getKoreanTimestamp(),
+      });
       setError("사용할 수 없는 닉네임입니다.");
       return;
     }
@@ -71,38 +129,73 @@ const SignupCard = () => {
 
     try {
       // sessionStorage에서 Google ID 가져오기
-      const socialId = sessionStorage.getItem('tempGoogleId');
-      
+      const socialId = sessionStorage.getItem("tempGoogleId");
+
       if (!socialId) {
-        setError('소셜 로그인 정보를 찾을 수 없습니다. 다시 로그인해주세요.');
+        track("user_signup_failed", {
+          login_method: "google",
+          error_reason: "missing_social_id",
+          timestamp: getKoreanTimestamp(),
+        });
+        setError("소셜 로그인 정보를 찾을 수 없습니다. 다시 로그인해주세요.");
         return;
       }
 
-      console.log('회원가입 시작:', { socialId, nickname });
+      console.log("회원가입 시작:", { socialId, nickname });
 
       // 회원가입 API 호출
       const response = await signup({ socialId, nickname });
 
-      console.log('회원가입 성공:', response);
+      // 🎯 회원가입 완료 (설계서의 user_registered)
+      track("user_registered", {
+        login_method: "google",
+        registration_source: "main_page", // 또는 상황에 따라 "room_join_attempt"
+        timestamp: getKoreanTimestamp(),
+      });
+
+      // 🎯 닉네임 설정 완료 (설계서의 user_nickname_set)
+      track("user_nickname_set", {
+        is_first_time: true,
+        nickname_length: nickname.length,
+        change_reason: "initial_setup",
+        timestamp: getKoreanTimestamp(),
+      });
+
+      // 🎯 신규 사용자 첫 로그인 (설계서의 user_signed_in)
+      track("user_signed_in", {
+        login_method: "google",
+        is_new_user: true,
+        device_type: getDeviceType(),
+        timestamp: getKoreanTimestamp(),
+      });
+
+      console.log("회원가입 성공:", response);
 
       // 사용자 정보 저장
       setUser(response.user);
-      
+
       // accessToken 저장
       setAccessToken(response.accessToken);
-      
+
       // userStore도 동기화
       setUserStore(response.user.userId, response.user.nickname);
-      
+
       // 임시 Google ID 제거
-      sessionStorage.removeItem('tempGoogleId');
+      sessionStorage.removeItem("tempGoogleId");
 
-      console.log('로비로 이동');
-      navigate('/lobby');
-
+      console.log("로비로 이동");
+      navigate("/lobby");
     } catch (error) {
+      track("user_signup_failed", {
+        login_method: "google",
+        error_reason: error instanceof Error ? error.message : 'api_error',
+        timestamp: getKoreanTimestamp(),
+      });
       console.error("회원가입 중 오류:", error);
-      const errorMessage = error instanceof Error ? error.message : "회원가입 중 오류가 발생했습니다.";
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "회원가입 중 오류가 발생했습니다.";
       setError(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -110,16 +203,22 @@ const SignupCard = () => {
   };
 
   const handleNicknameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // 🎯 13. 닉네임 설정 (설계서의 user_nickname_set)
+    track("user_nickname_set", {
+      is_first_time: true, // 신규 가입 시에는 true
+      nickname_length: nickname.length,
+      change_reason: "initial_setup",
+    });
     setNickname(e.target.value);
     setIsAvailable(null); // 닉네임이 변경되면 중복확인 결과 초기화
     setError(null); // 에러 메시지 초기화
   };
 
-  const handleBackToLogin = () => {
-    // 임시 Google ID 제거
-    sessionStorage.removeItem('tempGoogleId');
-    navigate('/login');
-  };
+  // const handleBackToLogin = () => {
+  //   // 임시 Google ID 제거
+  //   sessionStorage.removeItem('tempGoogleId');
+  //   navigate('/login');
+  // };
 
   return (
     <div className="w-full max-w-md bg-white rounded-lg shadow-lg p-8 border-2 border-border">
@@ -131,7 +230,10 @@ const SignupCard = () => {
 
       <div className="space-y-6">
         <div>
-          <label htmlFor="nickname" className="block text-sm font-medium text-point-500 mb-2">
+          <label
+            htmlFor="nickname"
+            className="block text-sm font-medium text-point-500 mb-2"
+          >
             닉네임
           </label>
           <div className="flex gap-2">
@@ -142,9 +244,13 @@ const SignupCard = () => {
               value={nickname}
               onChange={handleNicknameChange}
               className={`flex-1 transition-all ${
-                isAvailable === true ? 'border-point-300 focus:border-point-400' : ''
+                isAvailable === true
+                  ? "border-point-300 focus:border-point-400"
+                  : ""
               } ${
-                isAvailable === false || error ? 'border-danger-400 focus:border-danger-400' : ''
+                isAvailable === false || error
+                  ? "border-danger-400 focus:border-danger-400"
+                  : ""
               }`}
               disabled={isChecking || isSubmitting}
               maxLength={8}
@@ -160,15 +266,22 @@ const SignupCard = () => {
             </Button>
           </div>
           {isAvailable === true && !error && (
-            <p className="text-sm text-point-400 mt-1">✓ 사용 가능한 닉네임입니다</p>
+            <p className="text-sm text-point-400 mt-1">
+              ✓ 사용 가능한 닉네임입니다
+            </p>
           )}
           {isAvailable === false && (
-            <p className="text-sm text-danger-400 mt-1">✗ 이미 사용 중인 닉네임입니다</p>
+            <p className="text-sm text-danger-400 mt-1">
+              ✗ 이미 사용 중인 닉네임입니다
+            </p>
           )}
         </div>
 
         {error && (
-          <Alert variant="destructive" className="bg-danger-300/10 border-danger-400 text-danger-400">
+          <Alert
+            variant="destructive"
+            className="bg-danger-300/10 border-danger-400 text-danger-400"
+          >
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
