@@ -82,12 +82,12 @@ deploy-development:
     - |
       ssh ${DEPLOY_USER}@${DEV_DEPLOY_SERVER} "
         cd /home/ubuntu/app-dev && 
-        DEV_DB_URL='${DB_URL}' \
-        DEV_DB_USERNAME='${DB_USERNAME}' \
-        DEV_DB_PASSWORD='${DB_PASSWORD}' \
-        DEV_DB_DRIVER='${DB_DRIVER}' \
-        DEV_SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
-        DEV_GMS_API_KEY='${GMS_API_KEY}' \
+        DB_URL='${DB_URL}' \
+        DB_USERNAME='${DB_USERNAME}' \
+        DB_PASSWORD='${DB_PASSWORD}' \
+        DB_DRIVER='${DB_DRIVER}' \
+        SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
+        GMS_API_KEY='${GMS_API_KEY}' \
         docker compose up -d --build
       "
 
