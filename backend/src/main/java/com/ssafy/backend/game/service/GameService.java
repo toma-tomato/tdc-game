@@ -610,14 +610,26 @@ public class GameService {
         Problem problem = room.getSelectedProblem();
         LocalDateTime now = LocalDateTime.now();
         
-        // 모든 게임 참가자에 대해 UserSolvedProblem 저장
+        // problemId가 숫자인지 확인 (창작문제는 UUID, 일반문제는 숫자)
+        Long problemIdLong = null;
+        try {
+            problemIdLong = Long.parseLong(problem.getProblemId());
+        } catch (NumberFormatException e) {
+            // 창작문제(UUID)의 경우 - DB 저장 여부를 확인해야 함
+            // TODO: 창작문제 DB 저장 여부 확인 로직 추가 필요
+            log.info("창작문제는 현재 UserSolvedProblem에 저장하지 않음: problemId={}", problem.getProblemId());
+            return;
+        }
+        
+        // 일반문제(숫자 ID)만 UserSolvedProblem에 저장
+        final Long finalProblemId = problemIdLong;
         game.getPlayers().values().forEach(player -> {
             Long userId = player.getUserId();
             boolean isWinner = hasWinner && userId.equals(winnerId);
             
             UserSolvedProblem userSolvedProblem = UserSolvedProblem.builder()
                     .userId(userId)
-                    .problemId(problem.getProblemId())
+                    .problemId(finalProblemId)
                     .isWinner(isWinner)
                     .solvedAt(now)
                     .build();
@@ -626,7 +638,7 @@ public class GameService {
         });
         
         log.info("UserSolvedProblem 저장 완료: problemId={}, 참가자 수={}, 승자={}", 
-                problem.getProblemId(), game.getPlayers().size(), winnerId);
+                finalProblemId, game.getPlayers().size(), winnerId);
     }
 
 }
