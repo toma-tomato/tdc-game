@@ -12,12 +12,14 @@ interface InputThrowButtonGroupProps {
   contentInput: string;
   setContentInput: (value: string) => void;
   isMyTurn: boolean;
+  isWaitingForResponse?: boolean;
 }
 
 const InputThrowButtonGroup = ({
   contentInput,
   setContentInput,
   isMyTurn,
+  isWaitingForResponse = false,
 }: InputThrowButtonGroupProps) => {
   const roomId = useRoomStore((state) => state.roomId);
   const addInteraction = useGameStore((state) => state.addInteraction);
@@ -160,7 +162,7 @@ const InputThrowButtonGroup = ({
           disabled={
             index === 2
               ? false // 정답 제출 버튼은 항상 활성화
-              : !isMyTurn // 질문하기/차례 넘기기는 본인 턴이 아닐 때 비활성화
+              : !isMyTurn || isWaitingForResponse // 질문하기/차례 넘기기는 본인 턴이 아니거나 응답 대기 중일 때 비활성화
           }
         >
           {keys.buttonLabel}

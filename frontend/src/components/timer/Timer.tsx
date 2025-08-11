@@ -1,14 +1,17 @@
 import { Progress } from "@/components/ui/progress";
 import React, { useEffect, useRef, useState } from "react";
+import { getTimerColors } from "@/utils/timerColors";
 
 interface TimerProgressProps {
   gameState: "question" | "answer" | "judge" | "waiting";
   onComplete?: () => void;
+  onProgressChange?: (progress: number) => void;
 }
 
 export const TimerLeft = React.memo(function TimerLeft({
   gameState,
   onComplete,
+  onProgressChange,
 }: TimerProgressProps) {
   // 게임 상태에 따른 시간 제한 설정
   const getDuration = () => {
@@ -32,6 +35,8 @@ export const TimerLeft = React.memo(function TimerLeft({
   const timerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
   const gameStateRef = useRef<string>(gameState);
+  
+  const currentColors = getTimerColors(progress);
 
   useEffect(() => {
     // gameState가 실제로 변경되었을 때만 타이머 초기화
@@ -66,6 +71,10 @@ export const TimerLeft = React.memo(function TimerLeft({
 
       setProgress(percentage);
       setRemainingSeconds(remaining);
+      
+      if (onProgressChange) {
+        onProgressChange(percentage);
+      }
 
       if (percentage <= 0) {
         clearInterval(timerRef.current!);
@@ -84,12 +93,23 @@ export const TimerLeft = React.memo(function TimerLeft({
         timerRef.current = null;
       }
     };
-  }, [gameState, duration, onComplete]); // onComplete를 의존성 배열에 추가
+  }, [gameState, duration, onComplete, onProgressChange]);
 
   return (
     <div className="flex flex-col items-center gap-2">
       <div className="relative w-full">
-        <Progress value={progress} className="w-full [&>div]:bg-point-200" />
+        <Progress 
+          value={progress} 
+          className="w-full"
+          style={{
+            ['--progress-bg' as any]: currentColors.backgroundColor,
+          }}
+        />
+        <style jsx global>{`
+          [data-slot="progress-indicator"] {
+            background-color: ${currentColors.backgroundColor} !important;
+          }
+        `}</style>
         <div className="absolute inset-0 flex items-center justify-center">
           <span className="text-pc-title-sm font-semibold text-black">
             {remainingSeconds}

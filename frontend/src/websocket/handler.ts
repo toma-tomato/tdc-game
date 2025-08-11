@@ -828,10 +828,8 @@ export function onChat(response: WebsocketResponse) {
 
       // remainingQuestions 차감은 질문 제출 시점에서 처리 (중복 차감 방지)
 
-      // currentQuestion을 정리하여 질문 제출자의 UI 상태 업데이트
-      const { clearCurrentQuestion, addHistory } = useGameStore.getState();
-      
       // 히스토리에 질문-답변 추가 (중복 체크는 addHistory 내부에서 처리)
+      const { clearCurrentQuestion, addHistory } = useGameStore.getState();
       addHistory(
         "QUESTION", 
         qnA.questionerId ?? -1, 
@@ -852,6 +850,14 @@ export function onChat(response: WebsocketResponse) {
       if (nextGuessDto?.senderId) {
         console.log("다음 정답 시도자에게 턴 넘김:", nextGuessDto.senderId);
         nextTurn(nextGuessDto.senderId);
+        
+        // 정답 시도자에게 턴이 넘어간 후 바로 정답을 currentQuestion으로 설정
+        if (nextGuessDto.guess) {
+          // 약간의 지연을 두고 정답 설정 (UI 업데이트 후)
+          setTimeout(() => {
+            addInteraction("GUESS", nextGuessDto.senderId, nextGuessDto.guess);
+          }, 50);
+        }
       } else {
         // nextGuessDto.senderId가 null인 경우 질문자 다음 플레이어에게 턴 넘김
         const currentState = useGameStore.getState();
@@ -895,14 +901,35 @@ export function onChat(response: WebsocketResponse) {
     }
 
     // 정답에 대한 결과 수신
-    case "RESPOND_GUESS":
+    case "RESPOND_GUESS": {
       addChatting(
         playerList.find((player) => player.id === payload.questionerId)?.name ??
           "Unknown",
         `${payload.question} - ${displayJudge(payload.answer)}`,
         new Date().toISOString()
       );
+      
+      // currentQuestion을 정리하여 정답 제출자의 UI 상태 업데이트
+      const { clearCurrentQuestion, addHistory } = useGameStore.getState();
+      
+      // 히스토리에 정답-판정 추가
+      addHistory(
+        "GUESS", 
+        payload.questionerId ?? -1, 
+        payload.question ?? "(정답 없음)", 
+        payload.answer ?? "UNKNOWN"
+      );
+      
+      // 현재 질문 정리 - 이것이 정답 제출자 및 다른 참가자들의 UI 상태를 업데이트함
+      clearCurrentQuestion();
+      
+      console.log("RESPOND_GUESS 처리 완료:", {
+        currentState: useGameStore.getState(),
+        clearedCurrentQuestion: true,
+      });
+      
       break;
+    }
   }
 }
 

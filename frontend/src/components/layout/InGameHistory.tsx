@@ -2,6 +2,7 @@ import { Card, CardTitle, CardContent } from "@/components/ui/card";
 import HistoryList from "../chat/HistoryList";
 import useProblemStore from "@/stores/problemStore";
 import { useMemo } from "react";
+import TDCImage from "@/assets/TDC_image.svg";
 
 const InGameHistory = () => {
   // 문제 정보 가져오기 (개별 구독으로 무한 루프 방지)
@@ -34,26 +35,28 @@ const InGameHistory = () => {
             </CardContent>
           </div>
 
-          {/* 오른쪽 1/2: 문제 정보 */}
-          <div className="w-1/2 px-4">
-            <div className="text-sm font-semibold text-point-400 font-ownglyph mb-1">
-              문제 정보
-            </div>
-            <div className="text-xs text-gray font-ownglyph">
-              <div className="mb-1">
-                <span className="font-medium">제목:</span>{" "}
-                {problemInfo.title || "로딩 중..."}
+          {/* 오른쪽 1/2: 문제 정보 - 출제자 UI와 동일한 스타일 */}
+          <div className="w-1/2 px-4 relative overflow-hidden">
+            {/* TDC 이미지 배경 */}
+            <div
+              className="absolute inset-0 opacity-10"
+              style={{
+                backgroundImage: `url(${TDCImage})`,
+                backgroundSize: "250px",
+                backgroundPosition: "center",
+                backgroundRepeat: "no-repeat",
+              }}
+            />
+
+            {/* 문제 정보 내용 */}
+            <div className="relative z-10 h-full flex flex-col justify-center">
+              <div className="text-pc-title-sm font-semibold text-gray font-ownglyph mb-4 text-center">
+                사건 내용
               </div>
-              <div className="mb-1">
-                <span className="font-medium">난이도:</span>{" "}
-                {problemInfo.difficulty || "-"}
-              </div>
-              <div className="mb-1">
-                <span className="font-medium">장르:</span>{" "}
-                {problemInfo.genres?.join(", ") || "-"}
-              </div>
-              <div className="text-[10px] text-gray/70 leading-relaxed max-h-8 overflow-hidden">
-                {problemInfo.content || "문제 내용을 불러오는 중..."}
+              <div className="bg-white/5 rounded-lg p-3 border border-white/10 max-w-[400px] mx-auto relative overflow-hidden">
+                <p className="text-pc-body-lg text-black text-center leading-loose whitespace-pre-wrap break-words font-normal">
+                  {problemInfo.content || "문제 내용을 불러오는 중..."}
+                </p>
               </div>
             </div>
           </div>
