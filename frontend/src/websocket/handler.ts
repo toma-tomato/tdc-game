@@ -3,6 +3,7 @@ import useGameStore from "@/stores/gameStore";
 import useLobbyStore from "@/stores/lobbyStore";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
+import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
 // 개인 메시지 WS 수신
@@ -90,7 +91,7 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
     case "NEXT_TURN":
-      nextTurn(payload.nextPlayerId, payload.nextPlayerNickname);
+      nextTurn(payload.nextPlayerId);
       break;
 
     // 오류 발생
@@ -511,7 +512,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
   }
 }
 
-// 게임 진행 상태 방 내부 정보 WS 수신
+// 방 내부 정보 WS 수신
 // /topic/games/${roomId}
 export function onRoom(response: WebsocketResponse) {
   console.log("Room Msg: ", response.eventType);
@@ -519,7 +520,9 @@ export function onRoom(response: WebsocketResponse) {
   const payload = response.payload;
   const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
   const openAnswer = useProblemStore.getState().openAnswer;
-  const { gameStart, gameOver } = useGameStore.getState();
+  const { gameStart, gameOver, addInteraction, nextTurn } =
+    useGameStore.getState();
+  const myId = useUserStore.getState().userId;
 
   console.log(payload);
   switch (response.eventType) {
@@ -561,6 +564,11 @@ export function onRoom(response: WebsocketResponse) {
         payload.playTime ?? ""
       );
       break;
+
+    // 턴 넘기기 수신 (모든 참가자)
+    case "NEXT_TURN":
+      nextTurn(payload.nextPlayerId);
+      break;
   }
 }
 
@@ -572,6 +580,9 @@ export function onChat(response: WebsocketResponse) {
   const payload = response.payload;
   const playerList = useGameStore.getState().players;
   const addChatting = useRoomStore.getState().addChatting;
+  const addInteraction = useGameStore.getState().addInteraction;
+  const nextTurn = useGameStore.getState().nextTurn;
+  const myId = useUserStore.getState().userId;
   // 임시 Interaction 추가 코드
 
   const getPlayerName = (id: number): string =>
@@ -617,19 +628,53 @@ export function onChat(response: WebsocketResponse) {
         payload.questionRequestDto.question,
         new Date().toISOString()
       );
+      // 질문을 보낸 참가자가 아닌 다른 참가자들에게만 currentQuestion 설정
+      if (payload.questionRequestDto.senderId !== myId) {
+        addInteraction(
+          "QUESTION",
+          payload.questionRequestDto.senderId,
+          payload.questionRequestDto.question
+        );
+      }
       break;
 
     // 질문 답변 수신
     case "RESPOND_QUESTION": {
-      const { qnA = {} } = payload;
+      const { qnA = {}, nextGuessDto = {} } = payload;
       const question = qnA.question ?? "(질문 없음)";
       const answerText = displayReply(qnA.answer ?? "UNKNOWN");
+
       // 질문과 답변만 출력
       addChatting(
         getPlayerName(qnA.questionerId ?? -1),
         `${question} - ${answerText}`,
         new Date().toISOString()
       );
+
+      // 답변 후 다음 턴으로 넘어가기
+      // nextGuessDto.senderId가 있으면 해당 플레이어로, 없으면 다음 플레이어로
+      if (nextGuessDto.senderId) {
+        console.log(
+          "RESPOND_QUESTION 후 nextGuessDto.senderId로 턴 변경:",
+          nextGuessDto.senderId
+        );
+        nextTurn(nextGuessDto.senderId);
+      } else {
+        // nextGuessDto.senderId가 없으면 현재 플레이어 목록에서 다음 플레이어 찾기
+        const currentPlayerId = useGameStore.getState().currentPlayer?.id;
+        if (currentPlayerId) {
+          const currentIndex = playerList.findIndex(
+            (p) => p.id === currentPlayerId
+          );
+          const nextIndex = (currentIndex + 1) % playerList.length;
+          const nextPlayer = playerList[nextIndex];
+          console.log(
+            "RESPOND_QUESTION 후 자동으로 다음 플레이어로 턴 변경:",
+            nextPlayer.id
+          );
+          nextTurn(nextPlayer.id);
+        }
+      }
       break;
     }
 

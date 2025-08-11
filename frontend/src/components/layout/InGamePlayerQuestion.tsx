@@ -6,10 +6,36 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import QnAButtonGroup from "../buttons/QnAButtonGroup";
+import { TimerLeft } from "../timer/Timer";
 import useGameStore from "@/stores/gameStore";
 
 const InGamePlayerQuestion = () => {
   const currentQuestion = useGameStore((state) => state.currentQuestion);
+
+  // 방장의 게임 상태에 따른 메시지와 타이머 표시 로직
+  const getHostGameStatusInfo = () => {
+    if (!currentQuestion) {
+      return {
+        message: "참가자의 질문을 기다리는 중...",
+        showTimer: true,
+        gameState: "waiting" as const,
+      };
+    } else if (currentQuestion.status === "PENDING") {
+      return {
+        message: "내 차례! 질문에 답을 골라보세요",
+        showTimer: true,
+        gameState: "answer" as const,
+      };
+    } else {
+      return {
+        message: "정답이 도착했어요! 정답 여부를 골라주세요!",
+        showTimer: true,
+        gameState: "judge" as const,
+      };
+    }
+  };
+
+  const { message, showTimer, gameState } = getHostGameStatusInfo();
 
   return (
     <Card className="bg-white rounded-xl border border-white/10 h-full flex flex-col p-6 gap-4">
@@ -23,6 +49,12 @@ const InGamePlayerQuestion = () => {
         </CardTitle>
       </CardHeader>
 
+      {/* 방장용 게임 상태 메시지와 타이머 */}
+      <div className="text-center">
+        <div className="text-pc-body-sm text-gray/80 mb-2">{message}</div>
+        {showTimer && <TimerLeft gameState={gameState} onComplete={() => {}} />}
+      </div>
+
       <CardContent className="flex-1 overflow-y-auto p-0">
         <Card className="bg-white/5 backdrop-blur-sm rounded-lg h-full p-4 border border-white/10">
           <span className="text-pc-body-md text-gray leading-relaxed">
@@ -34,7 +66,7 @@ const InGamePlayerQuestion = () => {
       </CardContent>
 
       <CardFooter className="p-0">
-        <QnAButtonGroup question={currentQuestion} />
+        {currentQuestion && <QnAButtonGroup question={currentQuestion} />}
       </CardFooter>
     </Card>
   );
