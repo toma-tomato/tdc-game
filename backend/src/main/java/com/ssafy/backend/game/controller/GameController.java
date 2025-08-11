@@ -93,6 +93,9 @@ public class GameController {
             AnswerResultDto result = gameService.respondToQuestion(roomId, answerRequestDto, userId);
             log.info("답변 제출 성공");
 
+            // 전체 남은 질문 개수를 braodcast -> 사용자 UI는 바뀌면 안됨
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "REMAINING_QUESTIONS", result.getRemainingQuestions());
+
             // 답변 정보를 모든 사용자 채팅에 broadcast
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_QUESTION",
                     AnswerResponseDto.builder().qnA(result.getQnA()).nextGuessDto(result.getNextGuessDto()).build());
