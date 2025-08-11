@@ -16,6 +16,7 @@ const useRoomStore = create<RoomStoreType>()(
       chattings: [],
       nextChatlogId: 0,
       timeLimit: 0, // 분 기준
+      roomEntryTime: null, // 방 입장 시간
 
       // 방 입장
       setRoom: (roomData) =>
@@ -27,6 +28,7 @@ const useRoomStore = create<RoomStoreType>()(
           hostId: roomData.hostId,
           players: roomData.participants,
           timeLimit: roomData.timeLimit,
+          roomEntryTime: Date.now(),
         })),
 
       // 방 퇴장
@@ -40,7 +42,9 @@ const useRoomStore = create<RoomStoreType>()(
           players: [],
           chattings: [],
           nextChatlogId: 0,
+          roomEntryTime: null,
         })),
+        
 
       // 다른 플레이어 입장
       joinPlayer: (newPlayer, currentPlayers) =>
@@ -80,13 +84,12 @@ const useRoomStore = create<RoomStoreType>()(
       // 채팅 내역 추가
       addChatting: (username, content, timestamp) =>
         set((state) => {
-          const isDuplicate = state.chattings.some(
-            (c) =>
-              c.user === username &&
-              c.content === content &&
-              c.timestamp === timestamp
-          );
-          if (isDuplicate) return state;
+          const prev = state.chattings[state.chattings.length - 1];
+
+          // 직전 메시지와 user+content가 같으면 추가 안 함
+          if (prev && prev.user === username && prev.content === content) {
+            return state;
+          }
 
           const newChatLog: ChatLog = {
             id: state.nextChatlogId,
@@ -96,10 +99,14 @@ const useRoomStore = create<RoomStoreType>()(
           };
 
           return {
-            chattings: [...state.chattings, newChatLog],
+            chattings: [...state.chattings, newChatLog].sort(
+              (a, b) =>
+                new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+            ),
             nextChatlogId: state.nextChatlogId + 1,
           };
         }),
+      
 
       // 채팅 내역 초기화
       clearChattings: () =>
@@ -153,6 +160,13 @@ const useRoomStore = create<RoomStoreType>()(
         const state = get();
         return state.players.length >= 2;
       },
+
+      // 방 체류 시간 계산
+      getRoomStayDuration: () => {
+        const state = get();
+        if (!state.roomEntryTime) return 0;
+        return Math.floor((Date.now() - state.roomEntryTime) / 1000);
+      },
     }),
     {
       name: "room-storage", // localStorage key
@@ -165,6 +179,7 @@ const useRoomStore = create<RoomStoreType>()(
         players: state.players,
         hostId: state.hostId,
         timeLimit: state.timeLimit,
+        roomEntryTime: state.roomEntryTime,
         // 채팅은 기록 보존 X
       }),
     }

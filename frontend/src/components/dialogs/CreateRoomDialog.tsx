@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import {
   Dialog,
   DialogContent,
@@ -9,17 +8,17 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "../ui/badge";
-
 import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
 import ProblemDrawer from "../drawers/ProblemDrawer";
 // import ProblemDialog from "./ProblemDialog";
-
 import type { SelectedProblem } from "@/types/problem/problem";
 import type { CreateRoomRequest } from "@/types/room/roomRequest";
 import { sendCreateRoom } from "@/websocket/sender";
 import { useNavigate } from "react-router-dom";
 import useRoomStore from "@/stores/roomStore";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const CreateRoomDialog = () => {
   const [selectedProblem, setSelectedProblem] =
@@ -39,6 +38,15 @@ const CreateRoomDialog = () => {
 
   // 방 생성 핸들러
   const handleCreateRoom = () => {
+    // 🎯 방 생성 시도 추적
+    track("room_create_attempted", {
+      max_players: parseInt(maxPlayers),
+      time_limit_minutes: parseInt(timeLimit),
+      problem_type: selectedProblem?.problemType === "ORIGINAL" ? "existing" : "custom",
+      problem_id: selectedProblem?.problemId,
+      timestamp: getKoreanTimestamp(),
+    });
+
     if (!selectedProblem || !maxPlayers || !timeLimit) {
       alert("모든 정보를 입력해주세요.");
       return;
@@ -53,9 +61,17 @@ const CreateRoomDialog = () => {
 
     try {
       console.log("방 생성 데이터:", roomData);
+      // 🎯 방 생성 성공 추적
+      track("room_created", {
+        max_players: parseInt(maxPlayers),
+        time_limit_minutes: parseInt(timeLimit),
+        problem_type: selectedProblem.problemType === "ORIGINAL" ? "existing" : "custom",
+        room_title_length: selectedProblem.title.length,
+        creation_duration_seconds: 0, // 필요시 측정
+        timestamp: getKoreanTimestamp(),
+      });
 
       setCreating(true);
-      // 실제 API 호출 로직 필요
       sendCreateRoom(Number(maxPlayers), Number(timeLimit), {
         problemId: String(selectedProblem.problemId),
         problemType: selectedProblem.problemType,
@@ -63,6 +79,12 @@ const CreateRoomDialog = () => {
 
       handleCloseDialog();
     } catch (error) {
+      track("room_create_failed", {
+        failure_reason: "api_error",
+        error_message: error.message,
+        timestamp: getKoreanTimestamp(),
+      });
+      
       console.error("사건 파일 생성 실패:", error);
       alert("사건 파일 생성에 실패했습니다.");
     }
