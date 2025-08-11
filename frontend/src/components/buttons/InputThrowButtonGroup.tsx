@@ -12,16 +12,12 @@ interface InputThrowButtonGroupProps {
   contentInput: string;
   setContentInput: (value: string) => void;
   isMyTurn: boolean;
-  currentQuestion?: any; // currentQuestion 상태 추가
-  isButtonEnabled?: boolean; // 버튼 활성화 여부
 }
 
 const InputThrowButtonGroup = ({
   contentInput,
   setContentInput,
   isMyTurn,
-  currentQuestion,
-  isButtonEnabled = true,
 }: InputThrowButtonGroupProps) => {
   const roomId = useRoomStore((state) => state.roomId);
   const addInteraction = useGameStore((state) => state.addInteraction);
@@ -36,7 +32,8 @@ const InputThrowButtonGroup = ({
 
   // 현재 사용자의 정보 찾기
   const currentPlayer = players.find((player) => player.id === myId);
-  const currentAnswerAttempts = currentPlayer?.answerAttempts || 0;
+  // 스토어에는 '남은 시도 수'를 저장 (3 → 0 차감)
+  const remainingAnswerAttempts = currentPlayer?.answerAttempts ?? 3; // 초기값 3
 
   useEffect(() => {
     if (currentTimer > 0 && turnStartTime === null) {
@@ -74,15 +71,17 @@ const InputThrowButtonGroup = ({
     onAddHistory((content) => {
       sendQuestion(roomId, content);
       addInteraction("QUESTION", myId, content);
+      // remainingQuestions 차감은 QUESTION 이벤트 수신 시 지에서 처리
     });
     
     setTurnStartTime(null);
   };
 
   const handleGuessSubmit = () => {
-    // 현재 플레이어의 정답 시도 횟수 업데이트
+    // 현재 플레이어의 정답 시도 '남은 수' 차감 (최소 0으로 캡)
     if (currentPlayer) {
-      updatePlayerAnswerAttempts(myId, currentAnswerAttempts + 1);
+      const nextAttempts = Math.max(0, remainingAnswerAttempts - 1);
+      updatePlayerAnswerAttempts(myId, nextAttempts);
     }
 
     // 🎯 정답 제출 추적 (핵심 게임 완주 지표)
@@ -115,6 +114,10 @@ const InputThrowButtonGroup = ({
 
   const buttons: PlayAction[] = [
     {
+      buttonLabel: "차례 넘기기",
+      onClick: handleTurnPass,
+    },
+    {
       buttonLabel: (
         <>
           질문하기 (
@@ -131,23 +134,19 @@ const InputThrowButtonGroup = ({
         <>
           정답 제출 (
           <span className="text-point-400 font-ownglyph">
-            {3 - currentAnswerAttempts}
+            {remainingAnswerAttempts}
           </span>
           /{"  "}3{" "})
         </>
       ),
       onClick: handleGuessSubmit,
     },
-    {
-      buttonLabel: "차례 넘기기",
-      onClick: handleTurnPass,
-    },
   ];
 
   const buttonStyles = [
+    "bg-gray-500/30 border-gray-400/50 hover:bg-gray-500/50 hover:border-gray-400/70 text-black",
     "bg-yellow-500/30 border-yellow-400/50 hover:bg-yellow-500/50 hover:border-yellow-400/70 text-black",
     "bg-green-500/30 border-green-400/50 hover:bg-green-500/50 hover:border-green-400/70 text-black",
-    "bg-gray-500/30 border-gray-400/50 hover:bg-gray-500/50 hover:border-gray-400/70 text-black",
   ];
 
   return (
@@ -159,8 +158,9 @@ const InputThrowButtonGroup = ({
           className={`flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
           onClick={keys.onClick}
           disabled={
-            index === 0 || index === 2 ? !isButtonEnabled : 
-            index === 1 ? currentAnswerAttempts >= 3 : false
+            index === 2
+              ? false // 정답 제출 버튼은 항상 활성화
+              : !isMyTurn // 질문하기/차례 넘기기는 본인 턴이 아닐 때 비활성화
           }
         >
           {keys.buttonLabel}

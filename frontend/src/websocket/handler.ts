@@ -663,7 +663,8 @@ export function onRoom(response: WebsocketResponse) {
           name: player.nickname,
           isHost: player.role === "HOST",
           status: "PLAYING",
-          answerAttempts: player.answerAttempts,
+          // FE에서는 '남은 시도 수'(3→0 차감) 방식으로 저장
+          answerAttempts: 3, // 초기값 3 (정답 제출 가능 횟수)
         })),
         gameData.gameStatus.remainingQuestions,
         gameData.gameStatus.totalQuestions,
@@ -785,6 +786,13 @@ export function onChat(response: WebsocketResponse) {
 
     // 질문 응답 수신
     case "QUESTION":
+      // 다른 참가자들도 질문 횟수 차감 동기화
+      const currentRemainingQuestions = useGameStore.getState().remainingQuestions;
+      if (currentRemainingQuestions > 0) {
+        useGameStore.getState().updateRemainingQuestions(currentRemainingQuestions - 1);
+        console.log("질문 수신 - 다른 참가자 remainingQuestions 동기화:", currentRemainingQuestions - 1);
+      }
+      
       addChatting(
         getPlayerName(payload.questionRequestDto.senderId),
         payload.questionRequestDto.question,
@@ -818,12 +826,7 @@ export function onChat(response: WebsocketResponse) {
         new Date().toISOString()
       );
 
-      // 질문 답변 완료 시 remainingQuestions 감소
-      const currentRemainingQuestions = useGameStore.getState().remainingQuestions;
-      if (currentRemainingQuestions > 0) {
-        useGameStore.getState().updateRemainingQuestions(currentRemainingQuestions - 1);
-        console.log("질문 답변 완료 - remainingQuestions 감소:", currentRemainingQuestions - 1);
-      }
+      // remainingQuestions 차감은 질문 제출 시점에서 처리 (중복 차감 방지)
 
       // currentQuestion을 정리하여 질문 제출자의 UI 상태 업데이트
       const { clearCurrentQuestion, addHistory } = useGameStore.getState();

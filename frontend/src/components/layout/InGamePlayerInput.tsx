@@ -1,6 +1,5 @@
 import {
   Card,
-  CardContent,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -8,7 +7,6 @@ import {
 import InputThrowButtonGroup from "../buttons/InputThrowButtonGroup";
 import { Textarea } from "@/components/ui/textarea";
 import { useState, useMemo, useCallback, useEffect } from "react";
-import useProblemStore from "@/stores/problemStore";
 import { TimerLeft } from "../timer/Timer";
 import useRoomStore from "@/stores/roomStore";
 import useGameStore from "@/stores/gameStore";
@@ -17,9 +15,9 @@ import { sendTurnOver } from "@/websocket/sender";
 
 const InGamePlayerInput = () => {
   const roomId = useRoomStore((s) => s.roomId);
-  const ProblemContent = useProblemStore((state) => state.content);
   const [contentInput, setContentInput] = useState("");
   const [forceUpdate, setForceUpdate] = useState(0); // 강제 업데이트를 위한 상태
+  
 
   // 게임 상태를 하나의 selector로 가져오기 (re-rendering 문제 해결)
   // 전체 게임 상태를 구독하여 변경사항을 확실히 감지
@@ -167,8 +165,8 @@ const InGamePlayerInput = () => {
 
   // 입력 UI 표시 여부 결정
   const showInputUI = useMemo(() => {
-    if (isMyTurn && !currentQuestion) {
-      // 내 턴이고 질문이 없는 경우 - 질문 입력 UI 표시
+    if (isMyTurn) {
+      // 내 턴이면 항상 입력 UI 표시 (질문 대기 상태 포함)
       return true;
     } else if (!isMyTurn && currentQuestion && currentQuestion.status === "PENDING" && isHost) {
       // 방장이고 다른 사람의 질문에 답변하는 경우 - 답변 입력 UI 표시
@@ -183,30 +181,22 @@ const InGamePlayerInput = () => {
     return false;
   }, [isMyTurn, currentQuestion, isHost]);
   
-  // 버튼 활성화 여부 결정
-  const isButtonEnabled = useMemo(() => {
-    if (isMyTurn && !currentQuestion) {
-      // 내 턴이고 질문이 없는 경우 - 활성화
-      return true;
-    } else if (!isMyTurn && currentQuestion && currentQuestion.status === "PENDING" && isHost) {
-      // 방장이고 다른 사람의 질문에 답변하는 경우 - 활성화
-      return true;
-    }
-    return false;
-  }, [isMyTurn, currentQuestion, isHost]);
+  // 버튼 활성화 여부는 각 버튼 컴포넌트에서 처리
 
   return (
     <Card className="bg-white rounded-xl border border-white/10 h-full flex flex-col p-6 gap-4">
       <CardHeader className="p-0">
         <CardTitle className="text-pc-title-sm font-semibold text-gray font-ownglyph">
-          <Card className="bg-white/5 backdrop-blur-sm rounded-lg p-4 border border-white/10 font-ownglyph">
+          <Card className={`backdrop-blur-sm rounded-lg p-4 border border-white/10 font-ownglyph ${
+            isMyTurn ? "bg-point-200/30" : "bg-white/5"
+          }`}>
             {isMyTurn ? "내 차례!" : `${currentPlayer?.name}의 차례`}
           </Card>
         </CardTitle>
       </CardHeader>
 
       {/* 게임 상태 메시지 */}
-      <div className="text-center py-4">
+      <div className="text-center">
         <div className="text-pc-body-lg text-gray font-medium">
           {message}
         </div>
@@ -224,7 +214,7 @@ const InGamePlayerInput = () => {
           </div>
         )}
 
-        {/* 입력 영역 */}
+        {/* 입력 영역 - 원래대로 복원 */}
         {showInputUI && (
           <>
             <Textarea
@@ -241,8 +231,6 @@ const InGamePlayerInput = () => {
               contentInput={contentInput}
               setContentInput={setContentInput}
               isMyTurn={isMyTurn}
-              currentQuestion={currentQuestion}
-              isButtonEnabled={isButtonEnabled}
             />
           </>
         )}
