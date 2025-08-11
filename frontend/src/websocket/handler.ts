@@ -58,11 +58,11 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 질문 수신 (방장)
     case "QUESTION_SEND":
-      addInteraction(
-        "QUESTION",
-        payload.questionRequestDto.senderId,
-        payload.questionRequestDto.question
-      );
+      // addInteraction(
+      //   "QUESTION",
+      //   payload.questionRequestDto.senderId,
+      //   payload.questionRequestDto.question
+      // );
       break;
 
     // 추리한 정답 수신 (방장)
@@ -72,20 +72,20 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 질문 이후 가장 오래된 정답 시도 수신 (방장)
     case "RESPOND_QUESTION": {
-      const next = payload.nextGuessDto;
-      if (next && next.senderId && next.guess) {
-        addInteraction("GUESS", next.senderId, next.guess);
-      }
+      // const next = payload.nextGuessDto;
+      // if (next && next.senderId && next.guess) {
+      //   addInteraction("GUESS", next.senderId, next.guess);
+      // }
       break;
     }
 
     // 정답 채점 이후, 다음 정답 시도 수신 (방장)
     // 전체에게 결과 채팅 후, 개인에 전달되는 다음 시도 or turn
     case "RESPOND_GUESS": {
-      const next = payload;
-      if (next.senderId && next.guess) {
-        addInteraction("GUESS", next.senderId, next.guess);
-      }
+      // const next = payload;
+      // if (next.senderId && next.guess) {
+      //   addInteraction("GUESS", next.senderId, next.guess);
+      // }
       break;
     }
 
