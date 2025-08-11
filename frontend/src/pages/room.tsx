@@ -22,6 +22,21 @@ const RoomPage = () => {
   // 중복 전송 방지 가드 코드
   const joinedRef = useRef(false);
 
+  // 방 새로고침 차단 (브라우저 새로고침은 가능)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // F5 또는 Ctrl+R 차단
+      if (e.key === "F5" || (e.ctrlKey && e.key === "r")) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   useEffect(() => {
     if (!client || !client.connected || !roomId) return;
 

@@ -15,6 +15,7 @@ export function onPersonalGame(response: WebsocketResponse) {
   const addInteraction = useGameStore.getState().addInteraction;
   const nextTurn = useGameStore.getState().nextTurn;
 
+  console.log(payload);
   switch (response.eventType) {
     // 질문 수신 (방장)
     case "QUESTION_SEND":
@@ -510,6 +511,7 @@ export function onRoom(response: WebsocketResponse) {
     useGameStore.getState();
   const myId = useUserStore.getState().userId;
 
+  console.log(payload);
   switch (response.eventType) {
     // 게임 시작
     case "GAME_STARTED": {
@@ -613,6 +615,7 @@ export function onChat(response: WebsocketResponse) {
     }
   };
 
+  console.log(payload);
   switch (response.eventType) {
     // 상호 대화 정보 수신
     case "CHAT":
