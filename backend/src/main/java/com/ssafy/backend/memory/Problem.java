@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -21,4 +22,5 @@ public class Problem {
     private final Long creatorId;
     private final String nickname;
     private final Source source;
+    private final LocalDateTime createdAt;
 }

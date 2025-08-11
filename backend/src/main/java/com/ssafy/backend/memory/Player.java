@@ -15,15 +15,21 @@ public class Player {
     private final String nickname;
 
     private PlayerRole role; // HOST, PARTICIPANT
-    private PlayerState state; // READY, PLAYING, DISCONNECTED
+    private PlayerState state; // READY, gitPLAYING, DISCONNECTED
     private ReadyState readyState; // READY, WAITING
     private int answerAttempts = 3;  // 남은 정답 시도 횟수
+    private int noResponseCount = 0; // 응답없음 횟수
 
     public synchronized void decrementAnswerAttempt() {
         if (answerAttempts <= 0) {
             throw new IllegalStateException("정답 시도 횟수를 초과했습니다.");
         }
         answerAttempts--;
+    }
+
+    // 응답 없음 횟수 증가
+    public synchronized void incrementNoResponseCount() {
+        this.noResponseCount++;
     }
 
     // 준비 상태 토글 메서드

@@ -2,6 +2,8 @@ package com.ssafy.backend.game.controller;
 
 import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.service.GameService;
+import com.ssafy.backend.game.service.GameTimerService;
+import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import com.ssafy.backend.websocket.util.WebSocketUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +24,8 @@ public class GameController {
 
     private final GameService gameService;
     private final WebSocketNotificationService webSocketNotificationService;
+    private final RoomRepository roomRepository;
+    private final GameTimerService gameTimerService;
 
     /**
      * 게임 시작
@@ -104,7 +108,6 @@ public class GameController {
                     "RESPOND_QUESTION",
                     AnswerResponseDto.builder().qnA(result.getQnA()).nextGuessDto(result.getNextGuessDto()).build());
 
-            // todo; turn 넘기기 동작 -> players 전체 리스트와 현재 턴을 보내야 하는지
             // 남은 정답 시도가 없으면 turn pass
             if (!result.getHasRemainGuess()) {
                 // 현재 유저에게 다음 턴 알림
@@ -113,6 +116,9 @@ public class GameController {
                 // 다음 턴 유저에게 다음 턴 알림
                 webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN",
                         result.getNextTurnDto()); // 남은 정답 시도
+                // 모두에게 턴 변경 알림
+                webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN",
+                        result.getNextTurnDto());
             }
 
             log.info("답변에 대하여 질문={}, 답={}, 정답시도 리스트={}", result.getQnA().getQuestion(), result.getQnA().getAnswer(), result.getNextGuessDto().getGuess());
@@ -132,14 +138,15 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            ChatResponseDto result = gameService.sendGuess(roomId, guessRequestDto, userId);
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            ChatResponseDto result = gameService.sendGuess(roomId, guessRequestDto, userId, nickname);
             log.info("정답 시도 제출 성공");
 
             // 정답 시도자에게 알림
             webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND", result);
 
             // 정답 시도를 모든 사용자 채팅에 broadcast
-            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_GUESS", result);
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "GUESS_SEND", result);
 
             log.info("정답 시도 senderId={}, message={}", result.getSenderId(), result.getMessage());
         } catch (Exception e) {
@@ -158,7 +165,8 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            JudgeResultDto result = gameService.respondToGuess(roomId, judgeRequestDto, userId);
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            JudgeResultDto result = gameService.respondToGuess(roomId, judgeRequestDto, userId, nickname);
             log.info("정답 판정(채점) 성공");
 
             // 정답 판정(채점) 결과를 모든 사용자 채팅에 broadcast
@@ -176,11 +184,19 @@ public class GameController {
                             result.getGuessDto()); // 남은 정답 시도
                     log.debug("남은 정답 시도: guess={}", result.getGuessDto());
                 } else {
+                    // 출제자에게 남은 정답 시도 없음을 알림
+                    webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND",
+                            AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build()); // 남은 정답 시도 없음
+
+
                     // 현재 유저에게 다음 턴 알림
                     webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
                             result.getNextTurnDto()); // 남은 정답 시도
                     // 다음 턴 유저에게 다음 턴 알림
                     webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN",
+                            result.getNextTurnDto());
+                    // 모두에게 턴 변경 알림
+                    webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN",
                             result.getNextTurnDto()); // 남은 정답 시도
                     log.debug("다음 차례: nextId={}", result.getNextTurnDto().getNextPlayerId());
                 }
@@ -201,7 +217,8 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            ChatResponseDto result = gameService.sendChat(roomId, chatRequestDto, userId);
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            ChatResponseDto result = gameService.sendChat(roomId, chatRequestDto, userId, nickname);
             // 모든 사용자 채팅에 broadcast
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "CHAT", result);
             log.info("chat: {}, {}, {}, {}", result.getSenderId(), result.getNickname(), result.getMessage(), result.getTimestamp());
@@ -215,18 +232,21 @@ public class GameController {
      */
     @Operation(description = "턴 패스 혹은 시간 초과")
     @MessageMapping("/games/{roomId}/pass-turn")
-    public void passTurn(@DestinationVariable Long roomId, SimpMessageHeaderAccessor headerAccessor) {
+    public void passTurn(@DestinationVariable Long roomId, @Payload PassTurnRequestDto passTurnRequestDto, SimpMessageHeaderAccessor headerAccessor) {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            NextTurnDto result = gameService.passTurn(roomId, userId);
+            NextTurnDto result = gameService.passTurn(roomId, passTurnRequestDto, userId);
             // 현재 유저에게 다음 턴 알림
             webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
                     result); // 남은 정답 시도
             // 다음 턴 유저에게 다음 턴 알림
             webSocketNotificationService.sendToUser(result.getNextPlayerId(), "/queue/game", "NEXT_TURN",
+                    result);
+
+            // 모두에게 턴 변경 알림
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN",
                     result); // 남은 정답 시도
-            log.debug("다음 차례: nextId={}", result.getNextPlayerId());
         } catch (Exception e) {
             webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }

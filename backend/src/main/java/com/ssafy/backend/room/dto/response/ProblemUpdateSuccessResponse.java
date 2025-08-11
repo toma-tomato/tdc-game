@@ -24,7 +24,7 @@ public class ProblemUpdateSuccessResponse {
                     .content(problem.getContent())
                     .answer(includeAnswer ? problem.getAnswer() : null)
                     .genres(problem.getGenre())
-                    .difficulty(problem.getDifficulty().name())
+                    .difficulty(problem.getDifficulty())
                     .creator(RoomResponse.ProblemResponse.CreatorInfo.builder()
                             .id(problem.getCreatorId().toString())
                             .nickname(problem.getNickname())
