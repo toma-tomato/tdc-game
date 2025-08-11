@@ -5,6 +5,8 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/shadcn/utils";
 import TDC_image from "@/assets/TDC_image.svg";
 import { useNavigate } from "react-router-dom";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 interface RealTimeRankingProps {
   limit?: number;
@@ -24,6 +26,15 @@ const RealTimeRanking = ({
   const navigate = useNavigate();
 
   const fetchRanking = async () => {
+    // 초기 로딩이 아닌 경우만 새로고침 추적
+    if (!loading) {
+      track("ranking_refreshed", {
+        refresh_method: "manual_button",
+        current_rankings_count: ranks.length,
+        timestamp: getKoreanTimestamp(),
+      });
+    }
+
     setLoading(true);
     setError(null);
 
@@ -49,6 +60,13 @@ const RealTimeRanking = ({
   };
 
   useEffect(() => {
+    track("page_viewed", {
+      page_name: "rankings",
+      previous_page: document.referrer ? "unknown" : "main",
+      view_source: "direct_access",
+      timestamp: getKoreanTimestamp(),
+    });
+
     fetchRanking();
 
     if (autoRefresh) {

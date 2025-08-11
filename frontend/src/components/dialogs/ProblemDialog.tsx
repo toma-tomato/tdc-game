@@ -82,16 +82,6 @@ const ProblemDialog = ({
   };
 
   const handleCustomSubmit = (customData: SelectedProblem) => {
-    // 🎯 창작 문제 생성 추적
-    track("problem_custom_created", {
-      problem_title_length: customData.title.length,
-      problem_content_length: customData.content.length,
-      answer_length: customData.answer.length,
-      genres_count: customData.genres.length,
-      selected_difficulty: customData.difficulty?.toLowerCase(),
-      timestamp: getKoreanTimestamp(),
-    });
-
     onProblemSelect(customData);
     setIsOpen(false);
   };
