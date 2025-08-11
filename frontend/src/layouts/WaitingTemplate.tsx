@@ -7,12 +7,26 @@ import PlayerButtonSet from "@/components/buttons/PlayerButtonSet";
 import useUserStore from "@/stores/userStore";
 import useRoomStore from "@/stores/roomStore";
 import HostAcceptDialog from "@/components/dialogs/TransferHostDialog";
+import { useEffect } from "react";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 function WaitingTemplate() {
   const players = useRoomStore((state) => state.players);
+  const roomId = useRoomStore((state) => state.roomId);
   const myUserId = useUserStore((state) => state.userId);
-  const isHost =
-    players.find((player) => player.id === myUserId)?.isHost ?? false;
+  const isHost = players.find((player) => player.id === myUserId)?.isHost ?? false;
+
+  // 🎯 대기방 진입 추적
+  useEffect(() => {
+    track("game_waiting_room_entered", {
+      is_host: isHost,
+      current_players_count: players.length,
+      problem_selected: true, // 문제가 선택된 상태로 대기방 진입
+      room_id: roomId,
+      timestamp: getKoreanTimestamp(),
+    });
+  }, [isHost, players.length, roomId]);
 
   return (
     <div className="min-h-screen bg-primary flex flex-col">

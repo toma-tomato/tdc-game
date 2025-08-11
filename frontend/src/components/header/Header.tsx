@@ -41,12 +41,10 @@ const Header = () => {
   };
 
   const handleNavigateToLobby = () => {
-    // 🎯 로비 접근 추적
-    track("room_list_viewed", {
-      total_rooms_count: 0, // 실제 방 수로 교체 필요
-      waiting_rooms_count: 0,
-      playing_rooms_count: 0,
-      view_source: "header_navigation",
+    track("page_navigation", {
+      from_page: location.pathname.replace("/", "") || "main",
+      to_page: "profile",
+      navigation_method: "header_link",
       timestamp: getKoreanTimestamp(),
     });
 

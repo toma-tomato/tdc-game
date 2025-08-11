@@ -1,6 +1,20 @@
 import RealTimeRanking from "@/components/ranking/RealTimeRanking";
+import { useEffect } from "react";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const RankingTemplate = () => {
+  // 🎯 랭킹 페이지 조회 추적
+  useEffect(() => {
+    track("page_viewed", {
+      page_name: "rankings",
+      previous_page: document.referrer ? "unknown" : "main",
+      view_source: "direct_access",
+      timestamp: getKoreanTimestamp(),
+    });
+  }, []);
+
+
   return (
     <div className=" bg-primary pt-10">
       {/* <div className="text-center py-1 px-4">
