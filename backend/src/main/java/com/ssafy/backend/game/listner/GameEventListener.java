@@ -56,6 +56,13 @@ public class GameEventListener {
 //    }
     @EventListener
     public void handleGameEnd(EndResponseDto endResponseDto) {
+        // playTime 설정
+        String playTime = gameTimerService.getElapsedTimeFormatted(endResponseDto.getRoomId());
+        endResponseDto.setPlayTime(playTime);
+
+        // 타이머 삭제
+        gameTimerService.cancelGameTimer(endResponseDto.getRoomId());
+
         // 게임 종료 브로드캐스트
         webSocketNotificationService.sendToTopic("/topic/games/" + endResponseDto.getRoomId(), "END_GAME",
                 endResponseDto);
