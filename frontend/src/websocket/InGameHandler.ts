@@ -3,16 +3,17 @@ import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
+const {addChatting, updateRoomStatus} = useRoomStore.getState();
+const openAnswer = useProblemStore.getState().openAnswer;
+const { gameStart, gameOver, nextTurn, addInteraction, addHistory } =
+  useGameStore.getState();
+
 // 방 내부 정보 WS 전체 수신
 // /topic/games/${roomId}
 export function onRoom(response: WebsocketResponse) {
   console.log("Room Msg: ", response.eventType);
 
   const payload = response.payload;
-  const updateRoomStatus = useRoomStore.getState().updateRoomStatus;
-  const addChatting = useRoomStore.getState().addChatting;
-  const openAnswer = useProblemStore.getState().openAnswer;
-  const { gameStart, gameOver, nextTurn } = useGameStore.getState();
 
   console.log(payload);
   switch (response.eventType) {
@@ -63,15 +64,7 @@ export function onRoom(response: WebsocketResponse) {
 
     // 턴 넘기기 수신 (모든 참가자)
     case "NEXT_TURN":
-      console.log("NEXT_TURN 브로드캐스트 이벤트 수신:", {
-        nextPlayerId: payload.nextPlayerId,
-        nextPlayerNickname: payload.nextPlayerNickname,
-        currentState: useGameStore.getState(),
-      });
       nextTurn(payload.nextPlayerId);
-      console.log("NEXT_TURN 브로드캐스트 처리 완료:", {
-        newCurrentPlayer: useGameStore.getState().currentPlayer,
-      });
       break;
   }
 }
@@ -83,10 +76,6 @@ export function onChat(response: WebsocketResponse) {
 
   const payload = response.payload;
   const playerList = useGameStore.getState().players;
-  const addChatting = useRoomStore.getState().addChatting;
-  const addInteraction = useGameStore.getState().addInteraction;
-  const nextTurn = useGameStore.getState().nextTurn;
-  // 임시 Interaction 추가 코드
 
   const getPlayerName = (id: number): string =>
     playerList.find((player) => player.id === id)?.name ?? "Unknown";
@@ -280,8 +269,6 @@ export function onHistory(response: WebsocketResponse) {
   const payload = response.payload;
   console.log("History Msg: ", response.eventType);
 
-  const addHistory = useGameStore.getState().addHistory;
-
   addHistory(
     response.eventType as "QUESTION" | "GUESS",
     payload.questionerId,
@@ -296,49 +283,9 @@ export function onPersonalGame(response: WebsocketResponse) {
   console.log("Personal Msg: ", response.eventType);
 
   const payload = response.payload;
-  const addInteraction = useGameStore.getState().addInteraction;
-  const nextTurn = useGameStore.getState().nextTurn;
 
   console.log(payload);
   switch (response.eventType) {
-    // 방 입장 (개인)
-    case "ROOM_JOINED": {
-      const problem = payload.problem;
-
-      // // 방 정보 설정
-      setRoom({
-        ...payload,
-        participants: payload.players.map((player: any) => ({
-          id: player.userId,
-          name: player.nickname,
-          isHost: player.role === "HOST",
-          status: player.state,
-        })),
-        numPlayers: payload.currentPlayers,
-      });
-      // 문제 정보 설정 (참가자 기준)
-      joinAsPlayer({
-        ...problem,
-        answer: "",
-        createdBy: problem.creator.nickname,
-        problemType: problem.source, // 추후 AI 추가 예정
-      });
-
-      console.log(useRoomStore.getState().roomId);
-      console.log(useRoomStore.getState().players);
-      console.log(useProblemStore.getState().title);
-      console.log(useProblemStore.getState().answer);
-
-      break;
-    }
-
-    // 준비 상태 내용 (참가자)
-    case "READY_STATUS_CHANGED":
-      // if (payload.success && payload.userId === myUserId) {
-      //   useRoomStore.getState().toggleReady(myUserId);
-      // }
-      break;
-
     // 질문 수신 (방장)
     case "QUESTION_SEND":
       // addInteraction(

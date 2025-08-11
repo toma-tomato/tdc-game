@@ -7,15 +7,25 @@ import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 import { type User } from "@/types/user";
 
+const getRoomList = useLobbyStore.getState().getRoomList;
+const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
+const {
+  setRoom,
+  resetRoom,
+  joinPlayer,
+  leavePlayer,
+  updateHost,
+  newHost,
+  addChatting,
+  updatePlayerStatus,
+  updateSetting,
+} = useRoomStore.getState();
 
 // 방 설정 개인 WS 수신
 // /user/queue/room
 export function onRoomSetting(response: WebsocketResponse) {
   console.log("Room status Changed: ", response.eventType);
   const payload = response.payload;
-  const getRoomList = useLobbyStore.getState().getRoomList;
-  const { setRoom, resetRoom, updateSetting } = useRoomStore.getState();
-  const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
 
   switch (response.eventType) {
     // 방 목록 전체 수신
@@ -162,16 +172,6 @@ export function onRoomSetting(response: WebsocketResponse) {
 export function onWaitingRoom(response: WebsocketResponse) {
   console.log("Waiting Msg: ", response.eventType);
   const payload = response.payload;
-  const { joinAsPlayer } = useProblemStore.getState();
-  const {
-    joinPlayer,
-    leavePlayer,
-    updateHost,
-    newHost,
-    addChatting,
-    updatePlayerStatus,
-    updateSetting,
-  } = useRoomStore.getState();
 
   console.log(payload);
 
@@ -309,6 +309,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
       addChatting("system", `방장이 변경되었습니다.`, new Date().toISOString());
       break;
     }
+    
     // 준비 상태 업데이트
     case "ROOM_READY_STATUS_UPDATED":
       updatePlayerStatus(
