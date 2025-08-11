@@ -140,7 +140,7 @@ export function sendJudgement(
 }
 
 // 턴 넘기기 발신 WS
-export function sendTurnOver(roomId: number, passTurnReason: string) {
+export function sendTurnOver(roomId: number, passTurnReason: "TIMEOUT" | "MANUAL") {
   console.log("차례 넘기기 메시지 전송:", {
     roomId,
     destination: `/app/games/${roomId}/pass-turn`,

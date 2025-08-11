@@ -1,13 +1,7 @@
 import useWebsocketStore from "@/stores/useWebSocketStore";
-import {
-  onChat,
-  onLobby,
-  onPersonalGame,
-  onRoomSetting,
-  onHistory,
-  onRoom,
-  onWaitingRoom,
-} from "./handler";
+import { onChat, onHistory, onPersonalGame, onRoom } from "./InGameHandler";
+import { onRoomSetting, onWaitingRoom } from "./InRoomHander";
+import { onLobby } from "./LobbyHandler";
 
 // Subscription 관리 함수
 const LOBBY_TOPIC = "/topic/lobby";
