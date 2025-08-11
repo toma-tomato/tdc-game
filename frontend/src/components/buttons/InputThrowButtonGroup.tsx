@@ -4,6 +4,9 @@ import useGameStore from "@/stores/gameStore";
 import useUserStore from "@/stores/userStore";
 import type { PlayAction } from "@/types/game/game";
 import { sendAnswer, sendQuestion, sendTurnOver } from "@/websocket/sender";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import { useState, useEffect } from "react";
 
 interface InputThrowButtonGroupProps {
   contentInput: string;
@@ -17,6 +20,17 @@ const InputThrowButtonGroup = ({
   const roomId = useRoomStore((state) => state.roomId);
   const addInteraction = useGameStore((state) => state.addInteraction);
   const myId = useUserStore((state) => state.userId);
+  const gameHistory = useGameStore((state) => state.gameHistory);
+  const currentTimer = useGameStore((state) => state.currentTimer);
+  
+  const [turnStartTime, setTurnStartTime] = useState<number | null>(null);
+  const [maxTurnTime] = useState<number>(30);
+
+  useEffect(() => {
+    if (currentTimer > 0 && turnStartTime === null) {
+      setTurnStartTime(Date.now());
+    }
+  }, [currentTimer, turnStartTime]);
 
   // 채팅 추가 시 Logic
   const onAddHistory = (handlerAction: (contentInput: string) => void) => {
@@ -27,25 +41,67 @@ const InputThrowButtonGroup = ({
     }
   };
 
+  const handleQuestionSubmit = () => {
+    const responseTime = turnStartTime ? Math.round((Date.now() - turnStartTime) / 1000) : 0;
+    
+    // 🎯 질문 제출 추적 (핵심 게임 플레이 지표)
+    track("question_asked", {
+      question_number: gameHistory.filter(h => h.type === "QUESTION").length + 1,
+      question_length: contentInput.trim().length,
+      response_time_seconds: responseTime,
+      turn_time_limit_seconds: maxTurnTime,
+      timestamp: getKoreanTimestamp(),
+    });
+
+    onAddHistory((content) => {
+      sendQuestion(roomId, content);
+      addInteraction("QUESTION", myId, content);
+    });
+    
+    setTurnStartTime(null);
+  };
+
+  const handleGuessSubmit = () => {
+    // 🎯 정답 제출 추적 (핵심 게임 완주 지표)
+    const answerAttempts = gameHistory.filter(h => h.type === "GUESS").length;
+    const questionsAsked = gameHistory.filter(h => h.type === "QUESTION").length;
+
+    track("answer_submitted", {
+      submission_number: answerAttempts + 1,
+      answer_length: contentInput.trim().length,
+      submission_timing: "during_question_turn",
+      questions_asked_so_far: questionsAsked,
+      timestamp: getKoreanTimestamp(),
+    });
+
+    onAddHistory((content) => sendAnswer(roomId, content));
+  };
+
+  const handleTurnPass = () => {
+    // 🎯 질문 턴 패스 추적 (게임 플레이 패턴 분석)
+    track("question_turn_passed", {
+      pass_type: "manual",
+      remaining_time_seconds: currentTimer,
+      consecutive_passes: 1,
+      timestamp: getKoreanTimestamp(),
+    });
+
+    sendTurnOver(roomId);
+    setTurnStartTime(null);
+  };
+
   const buttons: PlayAction[] = [
     {
       buttonLabel: "질문하기",
-      onClick: () =>
-        onAddHistory((content) => {
-          sendQuestion(roomId, content);
-          // 질문을 보낸 후 바로 currentQuestion으로 설정
-          addInteraction("QUESTION", myId, content);
-        }),
+      onClick: handleQuestionSubmit,
     },
     {
       buttonLabel: "정답 제출",
-      onClick: () => onAddHistory((content) => sendAnswer(roomId, content)),
+      onClick: handleGuessSubmit,
     },
     {
       buttonLabel: "차례 넘기기",
-      onClick: () => {
-        sendTurnOver(roomId);
-      },
+      onClick: handleTurnPass,
     },
   ];
 

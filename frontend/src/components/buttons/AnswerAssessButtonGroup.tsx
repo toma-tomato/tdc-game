@@ -6,6 +6,9 @@ import {
   type PlayAction,
 } from "@/types/game/game";
 import { sendJudgement } from "@/websocket/sender";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import useGameStore from "@/stores/gameStore";
 
 interface AnswerAssessButtonGroupProps {
   question: Interaction;
@@ -16,30 +19,37 @@ const AnswerAssessButtonGroup = ({
 }: AnswerAssessButtonGroupProps) => {
   const roomId = useRoomStore((state) => state.roomId);
 
+  const gameHistory = useGameStore((state) => state.gameHistory);
+
+  const handleJudgement = (isCorrect: boolean) => {
+    if (question.status !== AnswerStatus.PENDING) return;
+
+    const totalQuestions = gameHistory.filter(
+      (h) => h.type === "QUESTION"
+    ).length;
+
+    track("answer_judged", {
+      is_correct: isCorrect,
+      judgment_time_seconds: 0, // 판정 시간은 즉시이므로 0
+      total_questions_when_judged: totalQuestions,
+      judgment_time_limit_seconds: 60,
+      timestamp: getKoreanTimestamp(),
+    });
+
+    const answerType = isCorrect
+      ? AnswerStatus.CORRECT
+      : AnswerStatus.INCORRECT;
+    sendJudgement(roomId, question.id, question.content, answerType);
+  };
+
   const buttons: PlayAction[] = [
     {
       buttonLabel: "맞습니다",
-      onClick: () => {
-        if (question.status === AnswerStatus.PENDING)
-          sendJudgement(
-            roomId,
-            question.id,
-            question.content,
-            AnswerStatus.CORRECT
-          );
-      },
+      onClick: () => handleJudgement(true),
     },
     {
       buttonLabel: "아닙니다",
-      onClick: () => {
-        if (question.status === AnswerStatus.PENDING)
-          sendJudgement(
-            roomId,
-            question.id,
-            question.content,
-            AnswerStatus.INCORRECT
-          );
-      },
+      onClick: () => handleJudgement(false),
     },
   ];
 
