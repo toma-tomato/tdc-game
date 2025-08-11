@@ -1,9 +1,6 @@
 import useLobbyStore from "@/stores/lobbyStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
-const { getRoomList, updateRoom, deleteRoom, createRoom } =
-  useLobbyStore.getState();
-
 // Lobby에서 WS 수신
 // /topic/lobby
 export function onLobby(response: WebsocketResponse) {
@@ -36,7 +33,7 @@ export function onLobby(response: WebsocketResponse) {
           },
         };
       });
-      getRoomList(mapedRoomList);
+      useLobbyStore.getState().getRoomList(mapedRoomList);
       break;
     }
 
@@ -62,7 +59,7 @@ export function onLobby(response: WebsocketResponse) {
             nickname: hostPlayer?.nickname || hostPlayer?.name || "알 수 없음",
           },
         };
-        updateRoom(payload.roomId, updatedRoom);
+        useLobbyStore.getState().updateRoom(payload.roomId, updatedRoom);
       }
       break;
     }
@@ -74,7 +71,7 @@ export function onLobby(response: WebsocketResponse) {
           (player: any) => player.userId === payload.hostId
         );
 
-        createRoom({
+        useLobbyStore.getState().createRoom({
           roomId: payload.roomId,
           title: payload.problem.title,
           currentPlayers: payload.currentPlayers,
@@ -96,7 +93,7 @@ export function onLobby(response: WebsocketResponse) {
     // 방 삭제됨
     case "ROOM_DELETED": {
       if (payload.roomId) {
-        deleteRoom(payload.roomId);
+        useLobbyStore.getState().deleteRoom(payload.roomId);
       }
       break;
     }
@@ -104,7 +101,7 @@ export function onLobby(response: WebsocketResponse) {
     // 방 상태 변경 (게임 시작/종료 등)
     case "ROOM_STATUS_CHANGED": {
       if (payload.roomId && payload.currentPlayers !== undefined) {
-        updateRoom(payload.roomId, payload.currentPlayers);
+        useLobbyStore.getState().updateRoom(payload.roomId, payload.currentPlayers);
       }
       break;
     }
