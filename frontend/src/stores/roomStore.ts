@@ -16,6 +16,7 @@ const useRoomStore = create<RoomStoreType>()(
       chattings: [],
       nextChatlogId: 0,
       timeLimit: 0, // 분 기준
+      roomEntryTime: null, // 방 입장 시간
 
       // 방 입장
       setRoom: (roomData) =>
@@ -27,6 +28,7 @@ const useRoomStore = create<RoomStoreType>()(
           hostId: roomData.hostId,
           players: uniqById(roomData.participants), // ✅ 스냅샷은 항상 덮어쓰기
           timeLimit: roomData.timeLimit,
+          roomEntryTime: Date.now(),
         })),
 
       // 방 퇴장
@@ -40,6 +42,7 @@ const useRoomStore = create<RoomStoreType>()(
           players: [],
           chattings: [],
           nextChatlogId: 0,
+          roomEntryTime: null,
         })),
 
       // 다른 플레이어 입장
@@ -169,6 +172,13 @@ const useRoomStore = create<RoomStoreType>()(
         const state = get();
         return state.players.length >= 2;
       },
+
+      // 방 체류 시간 계산
+      getRoomStayDuration: () => {
+        const state = get();
+        if (!state.roomEntryTime) return 0;
+        return Math.floor((Date.now() - state.roomEntryTime) / 1000);
+      },
     }),
     {
       name: "room-storage", // localStorage key
@@ -181,6 +191,7 @@ const useRoomStore = create<RoomStoreType>()(
         players: state.players,
         hostId: state.hostId,
         timeLimit: state.timeLimit,
+        roomEntryTime: state.roomEntryTime,
         // 채팅은 기록 보존 X
       }),
     }
