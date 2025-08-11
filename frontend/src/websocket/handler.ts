@@ -57,6 +57,11 @@ export function onPersonalGame(response: WebsocketResponse) {
         payload.questionRequestDto.senderId,
         payload.questionRequestDto.question
       );
+      
+      // 서버에서 보내주는 남은 질문 수 업데이트
+      if (payload.remainingQuestions !== undefined) {
+        useGameStore.getState().updateRemainingQuestions(payload.remainingQuestions);
+      }
       break;
 
     // 추리한 정답 수신 (방장)
@@ -709,6 +714,13 @@ export function onChat(response: WebsocketResponse) {
         `${question} - ${answerText}`,
         new Date().toISOString()
       );
+
+      // 질문 답변 완료 시 remainingQuestions 감소
+      const currentRemainingQuestions = useGameStore.getState().remainingQuestions;
+      if (currentRemainingQuestions > 0) {
+        useGameStore.getState().updateRemainingQuestions(currentRemainingQuestions - 1);
+        console.log("질문 답변 완료 - remainingQuestions 감소:", currentRemainingQuestions - 1);
+      }
 
       // currentQuestion을 정리하여 질문 제출자의 UI 상태 업데이트
       const { clearCurrentQuestion, addHistory } = useGameStore.getState();

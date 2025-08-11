@@ -32,6 +32,7 @@ const useGameStore = create<GameStoreType>()(
       // 기타 정보
       nextInteractionId: 1, // Interaction 표시용
       resultOpen: false, // Modal Open 용
+      lastTurnChange: Date.now(), // 턴 변경 감지용
 
       // 디버깅을 위한 함수
       debugState: () => {
@@ -58,6 +59,7 @@ const useGameStore = create<GameStoreType>()(
           submitted_answer: "",
           currentTimer: 0,
           nextInteractionId: 1,
+          lastTurnChange: Date.now(),
         })),
 
       addInteraction: (type, playerId, content) =>
@@ -144,6 +146,19 @@ const useGameStore = create<GameStoreType>()(
 
       setResultOpen: (open) => set(() => ({ resultOpen: open })),
 
+      // 추가된 액션들
+      updateRemainingQuestions: (remaining) => 
+        set(() => ({ remainingQuestions: remaining })),
+
+      updatePlayerAnswerAttempts: (playerId, attempts) =>
+        set((state) => ({
+          players: state.players.map((player) =>
+            player.id === playerId
+              ? { ...player, answerAttempts: attempts }
+              : player
+          ),
+        })),
+
       gameOver: (
         endReason,
         userId,
@@ -182,6 +197,7 @@ const useGameStore = create<GameStoreType>()(
           currentTimer: 0,
           nextInteractionId: 1,
           resultOpen: false,
+          lastTurnChange: Date.now(),
         })),
     }),
     {

@@ -28,15 +28,27 @@ const InputThrowButtonGroup = ({
   const myId = useUserStore((state) => state.userId);
   const gameHistory = useGameStore((state) => state.gameHistory);
   const currentTimer = useGameStore((state) => state.currentTimer);
+  const { remainingQuestions, totalQuestions, players } = useGameStore();
+  const updatePlayerAnswerAttempts = useGameStore((state) => state.updatePlayerAnswerAttempts);
   
   const [turnStartTime, setTurnStartTime] = useState<number | null>(null);
   const [maxTurnTime] = useState<number>(30);
+
+  // 현재 사용자의 정보 찾기
+  const currentPlayer = players.find((player) => player.id === myId);
+  const currentAnswerAttempts = currentPlayer?.answerAttempts || 0;
 
   useEffect(() => {
     if (currentTimer > 0 && turnStartTime === null) {
       setTurnStartTime(Date.now());
     }
   }, [currentTimer, turnStartTime]);
+
+  // remainingQuestions 변경 시 강제 리렌더링
+  useEffect(() => {
+    // remainingQuestions가 변경될 때마다 컴포넌트 리렌더링
+    console.log("InputThrowButtonGroup - remainingQuestions 변경됨:", remainingQuestions);
+  }, [remainingQuestions]);
 
   // 채팅 추가 시 Logic
   const onAddHistory = (handlerAction: (contentInput: string) => void) => {
@@ -68,6 +80,11 @@ const InputThrowButtonGroup = ({
   };
 
   const handleGuessSubmit = () => {
+    // 현재 플레이어의 정답 시도 횟수 업데이트
+    if (currentPlayer) {
+      updatePlayerAnswerAttempts(myId, currentAnswerAttempts + 1);
+    }
+
     // 🎯 정답 제출 추적 (핵심 게임 완주 지표)
     const answerAttempts = gameHistory.filter(h => h.type === "GUESS").length;
     const questionsAsked = gameHistory.filter(h => h.type === "QUESTION").length;
@@ -98,11 +115,27 @@ const InputThrowButtonGroup = ({
 
   const buttons: PlayAction[] = [
     {
-      buttonLabel: "질문하기",
+      buttonLabel: (
+        <>
+          질문하기 (
+          <span className="text-yellow-600 font-ownglyph">
+            {remainingQuestions || 0}
+          </span>
+          /{" "}{totalQuestions || 0}{" "})
+        </>
+      ),
       onClick: handleQuestionSubmit,
     },
     {
-      buttonLabel: "정답 제출",
+      buttonLabel: (
+        <>
+          정답 제출 (
+          <span className="text-point-400 font-ownglyph">
+            {3 - currentAnswerAttempts}
+          </span>
+          /{"  "}3{" "})
+        </>
+      ),
       onClick: handleGuessSubmit,
     },
     {
@@ -126,7 +159,8 @@ const InputThrowButtonGroup = ({
           className={`flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
           onClick={keys.onClick}
           disabled={
-            index === 0 || index === 2 ? !isButtonEnabled : false // 질문하기(index 0), 차례 넘기기(index 2) 버튼만 비활성화
+            index === 0 || index === 2 ? !isButtonEnabled : 
+            index === 1 ? currentAnswerAttempts >= 3 : false
           }
         >
           {keys.buttonLabel}
