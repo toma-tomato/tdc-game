@@ -42,6 +42,7 @@ const useGameStore = create<GameStoreType>()(
         return state;
       },
 
+      // 게임 시작
       gameStart: (
         roomId,
         playerList,
@@ -63,6 +64,7 @@ const useGameStore = create<GameStoreType>()(
           lastTurnChange: Date.now(),
         })),
 
+      // 질문 입력 / 정답 제출
       addInteraction: (type, playerId, content) =>
         set((state) => {
           const username =
@@ -78,6 +80,7 @@ const useGameStore = create<GameStoreType>()(
           };
         }),
 
+      // 질문에 대한 답변 응답 / 정답 채점
       addHistory: (type, playerId, content, replyContent) =>
         set((state) => {
           if (!content.trim()) return {};
@@ -108,16 +111,11 @@ const useGameStore = create<GameStoreType>()(
           };
         }),
 
+      // 다음 턴
       nextTurn: (targetUserId) =>
         set((state) => {
-          console.log("nextTurn 호출됨:", {
-            targetUserId,
-            currentState: state,
-          });
-          
           const targetPlayer = state.players.find((p) => p.id === targetUserId);
           if (targetPlayer) {
-            console.log(`턴 변경: ${targetPlayer.name} (ID: ${targetUserId})`);
             const newState = {
               currentPlayer: {
                 id: targetUserId,
@@ -129,7 +127,6 @@ const useGameStore = create<GameStoreType>()(
               // 강제 리렌더링을 위한 더미 값 (현재 시간)
               lastTurnChange: Date.now(),
             };
-            console.log("nextTurn 새로운 상태:", newState);
             return newState;
           } else {
             console.warn(`유효하지 않은 플레이어 ID: ${targetUserId}`);
@@ -138,13 +135,31 @@ const useGameStore = create<GameStoreType>()(
           }
         }),
 
+      // 현재 질문/정답 초기화
       clearCurrentQuestion: () => {
-        console.log("clearCurrentQuestion 호출됨");
         set({ currentQuestion: null });
       },
 
+      // 방 인원 중도 퇴장 (이미 주어진 nowPlayers 배열이 있으므로 이거만 사용)
+      dropOutPlayer: (_leaveUserId, nowPlayers) =>
+        set(() => {
+          // 중복 id 방지 (방어 코드)
+          const seen = new Set<number>();
+          const uniquePlayers = nowPlayers.filter((p) => {
+            if (seen.has(p.id)) return false;
+            seen.add(p.id);
+            return true;
+          });
+
+          return {
+            players: uniquePlayers,
+          };
+        }),
+
+      // 타이머 Sync
       syncTimer: (remainingTime) => set({ currentTimer: remainingTime }),
 
+      // 정답 발표
       setResultOpen: (open) => set(() => ({ resultOpen: open })),
 
       // 추가된 액션들
@@ -160,6 +175,7 @@ const useGameStore = create<GameStoreType>()(
           ),
         })),
 
+      // 게임 종료
       gameOver: (
         endReason,
         userId,
@@ -190,6 +206,7 @@ const useGameStore = create<GameStoreType>()(
         }));
       },
 
+      // 게임 데이터 초기화
       clearGameData: () =>
         set(() => ({
           players: [],

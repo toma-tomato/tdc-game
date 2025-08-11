@@ -20,6 +20,7 @@ const {
   updatePlayerStatus,
   updateSetting,
 } = useRoomStore.getState();
+const { setResultOpen } = useGameStore.getState();
 
 // 방 설정 개인 WS 수신
 // /user/queue/room
@@ -37,7 +38,7 @@ export function onRoomSetting(response: WebsocketResponse) {
           const hostPlayer = room.players?.find(
             (player: any) => player.userId === room.hostId
           );
-          
+
           return {
             roomId: room.roomId,
             title: room.problem?.title || "제목 없음",
@@ -50,7 +51,8 @@ export function onRoomSetting(response: WebsocketResponse) {
             timeLimit: room.timeLimit,
             host: {
               id: room.hostId,
-              nickname: hostPlayer?.nickname || hostPlayer?.name || "알 수 없음",
+              nickname:
+                hostPlayer?.nickname || hostPlayer?.name || "알 수 없음",
             },
           };
         })
@@ -204,6 +206,8 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
     // 참가자 퇴장
     case "PLAYER_LEAVING": {
+      const gameState = useRoomStore.getState().gameState;
+
       let leavingUserId: number;
       let leavingNickname: string = "알 수 없는 사용자";
 
@@ -257,13 +261,14 @@ export function onWaitingRoom(response: WebsocketResponse) {
       // 방장이 나가는 경우
       if (leavingPlayer?.isHost) {
         // 결과 모달이 열리지 않도록 resultOpen을 false로 설정
-        const { setResultOpen } = useGameStore.getState();
+
         setResultOpen(false);
 
         // 채팅에 시스템 메시지 추가
         addChatting(
           "system",
-          `방장 ${leavingNickname}님이 방을 나갔습니다. 게임이 종료됩니다.`,
+          `방장 ${leavingNickname}님이 방을 나갔습니다.` +
+            (gameState === "PLAYING" ? " 게임이 종료됩니다." : ""),
           new Date().toISOString()
         );
 
@@ -289,7 +294,6 @@ export function onWaitingRoom(response: WebsocketResponse) {
         leavePlayer(leavingUserId);
 
         // 게임 중인 경우 gameStore의 players도 업데이트
-        const gameState = useRoomStore.getState().gameState;
         if (gameState === "PLAYING") {
           const { players: gamePlayers } = useGameStore.getState();
           const updatedGamePlayers = gamePlayers.filter(
@@ -303,6 +307,34 @@ export function onWaitingRoom(response: WebsocketResponse) {
           `${nicknameToUse}님이 방을 나갔습니다.`,
           new Date().toISOString()
         );
+
+        const { players, hostId } = useRoomStore.getState();
+        if (
+          players.length === 1 &&
+          players[0].id === hostId &&
+          gameState === "PLAYING"
+        ) {
+          addChatting(
+            "system",
+            "모든 참가자가 퇴장하여 게임이 종료됩니다.",
+            new Date().toISOString()
+          );
+
+          // 잠시 후 로비로 이동하도록 설정
+          setTimeout(() => {
+            const { resetRoom } = useRoomStore.getState();
+            const { resetProblem } = useProblemStore.getState();
+            const { clearGameData } = useGameStore.getState();
+
+            // 모든 상태 초기화
+            resetRoom();
+            resetProblem();
+            clearGameData();
+
+            // 로비로 이동
+            window.location.href = "/lobby";
+          }, 3000);
+        }
       }
       break;
     }
@@ -317,7 +349,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
       addChatting("system", `방장이 변경되었습니다.`, new Date().toISOString());
       break;
     }
-    
+
     // 준비 상태 업데이트
     case "ROOM_READY_STATUS_UPDATED":
       updatePlayerStatus(
