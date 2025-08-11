@@ -161,7 +161,7 @@ const InGamePlayerInput = () => {
     // 내 턴일 때만 자동 턴 패스 실행
     if (isMyTurn) {
       console.log("타이머 시간 초과 - 자동 턴 패스");
-      sendTurnOver(roomId);
+      sendTurnOver(roomId, "TIMEOUT");
     }
   }, [roomId, isMyTurn]);
 

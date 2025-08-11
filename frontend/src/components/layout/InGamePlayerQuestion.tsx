@@ -74,7 +74,7 @@ const InGamePlayerQuestion = () => {
   // 타이머 시간 초과 시 자동으로 턴 패스
   const handleTimerComplete = useCallback(() => {
     console.log("방장 타이머 시간 초과 - 자동 턴 패스");
-    sendTurnOver(roomId);
+    sendTurnOver(roomId, "TIMEOUT");
   }, [roomId]);
 
   return (
