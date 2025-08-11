@@ -1,6 +1,6 @@
 // 게임방의 룸 상태 관리
 import type { ChatLog } from "@/types/chat";
-import type { RoomStoreType } from "./types/room";
+import { uniqById, type RoomStoreType } from "./types/room";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -26,7 +26,7 @@ const useRoomStore = create<RoomStoreType>()(
           maxPlayers: roomData.maxPlayers,
           numPlayers: roomData.numPlayers,
           hostId: roomData.hostId,
-          players: roomData.participants,
+          players: uniqById(roomData.participants), // ✅ 스냅샷은 항상 덮어쓰기
           timeLimit: roomData.timeLimit,
           roomEntryTime: Date.now(),
         })),
@@ -48,17 +48,33 @@ const useRoomStore = create<RoomStoreType>()(
 
       // 다른 플레이어 입장
       joinPlayer: (newPlayer, currentPlayers) =>
-        set((state) => ({
-          players: [...state.players, newPlayer],
-          numPlayers: currentPlayers,
-        })),
+        set((state) => {
+          const exists = state.players.some((p) => p.id === newPlayer.id);
+          const players = exists
+            ? state.players.map((p) =>
+                p.id === newPlayer.id ? { ...p, ...newPlayer } : p
+              )
+            : [...state.players, newPlayer]; // ✅ 중복 push 금지
+          return {
+            players,
+            // 서버가 보내주는 카운트를 신뢰하고, 없으면 실제 인원 재계산
+            numPlayers:
+              typeof currentPlayers === "number"
+                ? currentPlayers
+                : players.filter((p) => p.id > 0).length,
+          };
+        }),
 
       // 다른 플레이어 퇴장
       leavePlayer: (targetUserId) =>
-        set((state) => ({
-          players: state.players.filter((player) => player.id !== targetUserId),
-          numPlayers: state.numPlayers - 1,
-        })),
+        set((state) => {
+          const next = state.players.filter((p) => p.id !== targetUserId);
+          const wasPresent = next.length !== state.players.length;
+          return {
+            players: next,
+            numPlayers: Math.max(0, state.numPlayers - (wasPresent ? 1 : 0)),
+          };
+        }),
 
       // 방장 넘기기를 통한 방장 변경
       updateHost: (oldHostId, newHostId) =>
@@ -68,7 +84,7 @@ const useRoomStore = create<RoomStoreType>()(
               return { ...player, isHost: false, status: "WAITING" }; // 이전 Host → 참가자
             }
             if (player.id === newHostId) {
-              return { ...player, isHost: true, status: "READY"}; // 새 Host → Host
+              return { ...player, isHost: true, status: "READY" }; // 새 Host → Host
             }
             return player;
           }),
