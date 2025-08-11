@@ -36,6 +36,7 @@ build-frontend:
       VITE_GOOGLE_REDIRECT_URI=${VITE_GOOGLE_REDIRECT_URI}
       VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
       VITE_GOOGLE_CLIENT_SECRET=${VITE_GOOGLE_CLIENT_SECRET}
+      VITE_AMPLITUDE_API_KEY=${VITE_AMPLITUDE_API_KEY}
       EOF
     - npm run build
   artifacts:
@@ -85,6 +86,7 @@ deploy:
         DB_DRIVER='${DB_DRIVER}' \
         SPRING_JWT_SECRET='${SPRING_JWT_SECRET}' \
         GMS_API_KEY='${GMS_API_KEY}' \
+        VITE_AMPLITUDE_API_KEY='${VITE_AMPLITUDE_API_KEY}' \
         docker compose up -d --build
       "
 

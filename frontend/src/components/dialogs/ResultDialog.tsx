@@ -10,6 +10,7 @@ import { apiClient } from "@/services/api/apiClient";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import useGameStore from "@/stores/gameStore";
+import useUserStore from "@/stores/userStore";
 
 const evaluateProblem = async ({
   problemId, // string (숫자 or uuid)
@@ -57,11 +58,17 @@ const ResultDialog = () => {
   const setResultOpen = useGameStore((s) => s.setResultOpen);
   const clearGameData = useGameStore((s) => s.clearGameData);
   const updateRoomStatus = useRoomStore((s) => s.updateRoomStatus);
+  
+  // 현재 사용자 정보
+  const userId = useUserStore((s) => s.userId);
+  const hostId = useRoomStore((s) => s.hostId);
+  const isHost = userId === hostId;
 
   // Modal이 닫힌 경우 로직
   const handleOpenChange = (open: boolean) => {
     setResultOpen(open);
     if (!open) {
+      console.log(isHost ? "방장이 모달을 닫았습니다" : "참가자가 모달을 닫았습니다");
       clearGameData(); // 게임 관련 일시 데이터 초기화
       updateRoomStatus("WAITING"); // 대기방 상태로 전환
     }
@@ -72,53 +79,67 @@ const ResultDialog = () => {
   return (
     <Dialog open={resultOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="w-full max-w-lg">
-        <DialogHeader>
+        <DialogHeader className="text-center">
           <DialogTitle>수사 결과</DialogTitle>
         </DialogHeader>
 
-        <div className="text-center p-4 text-lg font-semibold">
-          {endReason === "CORRECT_ANSWER"
-            ? "수사 성공!"
-            : "수사가 종료되었습니다."}
-        </div>
-
-        <div className="flex flex-col items-center space-y-4">
-          <div className="justify-between">
-            <Badge className="bg-gradient-to-r from-orange-400 to-orange-500 text-white shadow-md">
-              소요시간: {playTime}
-            </Badge>
-            <Badge className="bg-gradient-to-r from-green-400 to-green-500 text-white shadow-md">
-              시도 턴 수: {totalQuestionCount}턴
-            </Badge>
-            <Badge className="bg-gradient-to-r from-gray-400 to-gray-500 text-white shadow-md">
-              정답자: {winnerName !== "" ? winnerName : "없음"}
-            </Badge>
+        {/* 결과 메시지 */}
+        <div className="text-center p-4">
+          <div className="text-2xl mb-2">
+            {endReason === "CORRECT_ANSWER" ? "🎉" : "📝"}
+          </div>
+          <div className="text-lg font-semibold">
+            {endReason === "CORRECT_ANSWER"
+              ? "수사 성공!"
+              : "수사 종료"}
           </div>
         </div>
 
-        <div className="space-y-2">
-          <h3 className="text-lg font-semibold">사건 내용</h3>
+        {/* 게임 정보 */}
+        <div className="flex gap-2 justify-center">
+          <Badge className="px-3 py-1 text-black bg-gray-200">
+            소요시간 {playTime}
+          </Badge>
+          <Badge className="px-3 py-1 text-black bg-gray-200">
+            시도횟수 {totalQuestionCount}턴
+          </Badge>
+          <Badge className="px-3 py-1 text-black bg-gray-200">
+            정답자: {winnerName !== "" ? winnerName : "없음"}
+          </Badge>
+        </div>
+
+        {/* 사건 내용 */}
+        <div className="space-y-3">
+          <h3 className="font-semibold text-base">사건 내용</h3>
           <div className="bg-muted rounded-md p-4 text-sm">
             {problemContent}
           </div>
         </div>
 
-        <div className="space-y-2">
-          <h3 className="text-lg font-semibold">사건의 전말</h3>
-          <div className="bg-muted rounded-md p-4 text-sm">{problemAnswer}</div>
+        {/* 사건의 전말 */}
+        <div className="space-y-3">
+          <h3 className="font-semibold text-base">사건의 전말</h3>
+          <div className="bg-muted rounded-md p-4 text-sm font-medium">
+            {problemAnswer}
+          </div>
         </div>
 
-        <Button
-          onClick={() =>
-            evaluateProblem({
-              problemId: problemId,
-              totalPlayers: totalPlayers,
-            })
-          }
-          className="mx-auto"
-        >
-          👍 이 문제 좋아요
-        </Button>
+        {/* 좋아요 버튼 */}
+        <div className="text-center mt-6">
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={() =>
+              evaluateProblem({
+                problemId: problemId,
+                totalPlayers: totalPlayers,
+              })
+            }
+            className="hover:bg-point-200/50"
+          >
+            👍 이 문제 좋아요
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
