@@ -382,7 +382,6 @@ export function onWaitingRoom(response: WebsocketResponse) {
   } = useRoomStore.getState();
 
   console.log(payload);
-  const addChatting = useRoomStore.getState().addChatting;
   
   switch (response.eventType) {
     // 참가자 입장
