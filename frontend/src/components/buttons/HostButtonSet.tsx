@@ -90,7 +90,7 @@ const HostButtonSet = () => {
   };
 
   const handleHowToOpen = () => {
-    // 🎯 방장 가이드 버튼 클릭 추적
+    // 가이드 버튼 클릭 추적
     track("host_guide_opened", {
       room_id: roomId,
       timestamp: getKoreanTimestamp(),
@@ -110,7 +110,7 @@ const HostButtonSet = () => {
           onClick={handleHowToOpen}
         >
           <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
-          <span className="text-gray-600 leading-none">방장 가이드</span>
+          <span className="text-gray-600 leading-none">출제자 가이드</span>
         </Button>
 
         {/* 방 설정 변경 */}

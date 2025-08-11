@@ -226,7 +226,7 @@ const LobbyTemplate = () => {
                   onClick={() => setIsHowToOpen(true)}
                 >
                   <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                  <span className="text-gray-600 leading-none">게임방법</span>
+                  <span className="text-gray-600 leading-none">게임 방법</span>
                 </Button>
                 <CreateRoomDialog />
               </div>
