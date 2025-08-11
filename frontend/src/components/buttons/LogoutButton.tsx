@@ -2,6 +2,8 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { logout } from "@/services/api/auth/logoutApi";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 interface LogoutButtonProps {
   variant?: "default" | "outline" | "ghost" | "destructive";
@@ -29,10 +31,25 @@ export function LogoutButton({
   const navigate = useNavigate();
 
   const handleLogout = async () => {
+    track("user_logout_attempted", {
+      timestamp: getKoreanTimestamp(),
+    });
+
     try {
       await logout();
+
+      track("user_logged_out", {
+        logout_method: "manual",
+        timestamp: getKoreanTimestamp(),
+      });
+
       navigate("/");
     } catch (error) {
+      track("user_logout_failed", {
+        error_reason: error instanceof Error ? error.message : 'unknown',
+        timestamp: getKoreanTimestamp(),
+      });
+
       console.error("로그아웃 처리 중 오류 발생:", error);
       // 에러가 발생해도 메인 페이지로 이동
       navigate("/");
