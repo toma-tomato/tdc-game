@@ -1,10 +1,8 @@
 // 게임방의 룸 상태 관리
-// import { mockDataPlayerList } from "@/mockdata";
 import type { ChatLog } from "@/types/chat";
 import type { RoomStoreType } from "./types/room";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { User } from "@/types/auth";
 
 const useRoomStore = create<RoomStoreType>()(
   persist(
@@ -66,7 +64,7 @@ const useRoomStore = create<RoomStoreType>()(
               return { ...player, isHost: false, status: "WAITING" }; // 이전 Host → 참가자
             }
             if (player.id === newHostId) {
-              return { ...player, isHost: true }; // 새 Host → Host
+              return { ...player, isHost: true, status: "READY"}; // 새 Host → Host
             }
             return player;
           }),
@@ -148,6 +146,12 @@ const useRoomStore = create<RoomStoreType>()(
       areAllPlayersReady: () => {
         const state = get();
         return state.players.every((player) => player.status === "READY");
+      },
+
+      // 방 내부 인원이 2명 이상인지 확인
+      isNotAlone: () => {
+        const state = get();
+        return state.players.length >= 2;
       },
     }),
     {
