@@ -13,7 +13,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Builder
 public class Problem {
-    private final Long problemId;
+    private final String problemId;
     private final String title;
     private final String content;
     private final String answer;
