@@ -1,6 +1,6 @@
 // 게임방의 룸 상태 관리
 import type { ChatLog } from "@/types/chat";
-import type { RoomStoreType } from "./types/room";
+import { uniqById, type RoomStoreType } from "./types/room";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { track } from "@amplitude/analytics-browser";
@@ -44,7 +44,7 @@ const useRoomStore = create<RoomStoreType>()(
           maxPlayers: roomData.maxPlayers,
           numPlayers: roomData.numPlayers,
           hostId: roomData.hostId,
-          players: roomData.participants,
+          players: uniqById(roomData.participants), // ✅ 스냅샷은 항상 덮어쓰기
           timeLimit: roomData.timeLimit,
           roomEntryTime: Date.now(),
         }));
@@ -67,17 +67,33 @@ const useRoomStore = create<RoomStoreType>()(
 
       // 다른 플레이어 입장
       joinPlayer: (newPlayer, currentPlayers) =>
-        set((state) => ({
-          players: [...state.players, newPlayer],
-          numPlayers: currentPlayers,
-        })),
+        set((state) => {
+          const exists = state.players.some((p) => p.id === newPlayer.id);
+          const players = exists
+            ? state.players.map((p) =>
+                p.id === newPlayer.id ? { ...p, ...newPlayer } : p
+              )
+            : [...state.players, newPlayer]; // ✅ 중복 push 금지
+          return {
+            players,
+            // 서버가 보내주는 카운트를 신뢰하고, 없으면 실제 인원 재계산
+            numPlayers:
+              typeof currentPlayers === "number"
+                ? currentPlayers
+                : players.filter((p) => p.id > 0).length,
+          };
+        }),
 
       // 다른 플레이어 퇴장
       leavePlayer: (targetUserId) =>
-        set((state) => ({
-          players: state.players.filter((player) => player.id !== targetUserId),
-          numPlayers: state.numPlayers - 1,
-        })),
+        set((state) => {
+          const next = state.players.filter((p) => p.id !== targetUserId);
+          const wasPresent = next.length !== state.players.length;
+          return {
+            players: next,
+            numPlayers: Math.max(0, state.numPlayers - (wasPresent ? 1 : 0)),
+          };
+        }),
 
       // 방장 넘기기를 통한 방장 변경
       updateHost: (oldHostId, newHostId) =>
@@ -87,7 +103,7 @@ const useRoomStore = create<RoomStoreType>()(
               return { ...player, isHost: false, status: "WAITING" }; // 이전 Host → 참가자
             }
             if (player.id === newHostId) {
-              return { ...player, isHost: true, status: "READY"}; // 새 Host → Host
+              return { ...player, isHost: true, status: "READY" }; // 새 Host → Host
             }
             return player;
           }),
@@ -101,30 +117,26 @@ const useRoomStore = create<RoomStoreType>()(
         })),
 
       // 채팅 내역 추가
-      addChatting: (username, content, timestamp) =>
-        set((state) => {
-          const prev = state.chattings[state.chattings.length - 1];
+    addChatting: (username, content, timestamp) =>
+      set((state) => {
+        const last = state.chattings[state.chattings.length - 1];
+        if (last && last.user === username && last.content === content) {
+          return state; // 직전과 동일 문구면 무시
+        }
 
-          // 직전 메시지와 user+content가 같으면 추가 안 함
-          if (prev && prev.user === username && prev.content === content) {
-            return state;
-          }
+        const newChatLog: ChatLog = {
+          id: state.nextChatlogId,
+          user: username,
+          content,
+          timestamp,
+        };
 
-          const newChatLog: ChatLog = {
-            id: state.nextChatlogId,
-            user: username,
-            content,
-            timestamp,
-          };
+        return {
+          chattings: [...state.chattings, newChatLog], 
+          nextChatlogId: state.nextChatlogId + 1,
+        };
+      }),
 
-          return {
-            chattings: [...state.chattings, newChatLog].sort(
-              (a, b) =>
-                new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-            ),
-            nextChatlogId: state.nextChatlogId + 1,
-          };
-        }),
       
 
       // 채팅 내역 초기화

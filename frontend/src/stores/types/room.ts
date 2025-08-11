@@ -34,3 +34,10 @@ export interface RoomStoreType {
   isNotAlone: () => boolean;
   getRoomStayDuration: () => number;
 }
+
+// 유틸: id 기준 중복 제거
+export const uniqById = <T extends { id: number }>(list: T[]) => {
+  const m = new Map<number, T>();
+  for (const it of list) m.set(it.id, it);
+  return Array.from(m.values());
+};

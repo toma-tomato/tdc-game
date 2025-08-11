@@ -26,7 +26,7 @@ const RoomPage = () => {
 
   const [hasTrackedPageView, setHasTrackedPageView] = useState(false);
 
-  // 🎯 방 페이지 조회 추적 (한 번만)
+  // 방 페이지 조회 추적 (한 번만)
   useEffect(() => {
     if (roomId && !hasTrackedPageView) {
       track("page_viewed", {
@@ -40,6 +40,21 @@ const RoomPage = () => {
       setHasTrackedPageView(true);
     }
   }, [roomId, isHost, hasTrackedPageView]);
+
+  // 방 새로고침 차단 (브라우저 새로고침은 가능)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // F5 또는 Ctrl+R 차단
+      if (e.key === "F5" || (e.ctrlKey && e.key === "r")) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     if (!client || !client.connected || !roomId) return;
