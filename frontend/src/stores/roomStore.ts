@@ -98,14 +98,17 @@ const useRoomStore = create<RoomStoreType>()(
           };
 
           return {
-            chattings: [...state.chattings, newChatLog].sort(
-              (a, b) =>
-                new Date(a.timestamp).getTime() -
-                new Date(b.timestamp).getTime()
-            ),
+            chattings: [...state.chattings, newChatLog],
             nextChatlogId: state.nextChatlogId + 1,
           };
         }),
+
+      // 채팅 내역 초기화
+      clearChattings: () =>
+        set(() => ({
+          chattings: [],
+          nextChatlogId: 0,
+        })),
 
       // 방장 퇴장을 통한 방장 변경
       newHost: (newHostId) =>
