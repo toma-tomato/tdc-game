@@ -10,7 +10,7 @@ import { TimerLeft } from "../timer/Timer";
 import useGameStore from "@/stores/gameStore";
 import useRoomStore from "@/stores/roomStore";
 import { sendTurnOver } from "@/websocket/sender";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 
 const InGamePlayerQuestion = () => {
   // 전체 게임 상태를 구독하여 변경사항을 확실히 감지
@@ -19,46 +19,22 @@ const InGamePlayerQuestion = () => {
   const currentPlayer = gameState.currentPlayer;
   const lastTurnChange = gameState.lastTurnChange; // 턴 변경 감지용
   const roomId = useRoomStore((state) => state.roomId);
-  const [forceUpdate, setForceUpdate] = useState(0);
-  const [currentPlayerId, setCurrentPlayerId] = useState(currentPlayer?.id);
-  const [timerKey, setTimerKey] = useState(Date.now());
+  const [, forceUpdate] = useState({});
+  // 타이머 동기화를 위한 key (상태 기반)
+  const timerKey = useMemo(() => {
+    return `${lastTurnChange}-${currentQuestion?.status}-${currentQuestion?.username}`;
+  }, [lastTurnChange, currentQuestion?.status, currentQuestion?.username]);
   
-  // 강제 리렌더링을 위한 useEffect (빈도 줄임)
+  // lastTurnChange 감지하여 강제 업데이트
   useEffect(() => {
-    const interval = setInterval(() => {
-      setForceUpdate(prev => prev + 1);
-    }, 5000); // 5초마다 강제 업데이트 (빈도 줄임)
-    
-    return () => clearInterval(interval);
-  }, []);
-  
-  // currentPlayer 변경 감지 (타이머 리셋용)
-  useEffect(() => {
-    if (currentPlayer?.id !== currentPlayerId) {
-      console.log("InGamePlayerQuestion - currentPlayer 변경 감지:", {
-        이전: currentPlayerId,
-        현재: currentPlayer?.id,
-        playerName: currentPlayer?.name
-      });
-      setCurrentPlayerId(currentPlayer?.id);
-      setTimerKey(Date.now()); // 턴 변경시 타이머 리셋
-    }
-  }, [currentPlayer?.id, currentPlayerId]);
-  
-  // currentQuestion 상태 변경 감지 (질문 제출/응답 시 타이머 리셋)
-  useEffect(() => {
-    console.log("InGamePlayerQuestion - currentQuestion 상태 변경:", {
-      hasQuestion: !!currentQuestion,
-      questionStatus: currentQuestion?.status,
-      questionUsername: currentQuestion?.username
-    });
-    setTimerKey(Date.now()); // 질문 상태 변경시 타이머 리셋
-  }, [currentQuestion?.status, currentQuestion?.username]);
-  
+    console.log("InGamePlayerQuestion - lastTurnChange 감지:", lastTurnChange);
+    forceUpdate({});
+  }, [lastTurnChange]);
+
   // 디버깅을 위한 로그
   console.log("InGamePlayerQuestion - 현재 상태:", {
-    forceUpdate,
     lastTurnChange, // 턴 변경 타임스탬프
+    timerKey, // 타이머 키
     currentQuestion,
     currentPlayer,
   });
@@ -118,7 +94,7 @@ const InGamePlayerQuestion = () => {
         <div className="text-pc-body-sm text-gray/80 mb-2">{message}</div>
         {showTimer && (
           <TimerLeft 
-            key={`timer-${timerKey}`}
+            key={timerKey}
             gameState={timerGameState} 
             onComplete={handleTimerComplete} 
           />
