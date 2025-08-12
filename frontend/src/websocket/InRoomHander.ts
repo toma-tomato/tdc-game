@@ -299,28 +299,44 @@ export function onWaitingRoom(response: WebsocketResponse) {
         // 결과 모달이 열리지 않도록 resultOpen을 false로 설정
         setResultOpen(false);
 
-        // 채팅에 시스템 메시지 추가
-        addChatting(
-          "system",
-          `방장 ${leavingNickname}님이 방을 나갔습니다.` +
-            (gameState === "PLAYING" ? " 게임이 종료됩니다." : ""),
-          new Date().toISOString()
-        );
+        // 게임 중인 경우에만 즉시 로비로 이동
+        if (gameState === "PLAYING") {
+          // 채팅에 시스템 메시지 추가
+          addChatting(
+            "system",
+            `방장 ${leavingNickname}님이 방을 나갔습니다. 게임이 종료됩니다.`,
+            new Date().toISOString()
+          );
 
-        // 잠시 후 로비로 이동하도록 설정
-        setTimeout(() => {
-          const { resetRoom } = useRoomStore.getState();
-          const { resetProblem } = useProblemStore.getState();
-          const { clearGameData } = useGameStore.getState();
+          // 잠시 후 로비로 이동하도록 설정
+          setTimeout(() => {
+            const { resetRoom } = useRoomStore.getState();
+            const { resetProblem } = useProblemStore.getState();
+            const { clearGameData } = useGameStore.getState();
+            const roomId = useRoomStore.getState().roomId;
 
-          // 모든 상태 초기화
-          resetRoom();
-          resetProblem();
-          clearGameData();
+            // 모든 상태 초기화
+            resetRoom();
+            resetProblem();
+            clearGameData();
 
-          // 로비로 이동
-          window.location.href = "/lobby";
-        }, 3000);
+            // 웹소켓 구독 정리
+            leaveRoom(roomId);
+
+            // 로비로 이동
+            window.location.href = "/lobby";
+          }, 3000);
+        } else {
+          // 대기 중인 경우: 채팅만 추가하고 HOST_CHANGED 이벤트 대기
+          addChatting(
+            "system",
+            `방장 ${leavingNickname}님이 방을 나갔습니다.`,
+            new Date().toISOString()
+          );
+          
+          // 참가자에서 방장 제거 (HOST_CHANGED에서 새 방장 설정됨)
+          leavePlayer(leavingUserId);
+        }
       } else {
         // 일반 참가자가 나가는 경우
         // 먼저 닉네임을 저장하고 나서 leavePlayer 호출
@@ -362,10 +378,15 @@ export function onWaitingRoom(response: WebsocketResponse) {
               const { resetRoom } = useRoomStore.getState();
               const { resetProblem } = useProblemStore.getState();
               const { clearGameData } = useGameStore.getState();
+              const roomId = useRoomStore.getState().roomId;
 
               resetRoom();
               resetProblem();
               clearGameData();
+              
+              // 웹소켓 구독 정리
+              leaveRoom(roomId);
+              
               window.location.href = "/lobby";
             }, 3000);
           }
