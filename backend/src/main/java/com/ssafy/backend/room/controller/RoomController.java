@@ -111,6 +111,10 @@ public class RoomController {
                 log.info("방장이 변경되었습니다: roomId={}, oldHost={}, newHost={}", request.getRoomId(), leavingUserId, result.getNewHost().getUserId());
 
             } else { // 일반 참가자가 나간 경우
+                // 룸 업데이트
+                PlayerResponse newHostResponse = PlayerResponse.from(result.getNewHost());
+                webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "HOST_CHANGED", newHostResponse);
+
                 // 로비
                 RoomListRequest roomListRequest = new RoomListRequest();
                 RoomListResponse response = roomService.getRooms(roomListRequest);
