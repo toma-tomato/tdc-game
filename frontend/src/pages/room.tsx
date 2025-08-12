@@ -72,6 +72,15 @@ const RoomPage = () => {
   }, [leave]);
 
   useEffect(() => {
+    if (!client || !client.connected || !roomId) return;
+
+    joinRoom(roomId);
+    if (!joinedRef.current && !isHost) {
+      sendJoinRoom(roomId);
+      joinedRef.current = true;
+      setCurrentRoomId(roomId);
+    }
+
     return () => {
       if (joinedRef.current) {
         leaveRoom(roomId);
