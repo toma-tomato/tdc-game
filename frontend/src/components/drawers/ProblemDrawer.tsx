@@ -141,3 +141,5 @@ const ProblemDrawer = ({
     </Drawer>
   );
 };
+
+export default ProblemDrawer;

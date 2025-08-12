@@ -103,6 +103,13 @@ const InputThrowButtonGroup = ({
   };
 
   const handleGuessSubmit = () => {
+    if (remainingAnswerAttempts <= 0) {
+      toast.error("정답 시도 횟수가 모두 소진되었습니다.", {
+        description: "더 이상 정답을 제출할 수 없습니다.",
+      });
+      return;
+    }
+
     // 현재 플레이어의 정답 시도 '남은 수' 차감 (최소 0으로 캡)
     if (currentPlayer) {
       const nextAttempts = Math.max(0, remainingAnswerAttempts - 1);
