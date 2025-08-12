@@ -142,6 +142,7 @@ public class RoomService {
             Long newHostId = room.getPlayerOrder().get(0);
             Player newHost = room.getPlayer(newHostId);
             newHost.setRole(PlayerRole.HOST);
+            newHost.setReadyState(ReadyState.READY);
             room.setHostId(newHostId);
 
             // 다시 새로운 타이머 설정
