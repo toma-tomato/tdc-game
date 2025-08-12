@@ -99,6 +99,10 @@ public class RoomController {
                 PlayerResponse newHostResponse = PlayerResponse.from(result.getNewHost());
                 webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "HOST_CHANGED", newHostResponse);
 
+                // 새 방장에게는 정답 포함된 방 정보 개별 전송
+                RoomResponse hostResponse = RoomResponse.from(result.getRoom(), true);
+                webSocketNotificationService.sendToUser(result.getNewHost().getUserId(), "/queue/room", "ROOM_UPDATED", hostResponse);
+
                 // 로비
                 RoomListRequest roomListRequest = new RoomListRequest();
                 RoomListResponse response = roomService.getRooms(roomListRequest);
