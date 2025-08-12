@@ -143,6 +143,9 @@ export function onRoomSetting(response: WebsocketResponse) {
         resetRoom();
         resetProblem();
         leaveRoom(roomId);
+        
+        // 서버 응답을 받았으므로 로비로 이동
+        window.location.href = "/lobby";
       }
       break;
 
