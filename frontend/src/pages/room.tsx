@@ -89,7 +89,7 @@ const RoomPage = () => {
         joinedRef.current = false;
       }
     };
-  }, []);
+  }, [client, roomId, setCurrentRoomId]);
 
   const templateStatus = (): ReactNode => {
     switch (gameState) {
