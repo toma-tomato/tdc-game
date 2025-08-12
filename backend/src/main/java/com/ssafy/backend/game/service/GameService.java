@@ -469,7 +469,7 @@ public class GameService {
     /**
      * 방장 응답 없음
      */
-    public void handleHostTimeout(Long roomId, Long userId, String nickname) {
+    public Boolean handleHostTimeout(Long roomId, Long userId, String nickname) {
         // 방 조회
         Room room = roomRepository.findById(roomId);
         if (room == null) {
@@ -481,7 +481,7 @@ public class GameService {
             throw new RuntimeException("게임을 찾을 수 없습니다.");
         }
 
-        if(Objects.equals(room.getHostId(), userId)) {
+        if(!Objects.equals(room.getHostId(), userId)) {
             throw new RuntimeException("방장이 아닙니다.");
         }
 
@@ -489,9 +489,12 @@ public class GameService {
         if (game.getNoResponseCount() < 1) {
             // 경고 상태로 변경
             game.incrementNoResponseCount();
-
             // 다음 타임아웃 체크를 다시 스케줄링합니다. (예: 30초 뒤)
             eventPublisher.publishEvent(new HostWarningEvent(userId, roomId, nickname));
+            return true;
+        }else { // 이미 경고를 받은 경우
+            handlePlayerDisconnect(userId, roomId, nickname);
+            return false;
         }
     }
 

@@ -265,10 +265,12 @@ public class GameController {
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
             String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
-            gameService.handleHostTimeout(roomId, userId, nickname);
-            // 방장에게 응답 없음 경고
-            webSocketNotificationService.sendToUser(userId, "/queue/game", "HOST_WARNING",
-            "30초 내로 응답을 하지 않으면 강퇴됩니다.");
+            Boolean isWarn = gameService.handleHostTimeout(roomId, userId, nickname);
+            if(isWarn) {
+                // 방장에게 응답 없음 경고
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "HOST_WARNING",
+                    "30초 내로 응답을 하지 않으면 강퇴됩니다.");
+            }
         } catch (Exception e) {
             webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }
