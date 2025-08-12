@@ -391,9 +391,23 @@ export function onWaitingRoom(response: WebsocketResponse) {
       const { setRoom } = useRoomStore.getState();
 
       console.log("게임 종료 후 대기방 전환:", payload);
+      console.log("🎮 InRoomHandler endReason:", payload.endReason);
+      console.log("🎮 endReason 타입:", typeof payload.endReason);
+      console.log("🎮 EXHAUSTED_ATTEMPTS와 비교:", payload.endReason === "EXHAUSTED_ATTEMPTS");
       console.log("problem.answer:", problem?.answer);
       console.log("payload.players:", payload.players);
       console.log("hostId:", payload.hostId);
+      
+      // 정답 횟수 소진인 경우 플래그 확인
+      const isAnswerAttemptsExhausted = useGameStore.getState().isAnswerAttemptsExhausted;
+      console.log("🎮 InRoomHandler: isAnswerAttemptsExhausted 플래그:", isAnswerAttemptsExhausted);
+      
+      if (isAnswerAttemptsExhausted) {
+        console.log("🎮 InRoomHandler: 정답 횟수 소진 플래그 감지 - InGameHandler에서 처리, 여기서는 아무것도 안함");
+        return;
+      }
+      
+      console.log("🎮 InRoomHandler: 일반 게임 종료 처리 시작");
 
       // 기존 참가자 목록 가져오기 (백엔드에서 참가자들이 제거될 수 있으므로)
       const currentRoomState = useRoomStore.getState();

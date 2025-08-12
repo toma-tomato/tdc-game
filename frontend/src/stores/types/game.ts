@@ -28,6 +28,8 @@ export interface GameStoreType {
   // State Logic 별도
   nextInteractionId: number;
   resultOpen: boolean; // Modal Open 용
+  answerAttemptsExhaustedDialogOpen: boolean; // 정답 횟수 소진 다이얼로그 Open 용
+  isAnswerAttemptsExhausted: boolean; // 정답 횟수 소진 여부 플래그
 
   // 추가된 상태들
   lastTurnChange: number; // 턴 변경 감지용
@@ -59,6 +61,8 @@ export interface GameStoreType {
   processAnswerQueue: () => void;
   syncTimer: (remainingTime: number) => void;
   setResultOpen: (open: boolean) => void;
+  setAnswerAttemptsExhaustedDialogOpen: (open: boolean) => void;
+  setIsAnswerAttemptsExhausted: (exhausted: boolean) => void;
 
   // 추가된 액션들
   updateRemainingQuestions: (remaining: number) => void;
