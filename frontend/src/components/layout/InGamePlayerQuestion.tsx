@@ -35,9 +35,9 @@ const InGamePlayerQuestion = () => {
     console.log("getHostGameStatusInfo 호출:", {
       currentQuestion,
       currentPlayer,
-      currentPlayerName: currentPlayer?.name
+      currentPlayerName: currentPlayer?.name,
     });
-    
+
     if (!currentQuestion) {
       const currentPlayerName = currentPlayer?.name || "알 수 없음";
       return {
