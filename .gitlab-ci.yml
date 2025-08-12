@@ -234,4 +234,3 @@ deploy-production:
 
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
-      when: manual  # 수동 배포
