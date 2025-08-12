@@ -55,17 +55,8 @@ const GenreSelectionGroup = ({
   const hasRequiredSelection = allSelectedGenres.length > 0;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium">
-          장르 선택 {required && <span className="text-red-500">*</span>}
-        </span>
-        {required && !hasRequiredSelection && (
-          <span className="text-xs text-red-500 font-ownglyph">
-            (최소 1개 선택 필요)
-          </span>
-        )}
-      </div>
+    <div>
+      
 
       <div className="flex items-center gap-2">
         <GenreSelect
@@ -111,9 +102,7 @@ const GenreSelectionGroup = ({
             hasRequiredSelection ? "text-gray-600" : "text-red-500"
           } font-ownglyph`}
         >
-          {hasRequiredSelection
-            ? `장르를 정상적으로 선택하셨습니다.`
-            : "최소 1개 장르를 선택해주세요."}
+          
         </div>
       )}
     </div>

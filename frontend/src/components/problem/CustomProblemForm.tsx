@@ -12,6 +12,17 @@ import {
 } from "@/components/ui/tooltip";
 import { HelpCircle, Loader2 } from "lucide-react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 import type { SelectedProblem } from "@/types/problem/problem";
 import { apiClient } from "@/services/api/apiClient";
 import { useAuthStore } from "@/stores/authStore";
@@ -29,12 +40,29 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
   const [content, setContent] = useState("");
   const [answer, setAnswer] = useState("");
   const [genres, setGenres] = useState<string[]>([]);
-  const [difficulty, setDifficulty] = useState<"EASY" | "NORMAL" | "HARD">(
-    "EASY"
-  );
+  const [difficulty, setDifficulty] = useState<"EASY" | "NORMAL" | "HARD">("EASY");
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogTitle, setDialogTitle] = useState<string>("");
+  const [dialogDesc, setDialogDesc] = useState<string>("");
+  const [dialogCta, setDialogCta] = useState<string>("확인");
+  const [showCancel, setShowCancel] = useState<boolean>(false);
+
   const { user } = useAuthStore();
+
+  const openDialog = (opts: {
+    title: string;
+    desc: string;
+    cta?: string;
+    cancellable?: boolean;
+  }) => {
+    setDialogTitle(opts.title);
+    setDialogDesc(opts.desc);
+    setDialogCta(opts.cta ?? "확인");
+    setShowCancel(!!opts.cancellable);
+    setDialogOpen(true);
+  };
 
   const handleSubmit = async () => {
     if (!user) {
@@ -65,10 +93,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
 
     try {
       console.log("방금 만든 문제:", payload);
-      const createdProblem = await apiClient.post<SelectedProblem>(
-        "/problems/memory",
-        payload
-      );
+      const createdProblem = await apiClient.post<SelectedProblem>("/problems/memory", payload);
 
       track("problem_custom_created", {
         problem_title_length: title.length,
@@ -89,13 +114,19 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         timestamp: getKoreanTimestamp(),
       });
       console.error("문제 생성 실패:", error);
-      alert("문제 생성에 실패했습니다.");
+      openDialog({
+        title: "문제 생성에 실패했어요",
+        desc: "네트워크 또는 서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+      });
     }
   };
 
   const handleAIGenerate = async () => {
     if (genres.length === 0) {
-      alert("AI 문제 생성을 위해 장르를 먼저 선택해주세요.");
+      openDialog({
+        title: "장르를 선택해주세요",
+        desc: "AI 문제를 만들기 위해선선 최소 1개의 장르가 필요해요.",
+      });
       return;
     }
 
@@ -113,27 +144,27 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         answer: string;
         genres: string[];
         difficulty: "EASY" | "NORMAL" | "HARD";
-      }>("/ai/problems/generate", {
-        genres: genres,
-      });
+      }>("/ai/problems/generate", { genres });
 
       track("problem_ai_generated", {
-        prompt_length: 0, // genres.join(',').length로 대체 가능
-        generation_duration_seconds: 0, // 필요시 측정
-        was_accepted: true, // 생성 성공 시 true
+        prompt_length: 0,
+        generation_duration_seconds: 0,
+        was_accepted: true,
         edit_attempts: 0,
         generated_difficulty: response.difficulty.toLowerCase(),
         timestamp: getKoreanTimestamp(),
       });
 
-      // AI로 생성된 데이터를 폼에 채움
+      // 폼 채우기
       setTitle(response.title);
       setContent(response.content);
       setAnswer(response.answer);
       setDifficulty(response.difficulty);
-      // 장르는 사용자가 이미 선택한 것을 유지 (AI가 반환하는 것과 다를 수 있음)
 
-      alert("AI가 문제를 생성했습니다! 내용을 확인하고 수정해보세요.");
+      openDialog({
+        title: "AI가 문제를 생성했어요!",
+        desc: "수정하고 싶은 부분이 있다면 수정한 뒤 게임을 진행해 주세요",
+      });
     } catch (error) {
       track("problem_ai_generate_failed", {
         error_reason: "api_error",
@@ -142,7 +173,10 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
       });
 
       console.error("AI 문제 생성 실패:", error);
-      alert("AI 문제 생성에 실패했습니다. 다시 시도해주세요.");
+      openDialog({
+        title: "AI 문제 생성에 실패했어요",
+        desc: "서버 응답에 문제가 있었어요. 잠시 후 다시 시도해보세요.",
+      });
     } finally {
       setIsGeneratingAI(false);
     }
@@ -150,13 +184,22 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
 
   return (
     <div className="space-y-4 p-6">
+      <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-black font-bold text-2xl font-ownglyph">{dialogTitle}</AlertDialogTitle>
+            <AlertDialogDescription className="text-black text-sm">{dialogDesc}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            {showCancel && <AlertDialogCancel>취소</AlertDialogCancel>}
+            <AlertDialogAction className="bg-gray hover:bg-gray"> {dialogCta} </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <div className="flex items-center gap-2">
         <DifficultySelect value={difficulty} onValueChange={setDifficulty} />
-        <GenreSelectionGroup
-          selectedGenres={genres}
-          onGenreChange={setGenres}
-          required
-        />
+        <GenreSelectionGroup selectedGenres={genres} onGenreChange={setGenres} required />
         <TooltipProvider delayDuration={100}>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -164,7 +207,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
                 type="button"
                 className="inline-flex items-center gap-1 cursor-pointer text-black hover:bg-point-200/50"
                 onClick={handleAIGenerate}
-                disabled={isGeneratingAI || genres.length === 0}
+                disabled={isGeneratingAI}
               >
                 {isGeneratingAI ? (
                   <>
@@ -174,19 +217,12 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
                 ) : (
                   <>
                     AI 도움받기
-                    <HelpCircle
-                      className="h-4 w-4 opacity-70"
-                      aria-hidden="true"
-                    />
+                    <HelpCircle className="h-4 w-4 opacity-70" aria-hidden="true" />
                   </>
                 )}
               </Button>
             </TooltipTrigger>
-            <TooltipContent
-              side="top"
-              align="center"
-              className="max-w-xs leading-relaxed text-black"
-            >
+            <TooltipContent side="top" align="center" className="max-w-xs leading-relaxed text-black">
               {genres.length === 0
                 ? "장르를 선택한 후 AI 도움을 받을 수 있습니다!"
                 : "선택한 장르로 AI가 바다거북스프 문제를 생성해드려요!"}
@@ -194,6 +230,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
           </Tooltip>
         </TooltipProvider>
       </div>
+
       <Input
         className="text-black py-4"
         placeholder="사건 제목"
@@ -206,11 +243,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         value={content}
         onChange={(e) => setContent(e.target.value)}
       />
-      <Textarea
-        placeholder="정답"
-        value={answer}
-        onChange={(e) => setAnswer(e.target.value)}
-      />
+      <Textarea placeholder="정답" value={answer} onChange={(e) => setAnswer(e.target.value)} />
 
       <Button
         className="w-full text-black hover:bg-point-200/50"
