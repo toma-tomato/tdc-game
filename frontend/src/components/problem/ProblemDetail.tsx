@@ -41,7 +41,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
           </Badge>
         ))}
       </div>
-      <p className="bg-gray-50 p-3 rounded text-xl font-ownglyph">
+      <p className="bg-gray-50 p-3 rounded">
         {problem.content}
       </p>
 
@@ -69,7 +69,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
           <div className="flex items-center gap-2 mb-2">
             <span className="font-bold">정답</span>
           </div>
-          <p className="text-xl font-ownglyph">{problem.answer}</p>
+          <p>{problem.answer}</p>
         </div>
       )}
 
