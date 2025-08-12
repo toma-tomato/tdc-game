@@ -3,9 +3,8 @@ import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
-import { Navigate, useNavigate } from "react-router-dom";
 
-const { addChatting, updateRoomStatus } = useRoomStore.getState();
+const { addChatting, updateRoomStatus, setRoom } = useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
 const {
   gameStart,
@@ -15,6 +14,8 @@ const {
   addHistory,
   dropOutPlayer,
   setResultOpen,
+  setAnswerAttemptsExhaustedDialogOpen,
+  setIsAnswerAttemptsExhausted,
   clearCurrentQuestion,
   processAnswerQueue,
 } = useGameStore.getState();
@@ -79,16 +80,66 @@ export function onRoom(response: WebsocketResponse) {
 
     // 게임 종료
     case "END_GAME":
+      console.log("🎮 END_GAME 이벤트 수신:", payload);
+      console.log("🎮 endReason:", payload.endReason);
+
       openAnswer(payload.problem.answer);
-      updateRoomStatus("WAITING");
-      gameOver(
-        payload.endReason,
-        payload.winnerInfo?.winnerId ?? 0,
-        payload.winnerInfo?.nickname ?? "",
-        payload.problem?.guess ?? "",
-        payload.totalQuestionCount ?? 0,
-        payload.playTime ?? ""
-      );
+
+      // endReason을 확인해서 정답 횟수 소진인 경우 별도 처리
+      if (payload.endReason === "EXHAUSTED_ATTEMPTS") {
+        console.log("🎮 정답 횟수 소진 감지 - 다이얼로그 표시");
+
+        // 정답 횟수 소진 플래그 설정 (InRoomHandler가 확인할 수 있도록)
+        setIsAnswerAttemptsExhausted(true);
+
+        // 정답 횟수 소진 다이얼로그 표시 (룸 상태는 아직 변경하지 않음)
+        setAnswerAttemptsExhaustedDialogOpen(true);
+
+        console.log("🎮 다이얼로그 상태 설정 완료, 5초 타이머 시작");
+
+        // 5초 후 다이얼로그 닫고 대기방 상태로 변경
+        setTimeout(() => {
+          console.log("🎮 5초 타이머 완료 - 다이얼로그 닫고 대기방 상태 변경");
+
+          const {
+            setAnswerAttemptsExhaustedDialogOpen,
+            setIsAnswerAttemptsExhausted,
+          } = useGameStore.getState();
+          setAnswerAttemptsExhaustedDialogOpen(false);
+          setIsAnswerAttemptsExhausted(false); // 플래그 초기화
+
+          // 참가자 상태 업데이트 (방장 제외 모든 참가자를 WAITING으로)
+          const currentRoomState = useRoomStore.getState();
+          const existingParticipants = currentRoomState.players || [];
+
+          const updatedParticipants = existingParticipants.map((player) => ({
+            ...player,
+            status: player.isHost ? "READY" : "WAITING", // 방장은 READY, 나머지는 WAITING
+          }));
+
+          setRoom({
+            ...currentRoomState,
+            gameState: "WAITING",
+            players: updatedParticipants,
+          });
+
+          // 대기방 상태로 변경
+          updateRoomStatus("WAITING");
+        }, 5000);
+      } else {
+        console.log("🎮 일반 게임 종료:", payload.endReason);
+
+        // 일반 게임 종료 (정답 맞춤, 시간 초과 등)
+        updateRoomStatus("WAITING");
+        gameOver(
+          payload.endReason,
+          payload.winnerInfo?.winnerId ?? 0,
+          payload.winnerInfo?.nickname ?? "",
+          payload.problem?.guess ?? "",
+          payload.totalQuestionCount ?? 0,
+          payload.playTime ?? ""
+        );
+      }
       break;
 
     // 턴 넘기기 수신 (모든 참가자)

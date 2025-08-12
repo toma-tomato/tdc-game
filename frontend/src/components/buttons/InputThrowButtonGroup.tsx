@@ -196,13 +196,17 @@ const InputThrowButtonGroup = ({
     <div className="flex w-full gap-3" role="group">
       {buttons.map((keys, index) => {
         const isQuestionOrPass = index !== 2;
-        const visuallyDisabled = isQuestionOrPass && !canAct;
+        const isAnswerButton = index === 2;
+        const visuallyDisabled = 
+          (isQuestionOrPass && !canAct) || 
+          (isAnswerButton && remainingAnswerAttempts <= 0);
 
         return (
           <Button
             key={index}
             variant="outline"
             aria-disabled={visuallyDisabled} // ✅ 접근성 상태 전달
+            disabled={visuallyDisabled} // ✅ 실제 버튼 비활성화
             onClick={keys.onClick}
             className={[
               "flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm",
