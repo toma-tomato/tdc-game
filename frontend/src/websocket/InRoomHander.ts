@@ -109,6 +109,21 @@ export function onRoomSetting(response: WebsocketResponse) {
       break;
     }
 
+    // 4분 30초가 지나도 방장이 시작 안할 시 경고 알림
+    case "ROOM_TIMER_WARNING": {
+      // todo; sonner 띄우기
+      console.log("방장 시작 경고:", payload);
+      break;
+    }
+
+    // 5분이 지나도 게임을 시작하지 않아 방장 강퇴 알림
+    case "ROOM_TIMEOUT": {
+      console.log("방장 강퇴:", payload);
+      // payload: "시간 초과로 방에서 강퇴되었습니다."
+      // todo; 원하는 로직 처리 -> 강퇴처리 넣어주세요!
+      break;
+    }
+
     // 새로운 방장 수신
     case "ROOM_UPDATED": {
       const problem = payload.problem;
@@ -381,6 +396,26 @@ export function onWaitingRoom(response: WebsocketResponse) {
         }))
       );
       break;
+
+    // 4분 30초가 지나도 방장이 시작 안할 시 경고 알림
+    case "ROOM_TIMER_WARNING" :{
+      addChatting(
+        "system",
+        payload,
+        new Date().toISOString()
+      );
+      break;
+    }
+
+    // 5분이 지나도 방장이 시작하지 않아 방장 강퇴 알림
+    case "ROOM_TIMEOUT" : {
+      addChatting(
+        "system",
+        payload,
+        new Date().toISOString()
+      );
+      break;
+    }
 
     // 방 설정 변경 알림
     case "ROOM_SETTINGS_CHANGED": {
