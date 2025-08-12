@@ -13,6 +13,18 @@ variables:
 build-backend:
   stage: build
   image: openjdk:21-slim
+  before_script:
+    - |
+      # master 브랜치에서는 머지 소스 확인
+      if [ "$CI_COMMIT_BRANCH" = "master" ]; then
+        # 최근 커밋 메시지나 머지 커밋에서 develop-be 관련 확인
+        if ! (git log -1 --pretty=format:"%s" | grep -E "(develop-be|backend|be|Merge.*develop-be)" || \
+              git log --merges -1 --pretty=format:"%s" | grep -E "develop-be"); then
+          echo "백엔드 관련 변경사항이 없어 빌드를 건너뜁니다"
+          exit 0
+        fi
+        echo "백엔드 관련 변경사항 감지됨"
+      fi
   script:
     - cd backend
     - chmod +x gradlew
@@ -27,12 +39,25 @@ build-backend:
       - ./nginx.dev.conf
     expire_in: 1 hour
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop-be" || $CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop-be"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
 
 # 프론트엔드 빌드
 build-frontend:
   stage: build
   image: node:20-alpine
+  before_script:
+    - |
+      # master 브랜치에서는 머지 소스 확인
+      if [ "$CI_COMMIT_BRANCH" = "master" ]; then
+        # 최근 커밋 메시지나 머지 커밋에서 develop-fe 관련 확인
+        if ! (git log -1 --pretty=format:"%s" | grep -E "(develop-fe|frontend|fe|Merge.*develop-fe)" || \
+              git log --merges -1 --pretty=format:"%s" | grep -E "develop-fe"); then
+          echo "프론트엔드 관련 변경사항이 없어 빌드를 건너뜁니다"
+          exit 0
+        fi
+        echo "프론트엔드 관련 변경사항 감지됨"
+      fi
   script:
     - cd frontend
     - npm install
@@ -49,7 +74,8 @@ build-frontend:
       - frontend/dist/
     expire_in: 1 hour
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop-fe" || $CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop-fe"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
 
 # 개발 서버 배포
 deploy-development:

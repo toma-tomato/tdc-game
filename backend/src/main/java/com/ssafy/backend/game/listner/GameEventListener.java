@@ -5,6 +5,9 @@ import com.ssafy.backend.game.dto.GameInfoResultDto;
 import com.ssafy.backend.game.dto.PlayersUpdatedEvent;
 import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.game.service.GameTimerService;
+import com.ssafy.backend.memory.Room;
+import com.ssafy.backend.memory.repository.RoomRepository;
+import com.ssafy.backend.room.dto.response.RoomResponse;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +21,7 @@ public class GameEventListener {
     private final GameTimerService gameTimerService;
     private final WebSocketNotificationService webSocketNotificationService;
     private final GameService gameService;
+    private final RoomRepository roomRepository;
 
     // 게임 시작
     @EventListener
@@ -45,12 +49,9 @@ public class GameEventListener {
         // 타이머 삭제
         gameTimerService.cancelGameTimer(endResponseDto.getRoomId());
 
-        // 게임 종료를 모든 사용자에게 broadcast
-        webSocketNotificationService.sendToTopic(
-                "/topic/games/" + endResponseDto.getRoomId(),
-                "END_GAME",
-                EndResponseDto.createEndResponseDto(endResponseDto)
-        );
+        // 게임 종료 브로드캐스트
+        webSocketNotificationService.sendToTopic("/topic/games/" + endResponseDto.getRoomId(), "END_GAME",
+                endResponseDto);
 
         // 대기방 전환 처리
         handleGameEndTransition(endResponseDto.getRoomId());

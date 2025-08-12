@@ -65,4 +65,26 @@ public class User {
         this.deleted = deleted;
         this.role = role;
     }
+    
+    /**
+     * 게임 통계 업데이트를 위한 메서드들
+     */
+    public void setTotalGames(Integer totalGames) {
+        this.totalGames = totalGames;
+    }
+    
+    public void setWins(Integer wins) {
+        this.wins = wins;
+    }
+    
+    /**
+     * 게임 결과 업데이트
+     * @param isWinner 게임에서 승리했는지 여부
+     */
+    public void updateGameStats(boolean isWinner) {
+        this.totalGames = (this.totalGames != null ? this.totalGames : 0) + 1;
+        if (isWinner) {
+            this.wins = (this.wins != null ? this.wins : 0) + 1;
+        }
+    }
 }
