@@ -109,6 +109,18 @@ export function onRoomSetting(response: WebsocketResponse) {
       break;
     }
 
+    // 새로운 방장 수신
+    case "ROOM_UPDATED": {
+      const problem = payload.problem;
+      
+      joinAsHost({
+        ...problem,
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      break;
+    }
+
     // 방 퇴장
     case "ROOM_LEFT":
       {
