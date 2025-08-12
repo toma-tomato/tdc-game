@@ -38,6 +38,11 @@ export default function useLeaveRoom() {
     try {
       // Websocket 발신
       sendLeaveRoom(roomId);
+      
+      // 웹소켓 구독 해제
+      const { leaveRoom: unsubscribeRoom } = await import("@/websocket/subscription");
+      unsubscribeRoom(roomId);
+      
       navigate("/lobby");
     } catch {
       track("room_leave_failed", {
