@@ -163,7 +163,23 @@ const HowToDialog = ({
                   </p>
                 </div>
               </div>
+
+              <div className="space-y-3 pt-4 border-t border-border">
+                <div className="flex items-start gap-2">
+                  <p className="text-pc-caption text-gray-600 font-bold">
+                   👑 출제자 권한 넘기기
+                  </p>
+                </div>
+
+                <div className="flex items-start gap-2">
+                  <p className="text-pc-caption text-gray-600">
+                    다른 탐정의 닉네임을 <strong>마우스로 우클릭</strong>하면 권한을 넘길 수 있습니다.
+                  </p>
+                </div>
+              </div>
+
             </div>
+            
           ),
         };
 
