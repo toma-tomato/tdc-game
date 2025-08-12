@@ -257,11 +257,12 @@ export function onWaitingRoom(response: WebsocketResponse) {
         leavingNickname = leavingPlayer.name;
       }
       console.log("leavingNickname:", leavingNickname);
-
+      
+      // leavingUserId를 직접 전달하여 타입 일치시킴
+      leavePlayer(leavingUserId);
       // 방장이 나가는 경우
       if (leavingPlayer?.isHost) {
         // 결과 모달이 열리지 않도록 resultOpen을 false로 설정
-
         setResultOpen(false);
 
         // 채팅에 시스템 메시지 추가
@@ -290,8 +291,6 @@ export function onWaitingRoom(response: WebsocketResponse) {
         // 일반 참가자가 나가는 경우
         // 먼저 닉네임을 저장하고 나서 leavePlayer 호출
         const nicknameToUse = leavingNickname;
-        // leavingUserId를 직접 전달하여 타입 일치시킴
-        leavePlayer(leavingUserId);
 
         // 게임 중인 경우 gameStore의 players도 업데이트
         if (gameState === "PLAYING") {
