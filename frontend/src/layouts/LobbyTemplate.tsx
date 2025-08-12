@@ -15,6 +15,7 @@ import { joinLobby, leaveLobby } from "@/websocket/subscription";
 import TDC_image from "@/assets/TDC_image.svg";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import HowToDialog from "@/components/dialogs/HowToDialog";
+import GameStartInfoDialog from "@/components/dialogs/GameStartInfoDialog";
 import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
@@ -62,6 +63,12 @@ const LobbyTemplate = () => {
     updateFilter,
     hasActiveFilters,
   } = useRoomFilter(displayRooms);
+
+  // 방 입장 불가 다이얼로그 상태
+  const [joinErrorDialog, setJoinErrorDialog] = useState({
+    isOpen: false,
+    message: "",
+  });
 
   const navigate = useNavigate();
 
@@ -158,7 +165,7 @@ const LobbyTemplate = () => {
 
   // 수동 새로고침 핸들러
   const handleManualRefresh = () => {
-    // 🎯 수동 새로고침 추적
+    // 수동 새로고침 추적
     track("room_list_refreshed", {
       refresh_method: "manual_button",
       current_rooms_count: roomList.length,
@@ -172,6 +179,27 @@ const LobbyTemplate = () => {
 
   const handleRoomClick = (roomId: number) => {
     const selectedRoom = roomList.find(r => r.roomId === roomId);
+
+    if (!selectedRoom) return;
+
+    // 입장 불가 조건 체크
+    if (selectedRoom.gameState === "PLAYING") {
+      setJoinErrorDialog({
+        isOpen: true,
+        message: "게임 중인 파일에는 입장할 수 없습니다.",
+      });
+      return;
+    }
+
+    if (selectedRoom.currentPlayers >= selectedRoom.maxPlayers) {
+      setJoinErrorDialog({
+        isOpen: true,
+        message: "인원이 꽉 찬 파일에는 입장할 수 없습니다.",
+      });
+      return;
+    }
+
+    // 방 입장 가능한 경우에만 추적
     track("room_join_attempted", {
       room_status: selectedRoom?.gameState?.toLowerCase() || "unknown",
       current_players_count: selectedRoom?.currentPlayers || 0,
@@ -236,6 +264,16 @@ const LobbyTemplate = () => {
                 isOpen={isHowToOpen}
                 onOpenChange={setIsHowToOpen}
                 type="lobby"
+              />
+
+              {/* 방 입장 불가 안내 Dialog */}
+              <GameStartInfoDialog
+                isOpen={joinErrorDialog.isOpen}
+                onOpenChange={(open) =>
+                  setJoinErrorDialog({ ...joinErrorDialog, isOpen: open })
+                }
+                title="입장 안내"
+                message={joinErrorDialog.message}
               />
             </div>
 
