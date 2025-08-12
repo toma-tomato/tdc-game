@@ -5,8 +5,8 @@ stages:
 
 variables:
   # 배포 서버 정보
-  PROD_DEPLOY_SERVER: "tdc-game.online"
-  DEV_DEPLOY_SERVER: "tdc-game.online"
+  PROD_DEPLOY_SERVER: "www.tdc-game.online"
+  DEV_DEPLOY_SERVER: "dev.tdc-game.online"
   DEPLOY_USER: "ubuntu"
 
 # 백엔드 빌드
