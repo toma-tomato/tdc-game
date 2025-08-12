@@ -22,23 +22,10 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
   const max_players = room.maxPlayers;
 
   // [대기중] 상태이면서, 최대 인원 미달인 방만 클릭하도록 제어
-  const handleClick = () => {
-    if (room.gameState === "WAITING" && current_players_count < max_players) {
-      // 방 입장 시도 추적
-      track("room_join_attempted", {
-        room_status: room.gameState.toLowerCase(),
-        current_players_count,
-        max_players,
-        join_method: "room_list_click",
-        room_id: room.roomId,
-        room_difficulty: room.difficulty.toLowerCase(),
-        room_time_limit: room.timeLimit,
-        host_id: room.host.id,
-        timestamp: getKoreanTimestamp(),
-      });
+  const isJoinable = room.gameState === "WAITING" && current_players_count < max_players;
 
-      onClick(room.roomId);
-    }
+  const handleClick = () => {
+    onClick(room.roomId);
   };
 
   // 난이도 구분
@@ -90,9 +77,11 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
       </div>
 
       <Card
-        className={`w-full h-60 max-w-sm cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 -mt-0 rounded-tl-none transform hover:scale-105 hover:rotate-1 border-2 border-border ${
-          !isWaiting ? " cursor-not-allowed" : ""
-        } flex flex-col pb-60 relative overflow-hidden`}
+        className={`w-full h-60 max-w-sm shadow-lg transition-all duration-300 -mt-0 rounded-tl-none border-2 border-border flex flex-col pb-60 relative overflow-hidden ${
+          isJoinable
+            ? "cursor-pointer hover:shadow-xl transform hover:scale-105 hover:rotate-1 bg-white"
+            : "cursor-not-allowed bg-gray-200"
+        }`}
         onClick={handleClick}
       >
         {/* 폴리스 라인들 - 수사 중일 때만 표시 */}
@@ -181,14 +170,14 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
         <CardFooter className="mt-auto pt-2 pb-2 ">
           <Button
             className={`w-full h-10 ${
-              isWaiting
+              isJoinable
                 ? "bg-secondary hover:bg-border text-gray-800"
                 : "bg-gray-500 text-white cursor-not-allowed"
             }`}
-            disabled={!isWaiting}
+            disabled={!isJoinable}
             onClick={(e) => {
               e.stopPropagation();
-              if (isWaiting) {
+              if (isJoinable) {
                 // 수사하기 버튼 클릭 추적
                 track("join_room_button_clicked", {
                   room_id: room.roomId,
@@ -203,7 +192,10 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
               }
             }}
           >
-            {isWaiting ? "수사하기" : "수사 중"}
+            {isWaiting 
+              ? (current_players_count < max_players ? "수사하기" : "입장 마감")
+              : "수사 중"
+            }
           </Button>
         </CardFooter>
       </Card>

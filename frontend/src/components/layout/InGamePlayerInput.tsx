@@ -8,6 +8,7 @@ import useGameStore from "@/stores/gameStore";
 import useUserStore from "@/stores/userStore";
 import { sendTurnOver } from "@/websocket/sender";
 import { getTimerColors } from "@/utils/timerColors";
+import { toast } from "sonner";
 
 const InGamePlayerInput = () => {
   const roomId = useRoomStore((s) => s.roomId);
@@ -17,7 +18,7 @@ const InGamePlayerInput = () => {
   // 필요한 상태만 개별적으로 구독
   const currentPlayer = useGameStore((state) => state.currentPlayer);
   const currentQuestion = useGameStore((state) => state.currentQuestion);
-  const lastTurnChange = useGameStore((state) => state.lastTurnChange);
+  // const lastTurnChange = useGameStore((state) => state.lastTurnChange);
   const myName = useUserStore((state) => state.userName);
   const players = useGameStore((state) => state.players);
 
@@ -30,19 +31,18 @@ const InGamePlayerInput = () => {
   // 타이머 동기화를 위한 key 상태
   const [timerKey, setTimerKey] = useState(Date.now());
 
-
-  // 디버깅용 콘솔 출력 (턴 변경 시에만)
-  useEffect(() => {
-    console.log("InGamePlayerInput Debug:", {
-      lastTurnChange, // 턴 변경 타임스탬프
-      currentPlayer: currentPlayer?.name,
-      myName,
-      isMyTurn,
-      isHost, // 방장 여부
-      currentQuestion: currentQuestion,
-      currentQuestionUsername: currentQuestion?.username,
-    });
-  }, [lastTurnChange, isMyTurn, currentQuestion]);
+  // // 디버깅용 콘솔 출력 (턴 변경 시에만)
+  // useEffect(() => {
+  //   console.log("InGamePlayerInput Debug:", {
+  //     lastTurnChange, // 턴 변경 타임스탬프
+  //     currentPlayer: currentPlayer?.name,
+  //     myName,
+  //     isMyTurn,
+  //     isHost, // 방장 여부
+  //     currentQuestion: currentQuestion,
+  //     currentQuestionUsername: currentQuestion?.username,
+  //   });
+  // }, [lastTurnChange, isMyTurn, currentQuestion]);
 
   // currentQuestion 상태 변경 감지 (타이머 동기화용)
   useEffect(() => {
@@ -54,6 +54,12 @@ const InGamePlayerInput = () => {
     setTimerKey(Date.now()); // 질문 상태 변경시 타이머 리셋
   }, [currentQuestion]);
 
+  // 자기 턴이 돌아왔을 때 toast 알림
+  useEffect(() => {
+    if (isMyTurn) {
+      toast.success("내 차례입니다! 질문을 입력하세요.");
+    }
+  }, [isMyTurn]);
 
   // 게임 상태에 따른 메시지와 타이머 표시 로직
   const getGameStatusInfo = useMemo(() => {
