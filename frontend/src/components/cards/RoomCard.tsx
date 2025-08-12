@@ -90,9 +90,11 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onClick }) => {
       </div>
 
       <Card
-        className={`w-full h-60 max-w-sm cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 -mt-0 rounded-tl-none transform hover:scale-105 hover:rotate-1 border-2 border-border ${
-          !isWaiting ? " cursor-not-allowed" : ""
-        } flex flex-col pb-60 relative overflow-hidden`}
+        className={`w-full h-60 max-w-sm shadow-lg transition-all duration-300 -mt-0 rounded-tl-none border-2 border-border flex flex-col pb-60 relative overflow-hidden ${
+          isWaiting && current_players_count < max_players
+            ? "cursor-pointer hover:shadow-xl transform hover:scale-105 hover:rotate-1 bg-white"
+            : "cursor-not-allowed bg-gray-200"
+        }`}
         onClick={handleClick}
       >
         {/* 폴리스 라인들 - 수사 중일 때만 표시 */}
