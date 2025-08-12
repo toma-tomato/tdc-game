@@ -216,6 +216,7 @@ const InputThrowButtonGroup = ({
             variant="outline"
             disabled={disabled}
             aria-disabled={visuallyDisabled} // ✅ 접근성 상태 전달
+            disabled={visuallyDisabled} // ✅ 실제 버튼 비활성화
             onClick={keys.onClick}
             className={[
               "flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm",

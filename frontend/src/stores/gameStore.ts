@@ -34,6 +34,8 @@ const useGameStore = create<GameStoreType>()(
       // 기타 정보
       nextInteractionId: 1, // Interaction 표시용
       resultOpen: false, // Modal Open 용
+      answerAttemptsExhaustedDialogOpen: false, // 정답 횟수 소진 다이얼로그 Open 용
+      isAnswerAttemptsExhausted: false, // 정답 횟수 소진 여부 플래그
       lastTurnChange: Date.now(), // 턴 변경 감지용
 
       // 디버깅을 위한 함수
@@ -232,6 +234,12 @@ const useGameStore = create<GameStoreType>()(
       // 정답 발표
       setResultOpen: (open) => set(() => ({ resultOpen: open })),
 
+      // 정답 횟수 소진 다이얼로그
+      setAnswerAttemptsExhaustedDialogOpen: (open) => set(() => ({ answerAttemptsExhaustedDialogOpen: open })),
+
+      // 정답 횟수 소진 플래그
+      setIsAnswerAttemptsExhausted: (exhausted) => set(() => ({ isAnswerAttemptsExhausted: exhausted })),
+
       // 추가된 액션들
       updateRemainingQuestions: (remaining) =>
         set(() => ({ remainingQuestions: remaining })),
@@ -285,6 +293,8 @@ const useGameStore = create<GameStoreType>()(
           currentTimer: 0,
           nextInteractionId: 1,
           resultOpen: false,
+          answerAttemptsExhaustedDialogOpen: false,
+          isAnswerAttemptsExhausted: false,
           lastTurnChange: Date.now(),
         })),
     }),
