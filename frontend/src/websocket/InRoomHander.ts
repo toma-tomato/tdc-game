@@ -144,6 +144,9 @@ export function onRoomSetting(response: WebsocketResponse) {
         resetProblem();
         leaveRoom(roomId);
         
+        // localStorage에서도 방 정보 완전 삭제
+        localStorage.removeItem("room-storage");
+        
         // 서버 응답을 받았으므로 로비로 이동
         window.location.href = "/lobby";
       }
