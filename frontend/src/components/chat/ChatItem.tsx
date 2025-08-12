@@ -32,7 +32,7 @@ const getGameMessageStyle = (log: ChatLog) => {
         ),
         bgColor: isQuestion ? "bg-green-50" : "bg-yellow-50",
         borderColor: isQuestion ? "border-green-300" : "border-yellow-300",
-        badge: isQuestion ? "예" : "정답입니다",
+        badge: isQuestion ? "예" : "정답",
         badgeColor: isQuestion ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800",
       };
 
@@ -41,12 +41,12 @@ const getGameMessageStyle = (log: ChatLog) => {
         icon: isQuestion ? (
           <CircleX className="stroke-red-400 w-4 h-4" />
         ) : (
-          <X className="stroke-red-600 w-4 h-4" strokeWidth={3} />
+          <X className="stroke-orange-600 w-4 h-4" strokeWidth={3} />
         ),
-        bgColor: isQuestion ? "bg-red-50" : "bg-red-100",
-        borderColor: isQuestion ? "border-red-200" : "border-red-400",
-        badge: isQuestion ? "아니오" : "오답입니다",
-        badgeColor: isQuestion ? "bg-red-50 text-red-500" : "bg-red-100 text-red-800",
+        bgColor: isQuestion ? "bg-red-50" : "bg-orange-50",
+        borderColor: isQuestion ? "border-red-300" : "border-orange-300",
+        badge: isQuestion ? "아니오" : "오답",
+        badgeColor: isQuestion ? "bg-red-50 text-red-500" : "bg-orange-100 text-orange-800",
       };
 
     case "IRRELEVANT":
