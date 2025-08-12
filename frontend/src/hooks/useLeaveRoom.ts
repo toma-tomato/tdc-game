@@ -36,6 +36,9 @@ export default function useLeaveRoom() {
     });
 
     try {
+      // localStorage에서 방 정보 즉시 삭제 (뒤로가기 대응)
+      localStorage.removeItem("room-storage");
+      
       // Websocket 발신 후 응답 대기
       sendLeaveRoom(roomId);
       

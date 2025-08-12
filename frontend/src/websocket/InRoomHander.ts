@@ -144,8 +144,11 @@ export function onRoomSetting(response: WebsocketResponse) {
         resetProblem();
         leaveRoom(roomId);
         
-        // 서버 응답을 받았으므로 로비로 이동
-        window.location.href = "/lobby";
+        // localStorage에서도 방 정보 완전 삭제
+        localStorage.removeItem("room-storage");
+        
+        // 서버 응답을 받았으므로 로비로 이동 (히스토리 대체)
+        window.location.replace("/lobby");
       }
       break;
 
@@ -323,8 +326,8 @@ export function onWaitingRoom(response: WebsocketResponse) {
             // 웹소켓 구독 정리
             leaveRoom(roomId);
 
-            // 로비로 이동
-            window.location.href = "/lobby";
+            // 로비로 이동 (히스토리 대체)
+            window.location.replace("/lobby");
           }, 3000);
         } else {
           // 대기 중인 경우: 채팅만 추가하고 HOST_CHANGED 이벤트 대기
@@ -387,7 +390,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
               // 웹소켓 구독 정리
               leaveRoom(roomId);
               
-              window.location.href = "/lobby";
+              window.location.replace("/lobby");
             }, 3000);
           }
         }
