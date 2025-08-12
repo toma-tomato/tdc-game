@@ -65,6 +65,7 @@ const InputThrowButtonGroup = ({
   };
 
   const canAct = isMyTurn && !isWaitingForResponse; // ✅ 내 턴에서만 질문/패스 허용
+  const isContentEmpty = contentInput.trim().length === 0;
 
   const guardNotMyTurn = () => {
     toast.error("지금은 당신의 차례가 아닙니다.", {
@@ -196,15 +197,24 @@ const InputThrowButtonGroup = ({
     <div className="flex w-full gap-3" role="group">
       {buttons.map((keys, index) => {
         const isQuestionOrPass = index !== 2;
-        const isAnswerButton = index === 2;
-        const visuallyDisabled = 
-          (isQuestionOrPass && !canAct) || 
-          (isAnswerButton && remainingAnswerAttempts <= 0);
+        const visuallyDisabled = isQuestionOrPass && !canAct;
+        const isPass = index === 0; // 차례 넘기기
+        const isQuestion = index === 1;  // 질문하기
+        const isGuess = index === 2;  // 정답제출
+
+        const disabled =
+          (isPass && !canAct) ||
+          (isQuestion && (!canAct || isContentEmpty)) ||
+          (isGuess &&
+            (isContentEmpty ||
+             isWaitingForResponse ||   
+             remainingAnswerAttempts <= 0));    
 
         return (
           <Button
             key={index}
             variant="outline"
+            disabled={disabled}
             aria-disabled={visuallyDisabled} // ✅ 접근성 상태 전달
             disabled={visuallyDisabled} // ✅ 실제 버튼 비활성화
             onClick={keys.onClick}
