@@ -8,6 +8,7 @@ import com.ssafy.backend.game.service.GameTimerService;
 import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.room.dto.response.RoomResponse;
+import com.ssafy.backend.room.service.RoomTimerService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class GameEventListener {
     private final GameTimerService gameTimerService;
+    private final RoomTimerService roomTimerService;
     private final WebSocketNotificationService webSocketNotificationService;
     private final GameService gameService;
     private final RoomRepository roomRepository;
@@ -26,6 +28,9 @@ public class GameEventListener {
     // 게임 시작
     @EventListener
     public void handleGameStarted(GameInfoResultDto event) {
+        // 대기방 게임 시작 타이머 삭제
+        roomTimerService.cancelRoomTimer(event.getRoomId());
+
         // 게임 타이머 설정
         gameTimerService.startGameTimer(event.getRoomId(), event.getTimeLimit(), () -> {
             // 타임아웃 시 게임 종료 처리

@@ -27,7 +27,7 @@ public class GameTimerService {
 
         // 타이머 등록
         // 종료 시 실행할 로직
-        ScheduledFuture<?> future = taskScheduler.schedule(onTimeout::run, endTime);
+        ScheduledFuture<?> future = taskScheduler.schedule(onTimeout, endTime);
 
         gameTimers.put(roomId, future);
     }
