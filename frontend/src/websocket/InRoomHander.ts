@@ -28,6 +28,7 @@ const { setResultOpen } = useGameStore.getState();
 export function onRoomSetting(response: WebsocketResponse) {
   console.log("Room status Changed: ", response.eventType);
   const payload = response.payload;
+  console.log(payload);
 
   switch (response.eventType) {
     // 방 목록 전체 수신

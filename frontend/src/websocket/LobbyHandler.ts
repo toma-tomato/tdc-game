@@ -39,6 +39,8 @@ export function onLobby(response: WebsocketResponse) {
 
     // 방 업데이트 (참가자 수 변경, 상태 변경 등)
     case "ROOM_UPDATED": {
+      console.log(payload);
+      
       if (payload.roomId) {
         const hostPlayer = payload.players?.find(
           (player: any) => player.userId === payload.hostId

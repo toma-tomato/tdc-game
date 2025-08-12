@@ -82,7 +82,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
       </div>
 
       <Button
-        className="w-full mt-6 bg-gray hover:bg-gray"
+        className="w-full mt-6 bg-primary "
         size="lg"
         onClick={onConfirm}
         variant="secondary"

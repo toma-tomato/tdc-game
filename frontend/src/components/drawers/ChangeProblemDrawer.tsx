@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { SelectedProblem } from "@/types/problem/problem";
 import useProblemStore from "@/stores/problemStore";
 import { sendChangeProblem } from "@/websocket/sender";
-import ProblemDrawer from "./ProblemDrawer";
+import ProblemDrawer from "@/components/drawers/ProblemDrawer";
 
 const ChangeProblemDialog = () => {
   // problemStore 정보 스냅샷
