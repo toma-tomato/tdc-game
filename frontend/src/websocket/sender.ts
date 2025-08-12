@@ -140,6 +140,11 @@ export function sendJudgement(
   });
 }
 
+// 방장 응답 없음 WS
+export function sendHostTimeout(roomId: number) {
+  publishWS(`/app/games/${roomId}/host-timeout`, {});
+}
+
 // 턴 넘기기 발신 WS
 export function sendTurnOver(roomId: number, passTurnReason: "TIMEOUT" | "MANUAL") {
   // 서버로 메시지 전송

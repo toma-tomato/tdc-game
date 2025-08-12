@@ -525,6 +525,13 @@ export function onPersonalGame(response: WebsocketResponse) {
       break;
     }
 
+    // 방장 응답 없음 경고
+    case "HOST_WARNING": {
+      console.log("방장 응답 없음 경고:", payload);
+      //todo; sonner 붙이기
+      break;
+    }
+
     // 오류 발생
     case "ERROR":
       console.error(payload);
