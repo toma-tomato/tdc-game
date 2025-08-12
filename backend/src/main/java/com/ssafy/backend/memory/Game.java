@@ -66,6 +66,8 @@ public class Game {
                     } else {
                         gamePlayer.setRole(PlayerRole.PARTICIPANT);
                     }
+                    gamePlayer.setAnswerAttempts(3);
+                    gamePlayer.setNoResponseCount(0);
 
                 })
                 .collect(Collectors.toConcurrentMap(
