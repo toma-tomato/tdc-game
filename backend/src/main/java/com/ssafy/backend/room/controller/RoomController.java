@@ -217,10 +217,6 @@ public class RoomController {
             TransferHostResponseResult result = roomService.respondToHostTransfer(request.getRoomId(), userId, request.isAccept());
 
             if (result.isAccepted()) {
-                // 새 방장에게는 정답 포함된 방 정보 개별 전송
-                RoomResponse hostResponse = RoomResponse.from(result.getRoom(), true);
-                webSocketNotificationService.sendToUser(result.getNewHost().getUserId(), "/queue/room", "ROOM_UPDATED", hostResponse);
-
                 // 방 전체에는 정답 제외하고 권한 변경 알림
                 RoomResponse roomResponse = RoomResponse.from(result.getRoom(), false);
                 webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "HOST_CHANGED",
@@ -232,6 +228,15 @@ public class RoomController {
                                 "room", roomResponse
                         )
                 );
+
+                // 새 방장에게는 정답 포함된 방 정보 개별 전송
+                RoomResponse hostResponse = RoomResponse.from(result.getRoom(), true);
+                webSocketNotificationService.sendToUser(result.getNewHost().getUserId(), "/queue/room", "ROOM_UPDATED", hostResponse);
+
+                // 로비
+                RoomListRequest roomListRequest = new RoomListRequest();
+                RoomListResponse response = roomService.getRooms(roomListRequest);
+                webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
             } else {
                 // 거절한 경우 - 기존 방장에게만 알림
                 webSocketNotificationService.sendToUser(result.getOldHost().getUserId(), "/queue/room", "HOST_TRANSFER_DECLINED",
