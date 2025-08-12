@@ -1,6 +1,7 @@
 // 게임방의 룸 상태 관리
 import { AnswerStatus, type Interaction } from "@/types/game/game";
 import type { GameStoreType } from "./types";
+import type { GamePlayer } from "@/types/user";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { track } from "@amplitude/analytics-browser";
@@ -38,7 +39,15 @@ const useGameStore = create<GameStoreType>()(
       // 디버깅을 위한 함수
       debugState: () => {
         const state = get();
-        console.log("현재 게임 스토어 상태:", state);
+        console.log("현재 게임 스토어 상태:", {
+          ...state,
+          pendingGuessCount: state.PendingInteraction.filter(
+            (item) => item.type === "GUESS"
+          ).length,
+          pendingGuesses: state.PendingInteraction.filter(
+            (item) => item.type === "GUESS"
+          ),
+        });
         return state;
       },
 
@@ -69,14 +78,42 @@ const useGameStore = create<GameStoreType>()(
         set((state) => {
           const username =
             state.players.find((p) => p.id === playerId)?.name ?? "Unknown";
+
+          const newInteraction: Interaction = {
+            id: state.nextInteractionId,
+            playerId,
+            username,
+            type,
+            content,
+            status: AnswerStatus.PENDING,
+          };
+
+          // GUESS 타입은 항상 큐에만 저장 (UI 변경 안함)
+          if (type === "GUESS") {
+            return {
+              PendingInteraction: [...state.PendingInteraction, newInteraction],
+              nextInteractionId: state.nextInteractionId + 1,
+            };
+          }
+
+          // QUESTION 타입만 currentQuestion으로 설정
+          if (type === "QUESTION") {
+            return {
+              currentQuestion: {
+                id: state.nextInteractionId,
+                playerId,
+                username,
+                type,
+                content,
+                status: AnswerStatus.PENDING,
+              },
+              nextInteractionId: state.nextInteractionId + 1,
+            };
+          }
+
+          // 다른 타입들은 기존대로 처리
           return {
-            currentQuestion: {
-              id: playerId,
-              username,
-              type,
-              content,
-              status: AnswerStatus.PENDING,
-            },
+            nextInteractionId: state.nextInteractionId + 1,
           };
         }),
 
@@ -89,6 +126,7 @@ const useGameStore = create<GameStoreType>()(
             state.players.find((p) => p.id === playerId)?.name ?? "Unknown";
           const newInteraction: Interaction = {
             id: state.nextInteractionId,
+            playerId,
             username,
             type,
             content,
@@ -105,7 +143,6 @@ const useGameStore = create<GameStoreType>()(
 
           if (isDuplicate) return state;
           return {
-            currentQuestion: null,
             gameHistory: [...state.gameHistory, newInteraction],
             nextInteractionId: state.nextInteractionId + 1,
           };
@@ -137,15 +174,48 @@ const useGameStore = create<GameStoreType>()(
 
       // 현재 질문/정답 초기화
       clearCurrentQuestion: () => {
+        console.log("clearCurrentQuestion 호출됨 - 단순히 현재 질문 제거");
         set({ currentQuestion: null });
       },
 
+      processAnswerQueue: () => {
+        console.log("processAnswerQueue 호출됨");
+        set((state) => {
+          const nextGuess = state.PendingInteraction.find(
+            (item) => item.type === "GUESS"
+          );
+
+          if (nextGuess) {
+            console.log("큐에서 다음 정답 시도를 가져옴:", nextGuess);
+            // 큐에서 해당 항목 제거하고 currentQuestion으로 설정
+            const remainingPending = state.PendingInteraction.filter(
+              (item) => item.id !== nextGuess.id
+            );
+
+            return {
+              currentQuestion: {
+                id: nextGuess.id,
+                playerId: nextGuess.playerId,
+                username: nextGuess.username,
+                type: nextGuess.type,
+                content: nextGuess.content,
+                status: AnswerStatus.PENDING,
+              },
+              PendingInteraction: remainingPending,
+            };
+          }
+
+          console.log("큐에 처리할 정답이 없음");
+          return {}; // 상태 변경 없음
+        });
+      },
+
       // 방 인원 중도 퇴장 (이미 주어진 nowPlayers 배열이 있으므로 이거만 사용)
-      dropOutPlayer: (_leaveUserId, nowPlayers) =>
+      dropOutPlayer: (_leaveUserId: number, nowPlayers: GamePlayer[]) =>
         set(() => {
           // 중복 id 방지 (방어 코드)
           const seen = new Set<number>();
-          const uniquePlayers = nowPlayers.filter((p) => {
+          const uniquePlayers = nowPlayers.filter((p: GamePlayer) => {
             if (seen.has(p.id)) return false;
             seen.add(p.id);
             return true;
@@ -163,7 +233,7 @@ const useGameStore = create<GameStoreType>()(
       setResultOpen: (open) => set(() => ({ resultOpen: open })),
 
       // 추가된 액션들
-      updateRemainingQuestions: (remaining) => 
+      updateRemainingQuestions: (remaining) =>
         set(() => ({ remainingQuestions: remaining })),
 
       updatePlayerAnswerAttempts: (playerId, attempts) =>

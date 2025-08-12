@@ -104,7 +104,7 @@ const ProblemDialog = ({
         <Tabs defaultValue="ORIGINAL" className="mt-4 w-full h-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="ORIGINAL" className="hover:bg-point-200/50">
-              기존 사건
+              기존 사건근
             </TabsTrigger>
             <TabsTrigger value="CUSTOM" className="hover:bg-point-200/50">
               새로운 사건

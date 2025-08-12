@@ -52,16 +52,18 @@ export interface GameStoreType {
     content: string,
     replyContent: AnswerStatus
   ) => void;
-  
+
   nextTurn: (targetUserId: number) => void;
-  dropOutPlayer: (_leaveUserId: number, nowPlayers: GamePlayer[]) => void,
+  dropOutPlayer: (_leaveUserId: number, nowPlayers: GamePlayer[]) => void;
+  clearCurrentQuestion: () => void;
+  processAnswerQueue: () => void;
   syncTimer: (remainingTime: number) => void;
   setResultOpen: (open: boolean) => void;
-  
+
   // 추가된 액션들
   updateRemainingQuestions: (remaining: number) => void;
   updatePlayerAnswerAttempts: (playerId: number, attempts: number) => void;
-  
+
   gameOver: (
     endReason: "CORRECT_ANSWER" | "TIMEOUT" | "MANUAL",
     userId: number,

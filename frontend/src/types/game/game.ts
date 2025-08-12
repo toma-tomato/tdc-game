@@ -6,6 +6,7 @@ import React from 'react';
 // 사용자의 질문 및 응답에 대한 구조입니다. type으로 분류됩니다.
 export interface Interaction {
   id: number;
+  playerId: number; // 실제 사용자 ID 추가
   username: string;
   type: "QUESTION" | "GUESS";
   content: string;
