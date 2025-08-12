@@ -385,7 +385,8 @@ export function onWaitingRoom(response: WebsocketResponse) {
       break;
     }
 
-    // 준비 상태 업데이트
+    // 준비 상태 업데이트 (이벤트 타입 추가)
+    case "READY_STATUS_CHANGED":
     case "ROOM_READY_STATUS_UPDATED":
       updatePlayerStatus(
         payload.participants.map((player: any) => ({
