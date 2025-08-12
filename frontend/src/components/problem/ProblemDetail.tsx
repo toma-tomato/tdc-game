@@ -32,8 +32,8 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
     problem.difficulty.toLowerCase() as keyof typeof difficultyConfig;
 
   return (
-    <div className="w-1/2 overflow-y-auto space-y-4">
-      <h2 className="text-xl font-bold">{problem.title}</h2>
+    <div className="w-1/2 overflow-y-auto space-y-4 my-3">
+      <h2 className="text-3xl font-bold font-ownglyph">{problem.title}</h2>
       <div className="flex gap-2">
         {[...new Set(problem.genres)].map((g, i) => (
           <Badge key={i} variant="outline">
@@ -41,7 +41,9 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
           </Badge>
         ))}
       </div>
-      <p className="bg-gray-50 p-3 rounded">{problem.content}</p>
+      <p className="bg-gray-50 p-3 rounded text-xl font-ownglyph">
+        {problem.content}
+      </p>
 
       {/* Toggle 버튼으로 정답 보기/가리기 */}
       <Button
@@ -67,7 +69,7 @@ const ProblemDetail = ({ problem, onConfirm }: ProblemDetailProps) => {
           <div className="flex items-center gap-2 mb-2">
             <span className="font-bold">정답</span>
           </div>
-          <p>{problem.answer}</p>
+          <p className="text-xl font-ownglyph">{problem.answer}</p>
         </div>
       )}
 

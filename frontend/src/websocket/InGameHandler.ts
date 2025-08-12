@@ -1,12 +1,23 @@
 import useGameStore from "@/stores/gameStore";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
+import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
+import { Navigate, useNavigate } from "react-router-dom";
 
 const { addChatting, updateRoomStatus } = useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
-const { gameStart, gameOver, nextTurn, addInteraction, addHistory, clearCurrentQuestion, processAnswerQueue } =
-  useGameStore.getState();
+const {
+  gameStart,
+  gameOver,
+  nextTurn,
+  addInteraction,
+  addHistory,
+  dropOutPlayer,
+  setResultOpen,
+  clearCurrentQuestion,
+  processAnswerQueue,
+} = useGameStore.getState();
 
 // 방 내부 정보 WS 전체 수신
 // /topic/games/${roomId}
@@ -45,6 +56,24 @@ export function onRoom(response: WebsocketResponse) {
       );
       updateRoomStatus(gameData.roomState);
       addChatting("system", `게임이 시작되었습니다!`, new Date().toISOString());
+      break;
+    }
+
+    // 예외 상황 - 플레이어 퇴장
+    case "PLAYERS": {
+      const newPlayersInput = payload.players;
+      const leaveUserId = payload.leaveDto.userId;
+
+      dropOutPlayer(
+        leaveUserId,
+        newPlayersInput.map((player) => ({
+          id: player.userId,
+          name: player.nickname,
+          isHost: player.role === "HOST",
+          status: player.readyState,
+          answerAttempts: player.answerAttempts,
+        }))
+      );
       break;
     }
 
@@ -115,14 +144,8 @@ export function onChat(response: WebsocketResponse) {
         const parts = payload.message.split("__");
         if (parts.length >= 4) {
           const nextPlayerId = parseInt(parts[2]);
-          const nextPlayerName = parts[3];
 
-          console.log("채팅을 통한 턴 패스 이벤트 감지:", {
-            nextPlayerId,
-            nextPlayerName,
-          });
-
-          // 다른 플레이어들도 즉시 턴 변경
+          // 다른 플레이어들도 즉시 턴 변경 적용
           nextTurn(nextPlayerId);
         }
       } else {
@@ -138,11 +161,44 @@ export function onChat(response: WebsocketResponse) {
 
     // 유저 퇴장 시스템 메시지
     case "LEAVE_PLAYER":
-      addChatting(
-        "system",
-        `${payload.nickname}님이 방을 나갔습니다.`,
-        payload.timestamp || new Date().toISOString()
-      );
+      {
+        const myUserId = useUserStore.getState().userId;
+        const leavingUserId =
+          typeof payload === "number" ? payload : payload.userId;
+
+        const isMe = leavingUserId === myUserId;
+
+        if (isMe) {
+          // 기존 leave 버튼 눌렀을 때와 동일한 로직 실행
+          addChatting(
+            "system",
+            "강제 퇴장 처리되었습니다.",
+            new Date().toISOString()
+          );
+
+          setResultOpen(false);
+
+          setTimeout(() => {
+            const { resetRoom } = useRoomStore.getState();
+            const { resetProblem } = useProblemStore.getState();
+            const { clearGameData } = useGameStore.getState();
+
+            resetRoom();
+            resetProblem();
+            clearGameData();
+
+            // 로비로 이동
+            window.location.replace("/lobby");
+          }, 300);
+
+          return; // 본인 처리 후 다른 로직은 건너뜀
+        }
+        addChatting(
+          "system",
+          `${payload.nickname}님이 방을 나갔습니다.`,
+          payload.timestamp || new Date().toISOString()
+        );
+      }
       break;
 
     // 질문 응답 수신
@@ -182,12 +238,6 @@ export function onChat(response: WebsocketResponse) {
       const { qnA = {}, nextGuessDto = {} } = payload;
       const question = qnA.question ?? "(질문 없음)";
       const answerText = displayReply(qnA.answer ?? "UNKNOWN");
-
-      console.log("RESPOND_QUESTION 이벤트 수신:", {
-        qnA,
-        nextGuessDto,
-        currentState: useGameStore.getState(),
-      });
 
       // 질문과 답변만 출력
       const answerStatus =
@@ -230,12 +280,16 @@ export function onChat(response: WebsocketResponse) {
       if (nextGuessDto?.senderId && nextGuessDto.guess) {
         console.log("서버가 지정한 다음 정답 시도자:", {
           senderId: nextGuessDto.senderId,
-          guess: nextGuessDto.guess
+          guess: nextGuessDto.guess,
         });
-        
+
         // 서버가 지정한 정답을 바로 currentQuestion으로 설정 (큐 우회)
-        const username = useGameStore.getState().players.find(p => p.id === nextGuessDto.senderId)?.name ?? "Unknown";
-        
+        const username =
+          useGameStore
+            .getState()
+            .players.find((p) => p.id === nextGuessDto.senderId)?.name ??
+          "Unknown";
+
         useGameStore.getState().nextInteractionId++;
         const newQuestion = {
           id: useGameStore.getState().nextInteractionId,
@@ -245,15 +299,18 @@ export function onChat(response: WebsocketResponse) {
           content: nextGuessDto.guess,
           status: "PENDING" as const,
         };
-        
+
         useGameStore.setState({ currentQuestion: newQuestion });
-        console.log("서버 지정 정답을 currentQuestion으로 직접 설정:", newQuestion);
+        console.log(
+          "서버 지정 정답을 currentQuestion으로 직접 설정:",
+          newQuestion
+        );
       } else {
         console.log("서버가 지정한 다음 정답이 없어서 큐에서 처리");
         // 큐에 정답이 있는지 확인하고 처리
         processAnswerQueue();
       }
-      
+
       console.log("최종 상태:", useGameStore.getState());
       break;
     }
@@ -292,33 +349,38 @@ export function onChat(response: WebsocketResponse) {
         "GUESS",
         guessStatus
       );
-      
+
       console.log("RESPOND_GUESS 이벤트 수신 (채팅 채널):", payload);
-      
+
       // 정답 판정 완료 후 현재 질문 정리
       clearCurrentQuestion();
-      
+
       // 방금 처리된 정답을 큐에서 제거 (중복 방지)
       const currentState = useGameStore.getState();
       const processedAnswer = payload.question;
       const processedPlayerId = payload.questionerId;
-      
-      const filteredQueue = currentState.PendingInteraction.filter(item => 
-        !(item.type === "GUESS" && item.content === processedAnswer && item.playerId === processedPlayerId)
+
+      const filteredQueue = currentState.PendingInteraction.filter(
+        (item) =>
+          !(
+            item.type === "GUESS" &&
+            item.content === processedAnswer &&
+            item.playerId === processedPlayerId
+          )
       );
-      
+
       console.log("처리된 정답을 큐에서 제거:", {
         processedAnswer,
         processedPlayerId,
         beforeQueue: currentState.PendingInteraction.length,
-        afterQueue: filteredQueue.length
+        afterQueue: filteredQueue.length,
       });
-      
+
       useGameStore.setState({ PendingInteraction: filteredQueue });
-      
+
       // 큐에 다음 정답이 있는지 확인하고 처리
       processAnswerQueue();
-      
+
       console.log("정답 판정 후 상태 (채팅 채널):", useGameStore.getState());
       break;
     }
@@ -376,13 +438,13 @@ export function onPersonalGame(response: WebsocketResponse) {
     // 전체에게 결과 채팅 후, 개인에 전달되는 다음 시도 or turn
     case "RESPOND_GUESS": {
       console.log("RESPOND_GUESS 이벤트 수신:", payload);
-      
+
       // 정답 판정 완료 후 현재 질문 정리
       clearCurrentQuestion();
-      
+
       // 큐에 다음 정답이 있는지 확인하고 처리
       processAnswerQueue();
-      
+
       console.log("정답 판정 후 상태:", useGameStore.getState());
       break;
     }

@@ -27,28 +27,17 @@ const InGamePlayerQuestion = () => {
 
   // lastTurnChange 감지하여 강제 업데이트
   useEffect(() => {
-    console.log("InGamePlayerQuestion - lastTurnChange 감지:", lastTurnChange);
     forceUpdate({});
   }, [lastTurnChange]);
-
-  // 디버깅을 위한 로그
-  console.log("InGamePlayerQuestion - 현재 상태:", {
-    lastTurnChange, // 턴 변경 타임스탬프
-    timerKey, // 타이머 키
-    currentQuestion,
-    currentPlayer,
-  });
 
   // 방장의 게임 상태에 따른 메시지와 타이머 표시 로직
   const getHostGameStatusInfo = () => {
     console.log("getHostGameStatusInfo 호출:", {
       currentQuestion,
       currentPlayer,
-      currentPlayerName: currentPlayer?.name,
-      currentQuestionType: currentQuestion?.type,
-      currentQuestionStatus: currentQuestion?.status,
+      currentPlayerName: currentPlayer?.name
     });
-
+    
     if (!currentQuestion) {
       const currentPlayerName = currentPlayer?.name || "알 수 없음";
       return {
