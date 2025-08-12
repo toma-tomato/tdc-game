@@ -143,6 +143,9 @@ export function onRoomSetting(response: WebsocketResponse) {
         resetRoom();
         resetProblem();
         leaveRoom(roomId);
+        
+        // 서버 응답을 받았으므로 로비로 이동
+        window.location.href = "/lobby";
       }
       break;
 
@@ -382,7 +385,8 @@ export function onWaitingRoom(response: WebsocketResponse) {
       break;
     }
 
-    // 준비 상태 업데이트
+    // 준비 상태 업데이트 (이벤트 타입 추가)
+    case "READY_STATUS_CHANGED":
     case "ROOM_READY_STATUS_UPDATED":
       updatePlayerStatus(
         payload.participants.map((player: any) => ({
