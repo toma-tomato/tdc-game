@@ -4,6 +4,8 @@ import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import { sendLeaveRoom } from "@/websocket/sender";
+import { leaveRoom } from "@/websocket/subscription";
 
 export default function useLeaveRoom() {
   const navigate = useNavigate();
@@ -36,7 +38,8 @@ export default function useLeaveRoom() {
     });
 
     try {
-      resetRoom();
+      // Websocket 발신
+      sendLeaveRoom(roomId);
       navigate("/lobby");
     } catch {
       track("room_leave_failed", {
