@@ -79,11 +79,13 @@ public class RoomController {
         Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
 
         try {
-            // 나간 참가자 ID만 전송
-            webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "PLAYER_LEAVING", userId);
-
             // 결과 DTO로 모든 상태 변화를 한 번에 받음
             LeaveRoomResult result = roomService.leaveRoom(request.getRoomId(), userId);
+            
+            // 실제로 방에서 나간 경우에만 PLAYER_LEAVING 이벤트 전송
+            if (!result.isRoomDeleted()) {
+                webSocketNotificationService.sendToTopic("/topic/room/" + request.getRoomId(), "PLAYER_LEAVING", userId);
+            }
 
             // 결과에 따라 적절한 알림 전송
             Long leavingUserId = result.getLeavingUserId();

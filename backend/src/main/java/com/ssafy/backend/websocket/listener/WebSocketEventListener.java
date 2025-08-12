@@ -95,10 +95,14 @@ public class WebSocketEventListener {
                 }
 
                 try {
-                    // 나간 참가자 ID 먼저 전송
-                    webSocketNotificationService.sendToTopic("/topic/room/" + currentRoomId, "PLAYER_LEAVING", userId);
-
                     LeaveRoomResult result = roomService.leaveRoom(currentRoomId, userId);
+                    
+                    // 실제로 방에서 나간 경우에만 PLAYER_LEAVING 이벤트 전송 (중복 방지)
+                    if (!result.isRoomDeleted()) {
+                        webSocketNotificationService.sendToTopic("/topic/room/" + currentRoomId, "PLAYER_LEAVING", userId);
+                    } else {
+                        log.debug("중복 요청으로 인한 PLAYER_LEAVING 이벤트 생략: userId={}, roomId={}", userId, currentRoomId);
+                    }
 
                     // 결과에 따라 적절한 알림 전송
                     Long leavingUserId = result.getLeavingUserId();
