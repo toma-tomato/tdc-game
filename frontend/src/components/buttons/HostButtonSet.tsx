@@ -29,7 +29,7 @@ const HostButtonSet = () => {
 
   // 이 함수에서는 게임 시작 Logic이 들어가며, 방 상태를 바꿉니다.
   const onGameStart = () => {
-    // 🎯 게임 시작 시도 추적 (함수 맨 윗부분)
+    // 게임 시작 시도 추적 (함수 맨 윗부분)
     const readyPlayersCount = players.filter(p => p.status === "READY").length;
     const totalPlayersCount = players.filter(p => p.name !== "").length;
     const allReady = areAllPlayersReady();
@@ -46,7 +46,7 @@ const HostButtonSet = () => {
 
     // 모든 참가자가 준비 상태인지 확인
     if (!allReady) {
-      // 🎯 게임 시작 실패 추적
+      // 게임 시작 실패 추적
       track("game_start_failed", {
         failure_reason: "insufficient_ready_players",
         ready_players_count: readyPlayersCount,
@@ -60,7 +60,7 @@ const HostButtonSet = () => {
     }
 
     if (!isNotAlone()) {
-      // 🎯 게임 시작 실패 추적
+      // 게임 시작 실패 추적
       track("game_start_failed", {
         failure_reason: "only_one_player",
         ready_players_count: readyPlayersCount,
@@ -73,7 +73,7 @@ const HostButtonSet = () => {
       return;
     }
 
-    // 🎯 게임 시작 성공 추적 - 실제 방 설정 사용
+    // 게임 시작 성공 추적 - 실제 방 설정 사용
     track("game_started", {
       players_count: totalPlayersCount,
       problem_type: selectedProblem.problemType,
@@ -90,7 +90,7 @@ const HostButtonSet = () => {
   };
 
   const handleHowToOpen = () => {
-    // 🎯 방장 가이드 버튼 클릭 추적
+    // 가이드 버튼 클릭 추적
     track("host_guide_opened", {
       room_id: roomId,
       timestamp: getKoreanTimestamp(),
@@ -110,7 +110,7 @@ const HostButtonSet = () => {
           onClick={handleHowToOpen}
         >
           <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
-          <span className="text-gray-600 leading-none">방장 가이드</span>
+          <span className="text-gray-600 leading-none">출제자 가이드</span>
         </Button>
 
         {/* 방 설정 변경 */}
@@ -140,6 +140,7 @@ const HostButtonSet = () => {
       <GameStartInfoDialog
         isOpen={allReadyDialogOpen}
         onOpenChange={setAllReadyDialogOpen}
+        title="게임 시작 안내"
         message="준비되지 않은 참가자가 있어 게임을 시작할 수 없습니다."
       />
 
@@ -147,6 +148,7 @@ const HostButtonSet = () => {
       <GameStartInfoDialog
         isOpen={isAloneDialogOpen}
         onOpenChange={setisAloneDialogOpen}
+        title="게임 시작 안내"
         message="방 인원이 최소 2명 이상이어야 합니다."
       />
     </>

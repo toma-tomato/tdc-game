@@ -36,7 +36,7 @@ const PlayerButtonSet = () => {
   };
 
   const handleHowToOpen = () => {
-    // 🎯 게임 가이드 버튼 클릭 추적
+    // 가이드 버튼 클릭 추적
     track("player_guide_opened", {
       room_id: roomId,
       timestamp: getKoreanTimestamp(),
@@ -55,7 +55,7 @@ const PlayerButtonSet = () => {
         onClick={handleHowToOpen}
       >
         <Info className="w-4 h-4 text-gray-500 flex-shrink-0" />
-        <span className="text-sm text-gray-600 leading-none">게임 가이드</span>
+        <span className="text-sm text-gray-600 leading-none">참가자 가이드</span>
       </Button>
 
       {/* 안내 텍스트 */}

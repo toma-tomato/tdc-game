@@ -24,7 +24,7 @@ export interface RoomStoreType {
   newHost: (newHostId: number) => void;
 
   updateSetting: (maxPlayers: number, timeLimit: number) => void;
-  addChatting: (username: string, content: string, timestamp: string) => void;
+  addChatting: (username: string, content: string, timestamp: string, type?: "QUESTION" | "GUESS" | "CHAT", status?: "PENDING" | "CORRECT" | "INCORRECT" | "IRRELEVANT") => void;
   clearChattings: () => void;
   updatePlayerStatus: (players: User[]) => void;
   updateRoomStatus: (gameState: "WAITING" | "PLAYING") => void;

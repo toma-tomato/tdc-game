@@ -6,6 +6,7 @@ import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 import { type User } from "@/types/user";
+import { leaveRoom } from "./subscription";
 
 const getRoomList = useLobbyStore.getState().getRoomList;
 const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
@@ -20,32 +21,43 @@ const {
   updatePlayerStatus,
   updateSetting,
 } = useRoomStore.getState();
+const { setResultOpen } = useGameStore.getState();
 
 // 방 설정 개인 WS 수신
 // /user/queue/room
 export function onRoomSetting(response: WebsocketResponse) {
   console.log("Room status Changed: ", response.eventType);
   const payload = response.payload;
+  console.log(payload);
 
   switch (response.eventType) {
     // 방 목록 전체 수신
     case "ROOM_LIST": {
       const rooms = payload.rooms ?? [];
       getRoomList(
-        rooms.map((room: any) => ({
-          roomId: room.roomId,
-          title: room.problem.title,
-          currentPlayers: room.currentPlayers,
-          maxPlayers: room.maxPlayers,
-          gameState: room.state,
-          problemType: room.problem.source,
-          genres: room.problem.genres,
-          difficulty: room.problem.difficulty,
-          timeLimit: room.timeLimit,
-          hostName:
-            room.players.find((player: any) => player.userId === payload.hostId)
-              ?.name ?? "",
-        }))
+        rooms.map((room: any) => {
+          // 🔧 수정: host 객체 구조로 변경
+          const hostPlayer = room.players?.find(
+            (player: any) => player.userId === room.hostId
+          );
+
+          return {
+            roomId: room.roomId,
+            title: room.problem?.title || "제목 없음",
+            currentPlayers: room.currentPlayers,
+            maxPlayers: room.maxPlayers,
+            gameState: room.state,
+            problemType: room.problem?.source || "ORIGINAL",
+            genres: room.problem?.genres || [],
+            difficulty: room.problem?.difficulty || "NORMAL",
+            timeLimit: room.timeLimit,
+            host: {
+              id: room.hostId,
+              nickname:
+                hostPlayer?.nickname || hostPlayer?.name || "알 수 없음",
+            },
+          };
+        })
       );
       break;
     }
@@ -97,10 +109,47 @@ export function onRoomSetting(response: WebsocketResponse) {
       break;
     }
 
+    // 4분 30초가 지나도 방장이 시작 안할 시 경고 알림
+    case "ROOM_TIMER_WARNING": {
+      // todo; sonner 띄우기
+      console.log("방장 시작 경고:", payload);
+      break;
+    }
+
+    // 5분이 지나도 게임을 시작하지 않아 방장 강퇴 알림
+    case "ROOM_TIMEOUT": {
+      console.log("방장 강퇴:", payload);
+      // payload: "시간 초과로 방에서 강퇴되었습니다."
+      // todo; 원하는 로직 처리 -> 강퇴처리 넣어주세요!
+      break;
+    }
+
+    // 새로운 방장 수신
+    case "ROOM_UPDATED": {
+      const problem = payload.problem;
+
+      joinAsHost({
+        ...problem,
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      break;
+    }
+
     // 방 퇴장
     case "ROOM_LEFT":
-      resetRoom();
-      resetProblem();
+      {
+        const roomId = useRoomStore.getState().roomId;
+        resetRoom();
+        resetProblem();
+        leaveRoom(roomId);
+        
+        // localStorage에서도 방 정보 완전 삭제
+        localStorage.removeItem("room-storage");
+        
+        // 서버 응답을 받았으므로 로비로 이동 (히스토리 대체)
+        window.location.replace("/lobby");
+      }
       break;
 
     // 대상자에게 방장 권한 요청 알림
@@ -196,6 +245,8 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
     // 참가자 퇴장
     case "PLAYER_LEAVING": {
+      const gameState = useRoomStore.getState().gameState;
+
       let leavingUserId: number;
       let leavingNickname: string = "알 수 없는 사용자";
 
@@ -249,39 +300,55 @@ export function onWaitingRoom(response: WebsocketResponse) {
       // 방장이 나가는 경우
       if (leavingPlayer?.isHost) {
         // 결과 모달이 열리지 않도록 resultOpen을 false로 설정
-        const { setResultOpen } = useGameStore.getState();
         setResultOpen(false);
 
-        // 채팅에 시스템 메시지 추가
-        addChatting(
-          "system",
-          `방장 ${leavingNickname}님이 방을 나갔습니다. 게임이 종료됩니다.`,
-          new Date().toISOString()
-        );
+        // 게임 중인 경우에만 즉시 로비로 이동
+        if (gameState === "PLAYING") {
+          // 채팅에 시스템 메시지 추가
+          addChatting(
+            "system",
+            `방장 ${leavingNickname}님이 방을 나갔습니다. 게임이 종료됩니다.`,
+            new Date().toISOString()
+          );
 
-        // 잠시 후 로비로 이동하도록 설정
-        setTimeout(() => {
-          const { resetRoom } = useRoomStore.getState();
-          const { resetProblem } = useProblemStore.getState();
-          const { clearGameData } = useGameStore.getState();
+          // 잠시 후 로비로 이동하도록 설정
+          setTimeout(() => {
+            const { resetRoom } = useRoomStore.getState();
+            const { resetProblem } = useProblemStore.getState();
+            const { clearGameData } = useGameStore.getState();
+            const roomId = useRoomStore.getState().roomId;
 
-          // 모든 상태 초기화
-          resetRoom();
-          resetProblem();
-          clearGameData();
+            // 모든 상태 초기화
+            resetRoom();
+            resetProblem();
+            clearGameData();
 
-          // 로비로 이동
-          window.location.href = "/lobby";
-        }, 3000);
+            // 웹소켓 구독 정리
+            leaveRoom(roomId);
+
+            // 로비로 이동 (히스토리 대체)
+            window.location.replace("/lobby");
+          }, 3000);
+        } else {
+          // 대기 중인 경우: 채팅만 추가하고 HOST_CHANGED 이벤트 대기
+          addChatting(
+            "system",
+            `방장 ${leavingNickname}님이 방을 나갔습니다.`,
+            new Date().toISOString()
+          );
+          
+          // 참가자에서 방장 제거 (HOST_CHANGED에서 새 방장 설정됨)
+          leavePlayer(leavingUserId);
+        }
       } else {
         // 일반 참가자가 나가는 경우
         // 먼저 닉네임을 저장하고 나서 leavePlayer 호출
         const nicknameToUse = leavingNickname;
+
         // leavingUserId를 직접 전달하여 타입 일치시킴
         leavePlayer(leavingUserId);
 
         // 게임 중인 경우 gameStore의 players도 업데이트
-        const gameState = useRoomStore.getState().gameState;
         if (gameState === "PLAYING") {
           const { players: gamePlayers } = useGameStore.getState();
           const updatedGamePlayers = gamePlayers.filter(
@@ -295,6 +362,38 @@ export function onWaitingRoom(response: WebsocketResponse) {
           `${nicknameToUse}님이 방을 나갔습니다.`,
           new Date().toISOString()
         );
+
+        const { players, hostId } = useRoomStore.getState();
+        if (
+          players.length === 1 &&
+          players[0].id === hostId &&
+          gameState === "PLAYING"
+        ) {
+          addChatting(
+            "system",
+            "모든 참가자가 퇴장하여 게임이 종료됩니다.",
+            new Date().toISOString()
+          );
+
+          if (gameState === "PLAYING") {
+            // 게임 중이면 전체 퇴장
+            setTimeout(() => {
+              const { resetRoom } = useRoomStore.getState();
+              const { resetProblem } = useProblemStore.getState();
+              const { clearGameData } = useGameStore.getState();
+              const roomId = useRoomStore.getState().roomId;
+
+              resetRoom();
+              resetProblem();
+              clearGameData();
+              
+              // 웹소켓 구독 정리
+              leaveRoom(roomId);
+              
+              window.location.replace("/lobby");
+            }, 3000);
+          }
+        }
       }
       break;
     }
@@ -309,8 +408,9 @@ export function onWaitingRoom(response: WebsocketResponse) {
       addChatting("system", `방장이 변경되었습니다.`, new Date().toISOString());
       break;
     }
-    
-    // 준비 상태 업데이트
+
+    // 준비 상태 업데이트 (이벤트 타입 추가)
+    case "READY_STATUS_CHANGED":
     case "ROOM_READY_STATUS_UPDATED":
       updatePlayerStatus(
         payload.participants.map((player: any) => ({
@@ -321,6 +421,26 @@ export function onWaitingRoom(response: WebsocketResponse) {
         }))
       );
       break;
+
+    // 4분 30초가 지나도 방장이 시작 안할 시 경고 알림
+    case "ROOM_TIMER_WARNING" :{
+      addChatting(
+        "system",
+        payload,
+        new Date().toISOString()
+      );
+      break;
+    }
+
+    // 5분이 지나도 방장이 시작하지 않아 방장 강퇴 알림
+    case "ROOM_TIMEOUT" : {
+      addChatting(
+        "system",
+        payload,
+        new Date().toISOString()
+      );
+      break;
+    }
 
     // 방 설정 변경 알림
     case "ROOM_SETTINGS_CHANGED": {
@@ -352,19 +472,42 @@ export function onWaitingRoom(response: WebsocketResponse) {
       const { setRoom } = useRoomStore.getState();
 
       console.log("게임 종료 후 대기방 전환:", payload);
+      console.log("🎮 InRoomHandler endReason:", payload.endReason);
+      console.log("🎮 endReason 타입:", typeof payload.endReason);
+      console.log(
+        "🎮 EXHAUSTED_ATTEMPTS와 비교:",
+        payload.endReason === "EXHAUSTED_ATTEMPTS"
+      );
       console.log("problem.answer:", problem?.answer);
       console.log("payload.players:", payload.players);
       console.log("hostId:", payload.hostId);
+
+      // 정답 횟수 소진인 경우 플래그 확인
+      const isAnswerAttemptsExhausted =
+        useGameStore.getState().isAnswerAttemptsExhausted;
+      console.log(
+        "🎮 InRoomHandler: isAnswerAttemptsExhausted 플래그:",
+        isAnswerAttemptsExhausted
+      );
+
+      if (isAnswerAttemptsExhausted) {
+        console.log(
+          "🎮 InRoomHandler: 정답 횟수 소진 플래그 감지 - InGameHandler에서 처리, 여기서는 아무것도 안함"
+        );
+        return;
+      }
+
+      console.log("🎮 InRoomHandler: 일반 게임 종료 처리 시작");
 
       // 기존 참가자 목록 가져오기 (백엔드에서 참가자들이 제거될 수 있으므로)
       const currentRoomState = useRoomStore.getState();
       const existingParticipants = currentRoomState.players || [];
       console.log("기존 participants:", existingParticipants);
 
-      // 기존 참가자들의 상태를 업데이트 (방장은 READY, 나머지는 WAITING)
+      // 기존 참가자들의 상태를 업데이트 (게임 종료 후 모든 참가자 WAITING)
       let participants = existingParticipants.map((player) => ({
         ...player,
-        status: player.isHost ? "READY" : "WAITING", // 방장만 READY, 나머지는 WAITING
+        status: "WAITING", // 게임 종료 후 모든 참가자 WAITING 상태
       }));
 
       // 만약 기존 참가자 목록이 비어있거나 방장이 없다면 payload에서 가져오기

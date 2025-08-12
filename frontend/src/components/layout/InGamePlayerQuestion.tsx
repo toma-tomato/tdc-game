@@ -24,29 +24,20 @@ const InGamePlayerQuestion = () => {
   const timerKey = useMemo(() => {
     return `${lastTurnChange}-${currentQuestion?.status}-${currentQuestion?.username}`;
   }, [lastTurnChange, currentQuestion?.status, currentQuestion?.username]);
-  
+
   // lastTurnChange 감지하여 강제 업데이트
   useEffect(() => {
-    console.log("InGamePlayerQuestion - lastTurnChange 감지:", lastTurnChange);
     forceUpdate({});
   }, [lastTurnChange]);
-
-  // 디버깅을 위한 로그
-  console.log("InGamePlayerQuestion - 현재 상태:", {
-    lastTurnChange, // 턴 변경 타임스탬프
-    timerKey, // 타이머 키
-    currentQuestion,
-    currentPlayer,
-  });
 
   // 방장의 게임 상태에 따른 메시지와 타이머 표시 로직
   const getHostGameStatusInfo = () => {
     console.log("getHostGameStatusInfo 호출:", {
       currentQuestion,
       currentPlayer,
-      currentPlayerName: currentPlayer?.name
+      currentPlayerName: currentPlayer?.name,
     });
-    
+
     if (!currentQuestion) {
       const currentPlayerName = currentPlayer?.name || "알 수 없음";
       return {
@@ -54,34 +45,64 @@ const InGamePlayerQuestion = () => {
         showTimer: true,
         gameState: "waiting" as const,
       };
-    } else if (currentQuestion.status === "PENDING") {
+    } else if (
+      currentQuestion.status === "PENDING" &&
+      currentQuestion.type === "QUESTION"
+    ) {
+      // 질문에 대한 답변
       return {
         message: "내 차례! 질문에 답을 골라보세요",
         showTimer: true,
         gameState: "answer" as const,
       };
-    } else {
+    } else if (
+      currentQuestion.status === "PENDING" &&
+      currentQuestion.type === "GUESS"
+    ) {
+      // 정답 제출에 대한 판정
       return {
         message: "정답이 도착했어요! 정답 여부를 골라주세요!",
         showTimer: true,
         gameState: "judge" as const,
       };
+    } else {
+      // 이미 처리된 상태
+      const currentPlayerName = currentPlayer?.name || "알 수 없음";
+      return {
+        message: `${currentPlayerName}님의 질문을 기다리는 중...`,
+        showTimer: true,
+        gameState: "waiting" as const,
+      };
     }
   };
 
-  const { message, showTimer, gameState: timerGameState } = getHostGameStatusInfo();
+  const {
+    message,
+    showTimer,
+    gameState: timerGameState,
+  } = getHostGameStatusInfo();
 
   // 타이머 시간 초과 시 자동으로 턴 패스
   const handleTimerComplete = useCallback(() => {
+    // 정답 판정 중일 때는 턴을 넘기지 않음
+    if (
+      currentQuestion &&
+      currentQuestion.type === "GUESS" &&
+      currentQuestion.status === "PENDING"
+    ) {
+      console.log("방장 정답 판정 중 - 턴 패스 보류");
+      return;
+    }
+
     console.log("방장 타이머 시간 초과 - 자동 턴 패스");
     sendTurnOver(roomId, "TIMEOUT");
-  }, [roomId]);
+  }, [roomId, currentQuestion]);
 
   return (
     <Card className="bg-white rounded-xl border border-white/10 h-full flex flex-col p-6 gap-4">
       <CardHeader className="p-0">
         <CardTitle className="text-pc-title-sm font-semibold text-gray font-ownglyph">
-          <Card className="bg-point-200/30 backdrop-blur-sm rounded-lg p-4 border border-white/10 font-ownglyph text-pc-body-lg">
+          <Card className="bg-point-200/30 backdrop-blur-sm rounded-lg p-4 border border-white/10 font-ownglyph">
             {currentQuestion
               ? `${currentQuestion.username}의 질문`
               : `${currentPlayer?.name || "참가자"}의 차례`}
@@ -93,10 +114,10 @@ const InGamePlayerQuestion = () => {
       <div className="text-center">
         <div className="text-pc-body-sm text-gray/80 mb-2">{message}</div>
         {showTimer && (
-          <TimerLeft 
+          <TimerLeft
             key={timerKey}
-            gameState={timerGameState} 
-            onComplete={handleTimerComplete} 
+            gameState={timerGameState}
+            onComplete={handleTimerComplete}
           />
         )}
       </div>

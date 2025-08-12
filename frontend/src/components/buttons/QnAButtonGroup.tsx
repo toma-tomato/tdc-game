@@ -61,7 +61,7 @@ const QnAButtonGroup = ({ question }: QnAButtonGroupProps) => {
       timestamp: getKoreanTimestamp(),
     });
 
-    sendReply(roomId, question.id, question.content, answerType);
+    sendReply(roomId, question.playerId, question.content, answerType);
   };
 
   const buttons: PlayAction[] = [

@@ -26,7 +26,7 @@ const HowToDialog = ({
             <div className="space-y-5">
               <div className="text-center">
                 <h3 className="text-pc-body-lg font-semibold text-gray-800 mb-2 font-ownglyph">
-                  거북탐정과 사건파일
+                  거북 탐정과 사건파일
                 </h3>
                 <p className="text-gray-600 leading-relaxed text-pc-body-sm">
                   질문을 통해 사건의 진실을 밝혀내는
@@ -40,9 +40,9 @@ const HowToDialog = ({
                   🎯 게임 목표
                 </h4>
                 <p className="text-pc-body-sm text-gray-600">
-                  시니어 탐정이 사건의 전말을 알고 있고,
+                  시니어 거북탐정이 사건의 전말을 알고 있고,
                   <br />
-                  다른 탐정들이 질문을 통해 사건을 추리하여 맞히는 것
+                  다른 거북탐정들이 질문을 통해 사건을 추리하여 맞히는 것
                 </p>
               </div>
 
@@ -60,7 +60,7 @@ const HowToDialog = ({
                       질문하기
                     </p>
                     <p className="text-pc-caption text-gray-600">
-                      예/아니오/상관없음 으로 답할 수 있는 질문 입력
+                      예/아니오 로 답할 수 있는 질문 입력
                     </p>
                   </div>
                 </div>
@@ -127,11 +127,11 @@ const HowToDialog = ({
 
       case "host":
         return {
-          title: "방장 가이드",
+          title: "출제자 가이드",
           content: (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <p className="text-gray-600 text-center leading-relaxed text-pc-body-sm">
-                당신은 시니어 탐정입니다.
+                당신은 사건의 전말을 알고 있는 <strong>시니어 거북탐정</strong>입니다.
                 <br />
                 다른 탐정들의 질문에 정확하게 답변하여 게임을 진행해주세요.
               </p>
@@ -159,21 +159,37 @@ const HowToDialog = ({
                     3
                   </div>
                   <p className="text-gray-700 text-pc-body-sm">
-                    정답 시도 시 맞습니다/틀렸습니다 판단하기
+                    정답 시도 시 맞습니다/아닙니다 판단하기
                   </p>
                 </div>
               </div>
+
+              <div className="space-y-3 pt-4 border-t border-border">
+                <div className="flex items-start gap-2">
+                  <p className="text-pc-caption text-gray-600 font-bold">
+                   👑 출제자 권한 넘기기
+                  </p>
+                </div>
+
+                <div className="flex items-start gap-2">
+                  <p className="text-pc-caption text-gray-600">
+                    다른 탐정의 닉네임을 <strong>마우스로 우클릭</strong>하면 권한을 넘길 수 있습니다.
+                  </p>
+                </div>
+              </div>
+
             </div>
+            
           ),
         };
 
       case "player":
         return {
-          title: "플레이어 가이드",
+          title: "참가자 가이드",
           content: (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <p className="text-gray-600 text-center leading-relaxed text-pc-body-sm">
-                당신은 추리 탐정입니다.
+                당신은 사건을 추리하는 <strong>거북탐정</strong>입니다.
                 <br />
                 효과적인 질문을 통해 단서를 모아 사건의 전말을 밝혀내세요.
               </p>
@@ -182,27 +198,44 @@ const HowToDialog = ({
                   <div className="flex-shrink-0 w-6 h-6 bg-point-200 text-white rounded text-pc-caption flex items-center justify-center font-medium">
                     1
                   </div>
-                  <p className="text-gray-700 text-pc-body-sm">
-                    자신의 차례에 예/아니오로 답할 수 있는 질문 하기
-                  </p>
+                  <div>
+                    <div>
+                      <p className="text-gray-700 font-medium text-pc-body-sm">
+                        예/아니오 로 답할 수 있는 질문 입력
+                      </p>
+                      <p className="text-pc-caption text-gray-600">
+                        자신의 차례가 되면 오른쪽 창의 아래쪽에 질문을 입력하세요.
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 w-6 h-6 bg-point-300 text-white rounded text-pc-caption flex items-center justify-center font-medium">
                     2
                   </div>
-                  <p className="text-gray-700 text-pc-body-sm">
-                    답변을 통해 얻은 단서들을 정리하기
-                  </p>
+                  <div>
+                    <p className="text-gray-700 font-medium text-pc-body-sm">
+                      답변을 통해 얻은 단서들을 정리하기
+                    </p>
+                    <p className="text-pc-caption text-gray-600">
+                      오른쪽 창의 위쪽에서 단서를 모아 볼 수 있어요.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 w-6 h-6 bg-point-400 text-white rounded text-pc-caption flex items-center justify-center font-medium">
                     3
                   </div>
-                  <p className="text-gray-700 text-pc-body-sm">
-                    충분한 단서가 모이면 추리하여 정답 시도하기
-                  </p>
+                  <div>
+                    <p className="text-gray-700 font-medium text-pc-body-sm">
+                      충분한 단서가 모이면 추리하여 정답 시도하기
+                    </p>
+                    <p className="text-pc-caption text-gray-600">
+                      기회는 1명당 3번뿐! 확실할 때 도전하세요.
+                    </p>
+                  </div>
                 </div>
               </div>
 
