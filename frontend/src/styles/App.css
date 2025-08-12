@@ -1,5 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@font-face {
+  font-family: "Ownglyph_ryurue-Rg";
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/2405-2@1.0/Ownglyph_ryurue-Rg.woff2")
+    format("woff2");
+  font-weight: normal;
+  font-style: normal;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -39,6 +46,96 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* 게임 테마 커스텀 색상 - 간단한 클래스명 */
+  --color-primary: #faf8f3; /* bg-primary - 더 밝은 크림 */
+  --color-secondary: #f8f6f0; /* bg-secondary - 연한 베이지 */
+  --color-border: #e8dcc0; /* border-border - 따뜻한 테두리 */
+  --color-white: #ffffff; /* text-white - 흰색 */
+  --color-gray: #2d5016; /* text-gray - 로고 녹색 */
+  --color-accent: #226b1c; /* 로고색으로 변경 */
+  --color-accent-dark: #1d5717; /* point-600 사용 */
+
+  /* Danger Colors */
+  --color-danger-300: #ff657c;
+  --color-danger-400: #ff3e5b;
+
+  /* Warning Colors */
+  --color-warning-300: #ff657c;
+  --color-warning-400: #ff3e5b;
+
+  /* Gray Colors */
+  --color-gray-100: #f7f8fa;
+  --color-gray-200: #eaebed;
+  --color-gray-300: #cacdd2;
+  --color-gray-400: #9fa4a8;
+  --color-gray-500: #73787e;
+  --color-gray-600: #474c52;
+  --color-gray-700: #27282c;
+  --color-gray-800: #121316;
+  --color-gray-900: #0a0b0d;
+
+  /* Point Colors - Green Theme based on #226b1c */
+  --color-point-50: #f0f9f0; /* 가장 밝은 녹색 배경 */
+  --color-point-100: #dcf2dc; /* 연한 녹색 */
+  --color-point-200: #8bbf47; /* 요청하신 연두색 */
+  --color-point-300: #5a9934; /* 중간 녹색 */
+  --color-point-400: #328a25; /* 조금 더 진한 녹색 */
+  --color-point-500: #226b1c; /* 메인 로고색 */
+  --color-point-600: #1d5717; /* 더 진한 로고색 */
+  --color-point-700: #184212; /* 진한 녹색 */
+  --color-point-800: #122e0d; /* 매우 진한 녹색 */
+  --color-point-900: #0d1a09; /* 가장 진한 녹색 */
+
+  /* Font Weights */
+  --font-weight-extra-light: 200;
+  --font-weight-regular: 400;
+  --font-weight-semi-bold: 600;
+  --font-weight-extra-bold: 800;
+
+  /* Font Sizes - PC */
+  --font-size-pc-title-lg: 48px;
+  --line-height-pc-title-lg: 150%;
+  --font-size-pc-title-md: 36px;
+  --line-height-pc-title-md: 150%;
+  --font-size-pc-title-sm: 24px;
+  --line-height-pc-title-sm: 150%;
+  --font-size-pc-body-xl: 60px;
+  --line-height-pc-body-xl: 125%;
+  --font-size-pc-body-lg: 18px;
+  --line-height-pc-body-lg: 125%;
+  --font-size-pc-body-md: 16px;
+  --line-height-pc-body-md: 125%;
+  --font-size-pc-body-sm: 14px;
+  --line-height-pc-body-sm: 125%;
+  --font-size-pc-caption: 12px;
+  --line-height-pc-caption: 125%;
+
+  /* Custom Font Size Classes */
+  --font-size-pc-title-lg: 48px;
+  --font-size-pc-title-md: 36px;
+  --font-size-pc-title-sm: 24px;
+  --font-size-pc-body-xl: 60px;
+  --font-size-pc-body-lg: 18px;
+  --font-size-pc-body-md: 16px;
+  --font-size-pc-body-sm: 14px;
+  --font-size-pc-caption: 12px;
+
+  /* Font Sizes - Mobile */
+  --font-size-mobile-title-lg: 32px;
+  --line-height-mobile-title-lg: 150%;
+  --font-size-mobile-title-md: 28px;
+  --line-height-mobile-title-md: 150%;
+  --font-size-mobile-title-sm: 22px;
+  --line-height-mobile-title-sm: 150%;
+  --font-size-mobile-body-lg: 14px;
+  --line-height-mobile-body-lg: 125%;
+  --font-size-mobile-body-md: 12px;
+  --line-height-mobile-body-md: 125%;
+  --font-size-mobile-body-sm: 10px;
+  --line-height-mobile-body-sm: 125%;
+  --font-size-mobile-caption: 8px;
+  --line-height-mobile-caption: 125%;
 }
 
 :root {
@@ -113,8 +210,96 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    font-family: "Pretendard", sans-serif;
   }
   body {
     @apply bg-background text-foreground;
   }
+  button {
+    @apply cursor-pointer;
+  }
+}
+
+@layer utilities {
+  .text-pc-title-xl {
+    font-size: var(--font-size-pc-title-xl);
+    line-height: var(--line-height-pc-title-xl);
+  }
+  .text-pc-title-lg {
+    font-size: var(--font-size-pc-title-lg);
+    line-height: var(--line-height-pc-title-lg);
+  }
+  .text-pc-title-md {
+    font-size: var(--font-size-pc-title-md);
+    line-height: var(--line-height-pc-title-md);
+  }
+  .text-pc-title-sm {
+    font-size: var(--font-size-pc-title-sm);
+    line-height: var(--line-height-pc-title-sm);
+  }
+  .text-pc-body-xl {
+    font-size: var(--font-size-pc-body-xl);
+    line-height: var(--line-height-pc-body-xl);
+  }
+  .text-pc-body-lg {
+    font-size: var(--font-size-pc-body-lg);
+    line-height: var(--line-height-pc-body-lg);
+  }
+  .text-pc-body-md {
+    font-size: var(--font-size-pc-body-md);
+    line-height: var(--line-height-pc-body-md);
+  }
+  .text-pc-body-sm {
+    font-size: var(--font-size-pc-body-sm);
+    line-height: var(--line-height-pc-body-sm);
+  }
+  .text-pc-caption {
+    font-size: var(--font-size-pc-caption);
+    line-height: var(--line-height-pc-caption);
+  }
+}
+
+/* 커스텀 폰트 클래스 */
+.font-ownglyph {
+  font-family: "Ownglyph_ryurue-Rg", sans-serif !important;
+}
+
+/* SelectItem hover 및 선택 상태만 스타일 적용 */
+[data-radix-select-item]:hover,
+.select-item:hover,
+[role="option"]:hover {
+  background-color: rgba(139, 191, 71, 0.5) !important;
+}
+
+/* 선택된 상태일 때만 */
+[data-radix-select-item][data-state="checked"],
+[data-radix-select-item][aria-selected="true"],
+[role="option"][aria-selected="true"] {
+  background-color: rgba(139, 191, 71, 0.4) !important;
+}
+
+/* 드롭다운이 열렸을 때 기본 highlighted 상태 강제 제거 */
+[data-radix-select-item][data-highlighted]:not(:hover),
+[data-radix-select-item][data-highlighted] {
+  background-color: transparent !important;
+}
+
+/* 모든 Popover 내부 요소의 기본 하이라이트 제거 */
+[data-radix-popover-content] * {
+  background-color: transparent !important;
+}
+
+[data-radix-popover-content] *:hover {
+  background-color: #f3f4f6 !important;
+}
+
+/* 체크박스 스타일 변경 */
+[data-state="checked"] {
+  background-color: #8bbf47 !important;
+  border-color: #8bbf47 !important;
+}
+
+[data-state="checked"]:hover {
+  background-color: #5a9934 !important;
+  border-color: #5a9934 !important;
 }

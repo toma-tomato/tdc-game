@@ -6,6 +6,7 @@ export interface User {
   name: string;
   isHost: boolean;
   status: "WAITING" | "READY" | "PLAYING";
+  isActive?: boolean; // 빈 자리의 활성화 상태 (선택적 속성)
 }
 
 export interface GamePlayer extends User {

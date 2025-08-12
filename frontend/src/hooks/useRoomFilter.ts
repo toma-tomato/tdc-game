@@ -2,9 +2,9 @@ import { useState, useMemo } from 'react';
 import type { RoomSummary } from '@/types/room/roomSummary';
 
 interface FilterState {
-  difficulties: ('easy' | 'normal' | 'hard')[];
+  difficulties: ('EASY' | 'NORMAL' | 'HARD')[];
   genres: string[];
-  problemTypes: ('existing' | 'custom')[];
+  problemTypes: ('ORIGINAL' | 'CUSTOM' | 'AI')[];
   searchQuery: string;
 }
 
@@ -30,7 +30,7 @@ const roomFilterFunction = (room: RoomSummary, filters: FilterState): boolean =>
     const query = filters.searchQuery.toLowerCase();
     const searchableText = [
       room.title,
-      room.hostName,
+      room.host.nickname,
       ...room.genres
     ].join(' ').toLowerCase();
     

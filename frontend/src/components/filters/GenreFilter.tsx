@@ -26,7 +26,7 @@ const GenreFilter = ({ selectedGenres, onGenreChange }: GenreFilterProps) => {
   };
 
   const getButtonText = () => {
-    if (selectedGenres.length === 0) return "장르 필터";
+    if (selectedGenres.length === 0) return "장르";
     if (selectedGenres.length === 1) return selectedGenres[0];
     return `장르 (${selectedGenres.length})`;
   };
@@ -36,7 +36,7 @@ const GenreFilter = ({ selectedGenres, onGenreChange }: GenreFilterProps) => {
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={`w-full justify-between 
+          className={`w-full justify-between hover:bg-point-200/50
           ${selectedGenres.length > 0 ? "border-purple-500 bg-purple-50" : ""}`}
         >
           {getButtonText()}
@@ -47,7 +47,10 @@ const GenreFilter = ({ selectedGenres, onGenreChange }: GenreFilterProps) => {
         <div className="grid gap-2">
           <div className="grid grid-cols-2 gap-3 max-h-48 overflow-y-auto">
             {FILTER_OPTIONS.genres.map((genre) => (
-              <div key={genre.value} className="flex items-center space-x-2">
+              <div
+                key={genre.value}
+                className="flex items-center space-x-2 p-1 rounded hover:bg-gray-100 transition-colors"
+              >
                 <Checkbox
                   id={`genre-${genre.value}`}
                   checked={selectedGenres.includes(genre.value)}
@@ -57,7 +60,7 @@ const GenreFilter = ({ selectedGenres, onGenreChange }: GenreFilterProps) => {
                 />
                 <label
                   htmlFor={`genre-${genre.value}`}
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex-1"
                 >
                   {genre.label}
                 </label>
@@ -69,7 +72,7 @@ const GenreFilter = ({ selectedGenres, onGenreChange }: GenreFilterProps) => {
               variant="ghost"
               size="sm"
               onClick={() => onGenreChange([])}
-              className="w-full"
+              className="w-full hover:bg-point-200/50"
             >
               선택 해제
             </Button>

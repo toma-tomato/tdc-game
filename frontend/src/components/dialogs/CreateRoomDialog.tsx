@@ -1,5 +1,4 @@
-import { useState } from "react";
-
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,14 +8,17 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "../ui/badge";
-
 import PersonSelect from "../selects/PersonSelect";
 import TimeSelect from "../selects/TimeSelect";
 import ProblemDrawer from "../drawers/ProblemDrawer";
-
+// import ProblemDialog from "./ProblemDialog";
 import type { SelectedProblem } from "@/types/problem/problem";
 import type { CreateRoomRequest } from "@/types/room/roomRequest";
 import { sendCreateRoom } from "@/websocket/sender";
+import { useNavigate } from "react-router-dom";
+import useRoomStore from "@/stores/roomStore";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const CreateRoomDialog = () => {
   const [selectedProblem, setSelectedProblem] =
@@ -24,6 +26,9 @@ const CreateRoomDialog = () => {
   const [maxPlayers, setMaxPlayers] = useState<string>("");
   const [timeLimit, setTimeLimit] = useState<string>("");
   const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
+  const roomId = useRoomStore((state) => state.roomId);
+  const [creating, setCreating] = useState(false); // 중복 클릭 방지용
 
   // ProblemDrawer에서 선택된 사건 정보를 받는 핸들러
   const handleProblemSelect = (problem: SelectedProblem) => {
@@ -33,13 +38,20 @@ const CreateRoomDialog = () => {
 
   // 방 생성 핸들러
   const handleCreateRoom = () => {
-    // 입력 다 되었는지 검증
+    // 🎯 방 생성 시도 추적
+    track("room_create_attempted", {
+      max_players: parseInt(maxPlayers),
+      time_limit_minutes: parseInt(timeLimit),
+      problem_type: selectedProblem?.problemType === "ORIGINAL" ? "existing" : "custom",
+      problem_id: selectedProblem?.problemId,
+      timestamp: getKoreanTimestamp(),
+    });
+
     if (!selectedProblem || !maxPlayers || !timeLimit) {
       alert("모든 정보를 입력해주세요.");
       return;
     }
 
-    // 방 생성 API 호출
     const roomData: CreateRoomRequest = {
       title: selectedProblem.title,
       maxPlayers: parseInt(maxPlayers),
@@ -49,24 +61,30 @@ const CreateRoomDialog = () => {
 
     try {
       console.log("방 생성 데이터:", roomData);
+      // 🎯 방 생성 성공 추적
+      track("room_created", {
+        max_players: parseInt(maxPlayers),
+        time_limit_minutes: parseInt(timeLimit),
+        problem_type: selectedProblem.problemType === "ORIGINAL" ? "existing" : "custom",
+        room_title_length: selectedProblem.title.length,
+        creation_duration_seconds: 0, // 필요시 측정
+        timestamp: getKoreanTimestamp(),
+      });
 
-      // 실제 API 호출 로직 필요
-      // await createRoom(roomData);
-
-      // 테스트용 alert
-      alert(
-        `방 생성 완료!\n` +
-          `사건: ${selectedProblem.title}\n` +
-          `인원: ${maxPlayers}명\n` +
-          `시간: ${timeLimit}분`
-      );
-
-      handleCloseDialog();
+      setCreating(true);
       sendCreateRoom(Number(maxPlayers), Number(timeLimit), {
         problemId: String(selectedProblem.problemId),
         problemType: selectedProblem.problemType,
       });
+
+      handleCloseDialog();
     } catch (error) {
+      track("room_create_failed", {
+        failure_reason: "api_error",
+        error_message: error.message,
+        timestamp: getKoreanTimestamp(),
+      });
+      
       console.error("사건 파일 생성 실패:", error);
       alert("사건 파일 생성에 실패했습니다.");
     }
@@ -87,22 +105,34 @@ const CreateRoomDialog = () => {
 
   // 난이도 표기
   const difficultyConfig = {
-    easy: { icon: "🌱", label: "쉬움" },
-    normal: { icon: "⚡", label: "보통" },
-    hard: { icon: "🔥", label: "어려움" },
+    EASY: { icon: "🌱", label: "쉬움" },
+    NORMAL: { icon: "⚡", label: "보통" },
+    HARD: { icon: "🔥", label: "어려움" },
   };
 
   // 버튼 활성화 조건
-  const isCreateButtonEnabled = selectedProblem && maxPlayers && timeLimit;
+  const isCreateButtonEnabled =
+    selectedProblem && maxPlayers && timeLimit && !creating;
+
+  useEffect(() => {
+    if (!isOpen && roomId > 0) {
+      navigate(`/room/${roomId}`, { replace: true });
+      // 필요 시 다이얼로그 초기화
+      setSelectedProblem(null);
+      setMaxPlayers("");
+      setTimeLimit("");
+      setCreating(false);
+    }
+  }, [roomId, isOpen, navigate]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>사건 파일 만들기</Button>
+        <Button variant="secondary">사건 파일 만들기</Button>
       </DialogTrigger>
 
       <DialogContent className="w-full max-w-lg">
-        <DialogHeader>
+        <DialogHeader className="text-center">
           <DialogTitle>파일 정보 입력</DialogTitle>
         </DialogHeader>
 
@@ -142,7 +172,7 @@ const CreateRoomDialog = () => {
                     {difficultyConfig[selectedProblem.difficulty].label}
                   </Badge>
                   <Badge variant="outline" className="text-xs">
-                    {selectedProblem.problemType === "existing"
+                    {selectedProblem.problemType === "ORIGINAL"
                       ? "기존 사건"
                       : "새로운 사건"}
                   </Badge>
@@ -179,14 +209,21 @@ const CreateRoomDialog = () => {
 
         {/* 취소, 방 생성 - 조건에 안 맞으면 방을 만들 수 없음 */}
         <div className="flex justify-end gap-2 mt-6">
-          <Button variant="ghost" onClick={handleCloseDialog}>
+          <Button
+            variant="ghost"
+            onClick={handleCloseDialog}
+            className="hover:bg-point-200/50"
+          >
             취소
           </Button>
           <Button
+            variant="secondary"
             onClick={handleCreateRoom}
             disabled={!isCreateButtonEnabled}
             className={
-              !isCreateButtonEnabled ? "opacity-50 cursor-not-allowed" : ""
+              !isCreateButtonEnabled
+                ? "opacity-50 cursor-not-allowed"
+                : "hover:bg-point-200/50"
             }
           >
             사건 파일 생성

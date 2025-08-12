@@ -21,7 +21,6 @@ function GamePlayerTemplate() {
 
           {/* 질문 답변 영역 */}
           <InGamePlayerInput />
-
         </div>
       </div>
     </div>

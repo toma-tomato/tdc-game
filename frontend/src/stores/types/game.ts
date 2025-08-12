@@ -11,12 +11,14 @@ export interface GameStoreType {
   // 질문 정보
   currentPlayer: User | null;
   currentQuestion: Interaction | null;
+  PendingInteraction: Interaction[];
   gameHistory: Interaction[];
 
   // 결과 정보
-  submitted_answer: string;
+  endReason: "CORRECT_ANSWER" | "TIMEOUT" | "MANUAL";
   winnerId: number;
   winnerName: string;
+  submitted_answer: string;
   playTime: string;
   totalQuestionCount: number;
 
@@ -25,6 +27,10 @@ export interface GameStoreType {
 
   // State Logic 별도
   nextInteractionId: number;
+  resultOpen: boolean; // Modal Open 용
+
+  // 추가된 상태들
+  lastTurnChange: number; // 턴 변경 감지용
 
   gameStart: (
     roomId: number,
@@ -46,14 +52,25 @@ export interface GameStoreType {
     content: string,
     replyContent: AnswerStatus
   ) => void;
-  turnOver: (targetUserId: number) => void;
+
+  nextTurn: (targetUserId: number) => void;
+  dropOutPlayer: (_leaveUserId: number, nowPlayers: GamePlayer[]) => void;
+  clearCurrentQuestion: () => void;
+  processAnswerQueue: () => void;
   syncTimer: (remainingTime: number) => void;
+  setResultOpen: (open: boolean) => void;
+
+  // 추가된 액션들
+  updateRemainingQuestions: (remaining: number) => void;
+  updatePlayerAnswerAttempts: (playerId: number, attempts: number) => void;
+
   gameOver: (
+    endReason: "CORRECT_ANSWER" | "TIMEOUT" | "MANUAL",
     userId: number,
     nickname: string,
     content: string,
     questionCnt: number,
     playTime: string
   ) => void;
-  gameClosed: () => void;
+  clearGameData: () => void;
 }
