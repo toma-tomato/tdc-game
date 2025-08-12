@@ -29,6 +29,9 @@ public class RoomEventListener {
         Runnable warningAction = () -> {
             log.info("방 {}: 게임 시작까지 30초 남았습니다. 방장이 게임을 시작해야 합니다.", event.getRoomId());
 
+            // 방장 본인에게 강퇴 경고
+            webSocketNotificationService.sendToUser(event.getHostId(), "/queue/room", "ROOM_TIMER_WARNING", "30초 안에 게임을 시작하지 않으면 강퇴됩니다.");
+
             // 모든 방 사용자에게 강퇴 경고 broadcast
             webSocketNotificationService.sendToTopic(
                     "/topic/room/" + event.getRoomId(),
