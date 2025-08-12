@@ -112,7 +112,7 @@ export function onRoomSetting(response: WebsocketResponse) {
     // 새로운 방장 수신
     case "ROOM_UPDATED": {
       const problem = payload.problem;
-      
+
       joinAsHost({
         ...problem,
         createdBy: problem.creator.nickname,
@@ -338,20 +338,19 @@ export function onWaitingRoom(response: WebsocketResponse) {
             new Date().toISOString()
           );
 
-          // 잠시 후 로비로 이동하도록 설정
-          setTimeout(() => {
-            const { resetRoom } = useRoomStore.getState();
-            const { resetProblem } = useProblemStore.getState();
-            const { clearGameData } = useGameStore.getState();
+          if (gameState === "PLAYING") {
+            // 게임 중이면 전체 퇴장
+            setTimeout(() => {
+              const { resetRoom } = useRoomStore.getState();
+              const { resetProblem } = useProblemStore.getState();
+              const { clearGameData } = useGameStore.getState();
 
-            // 모든 상태 초기화
-            resetRoom();
-            resetProblem();
-            clearGameData();
-
-            // 로비로 이동
-            window.location.href = "/lobby";
-          }, 3000);
+              resetRoom();
+              resetProblem();
+              clearGameData();
+              window.location.href = "/lobby";
+            }, 3000);
+          }
         }
       }
       break;
@@ -412,20 +411,29 @@ export function onWaitingRoom(response: WebsocketResponse) {
       console.log("게임 종료 후 대기방 전환:", payload);
       console.log("🎮 InRoomHandler endReason:", payload.endReason);
       console.log("🎮 endReason 타입:", typeof payload.endReason);
-      console.log("🎮 EXHAUSTED_ATTEMPTS와 비교:", payload.endReason === "EXHAUSTED_ATTEMPTS");
+      console.log(
+        "🎮 EXHAUSTED_ATTEMPTS와 비교:",
+        payload.endReason === "EXHAUSTED_ATTEMPTS"
+      );
       console.log("problem.answer:", problem?.answer);
       console.log("payload.players:", payload.players);
       console.log("hostId:", payload.hostId);
-      
+
       // 정답 횟수 소진인 경우 플래그 확인
-      const isAnswerAttemptsExhausted = useGameStore.getState().isAnswerAttemptsExhausted;
-      console.log("🎮 InRoomHandler: isAnswerAttemptsExhausted 플래그:", isAnswerAttemptsExhausted);
-      
+      const isAnswerAttemptsExhausted =
+        useGameStore.getState().isAnswerAttemptsExhausted;
+      console.log(
+        "🎮 InRoomHandler: isAnswerAttemptsExhausted 플래그:",
+        isAnswerAttemptsExhausted
+      );
+
       if (isAnswerAttemptsExhausted) {
-        console.log("🎮 InRoomHandler: 정답 횟수 소진 플래그 감지 - InGameHandler에서 처리, 여기서는 아무것도 안함");
+        console.log(
+          "🎮 InRoomHandler: 정답 횟수 소진 플래그 감지 - InGameHandler에서 처리, 여기서는 아무것도 안함"
+        );
         return;
       }
-      
+
       console.log("🎮 InRoomHandler: 일반 게임 종료 처리 시작");
 
       // 기존 참가자 목록 가져오기 (백엔드에서 참가자들이 제거될 수 있으므로)
