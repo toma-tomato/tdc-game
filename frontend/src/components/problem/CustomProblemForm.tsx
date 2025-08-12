@@ -92,7 +92,6 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
     };
 
     try {
-      console.log("방금 만든 문제:", payload);
       const createdProblem = await apiClient.post<SelectedProblem>("/problems/memory", payload);
 
       track("problem_custom_created", {
@@ -104,7 +103,6 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         timestamp: getKoreanTimestamp(),
       });
 
-      console.log("Memory 문제 생성 성공:", createdProblem);
       onSubmit({ ...createdProblem, problemType: "CUSTOM" });
     } catch (error) {
       track("problem_custom_create_failed", {
@@ -155,7 +153,6 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         timestamp: getKoreanTimestamp(),
       });
 
-      // 폼 채우기
       setTitle(response.title);
       setContent(response.content);
       setAnswer(response.answer);
@@ -183,7 +180,7 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
   };
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="h-full min-h-0 flex flex-col">
       <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -197,61 +194,65 @@ const CustomProblemForm = ({ onSubmit }: CustomProblemFormProps) => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="flex items-center gap-2">
-        <DifficultySelect value={difficulty} onValueChange={setDifficulty} />
-        <GenreSelectionGroup selectedGenres={genres} onGenreChange={setGenres} required />
-        <TooltipProvider delayDuration={100}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                className="inline-flex items-center gap-1 cursor-pointer text-black hover:bg-point-200/50"
-                onClick={handleAIGenerate}
-                disabled={isGeneratingAI}
-              >
-                {isGeneratingAI ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    AI 생성 중...
-                  </>
-                ) : (
-                  <>
-                    AI 도움받기
-                    <HelpCircle className="h-4 w-4 opacity-70" aria-hidden="true" />
-                  </>
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" align="center" className="max-w-xs leading-relaxed text-black">
-              {genres.length === 0
-                ? "장르를 선택한 후 AI 도움을 받을 수 있습니다!"
-                : "선택한 장르로 AI가 바다거북스프 문제를 생성해드려요!"}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 px-6 py-4">
+        <div className="flex items-center gap-2">
+          <DifficultySelect value={difficulty} onValueChange={setDifficulty} />
+          <GenreSelectionGroup selectedGenres={genres} onGenreChange={setGenres} required />
+          <TooltipProvider delayDuration={100}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  className="inline-flex items-center gap-1 cursor-pointer text-black hover:bg-point-200/50"
+                  onClick={handleAIGenerate}
+                  disabled={isGeneratingAI}
+                >
+                  {isGeneratingAI ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      AI 생성 중...
+                    </>
+                  ) : (
+                    <>
+                      AI 도움받기
+                      <HelpCircle className="h-4 w-4 opacity-70" aria-hidden="true" />
+                    </>
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" align="center" className="max-w-xs leading-relaxed text-black">
+                {genres.length === 0
+                  ? "1개 이상의 장르를 선택한 후 AI 도움을 받을 수 있습니다!"
+                  : "선택한 장르로 AI가 바다거북스프 문제를 생성해드려요!"}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+
+        <Input
+          className="text-black py-4"
+          placeholder="사건 제목"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <Textarea
+          className="text-black h-30"
+          placeholder="사건 내용"
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+        />
+        <Textarea placeholder="정답" value={answer} onChange={(e) => setAnswer(e.target.value)} />
       </div>
 
-      <Input
-        className="text-black py-4"
-        placeholder="사건 제목"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      <Textarea
-        className="text-black h-30"
-        placeholder="사건 내용"
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-      />
-      <Textarea placeholder="정답" value={answer} onChange={(e) => setAnswer(e.target.value)} />
-
-      <Button
-        className="w-full text-black hover:bg-point-200/50"
-        onClick={handleSubmit}
-        disabled={!title || !content || !answer || genres.length === 0}
-      >
-        사건 작성 완료
-      </Button>
+      <div className="sticky bottom-0 mt-auto bg-background/90 backdrop-blur px-6 py-4">
+        <Button
+          className="w-full text-white bg-gray hover:bg-gray mb-4"
+          onClick={handleSubmit}
+          disabled={!title || !content || !answer || genres.length === 0}
+        >
+          사건 작성 완료
+        </Button>
+      </div>
     </div>
   );
 };
