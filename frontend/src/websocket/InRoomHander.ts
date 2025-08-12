@@ -420,10 +420,10 @@ export function onWaitingRoom(response: WebsocketResponse) {
       const existingParticipants = currentRoomState.players || [];
       console.log("기존 participants:", existingParticipants);
 
-      // 기존 참가자들의 상태를 업데이트 (방장은 READY, 나머지는 WAITING)
+      // 기존 참가자들의 상태를 업데이트 (게임 종료 후 모든 참가자 WAITING)
       let participants = existingParticipants.map((player) => ({
         ...player,
-        status: player.isHost ? "READY" : "WAITING", // 방장만 READY, 나머지는 WAITING
+        status: "WAITING", // 게임 종료 후 모든 참가자 WAITING 상태
       }));
 
       // 만약 기존 참가자 목록이 비어있거나 방장이 없다면 payload에서 가져오기

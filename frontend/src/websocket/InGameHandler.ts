@@ -4,7 +4,7 @@ import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 
-const { addChatting, updateRoomStatus } = useRoomStore.getState();
+const { addChatting, updateRoomStatus, setRoom } = useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
 const {
   gameStart,
@@ -100,11 +100,29 @@ export function onRoom(response: WebsocketResponse) {
         // 5초 후 다이얼로그 닫고 대기방 상태로 변경
         setTimeout(() => {
           console.log("🎮 5초 타이머 완료 - 다이얼로그 닫고 대기방 상태 변경");
-          
-          const { setAnswerAttemptsExhaustedDialogOpen, setIsAnswerAttemptsExhausted } = useGameStore.getState();
+
+          const {
+            setAnswerAttemptsExhaustedDialogOpen,
+            setIsAnswerAttemptsExhausted,
+          } = useGameStore.getState();
           setAnswerAttemptsExhaustedDialogOpen(false);
           setIsAnswerAttemptsExhausted(false); // 플래그 초기화
-          
+
+          // 참가자 상태 업데이트 (방장 제외 모든 참가자를 WAITING으로)
+          const currentRoomState = useRoomStore.getState();
+          const existingParticipants = currentRoomState.players || [];
+
+          const updatedParticipants = existingParticipants.map((player) => ({
+            ...player,
+            status: player.isHost ? "READY" : "WAITING", // 방장은 READY, 나머지는 WAITING
+          }));
+
+          setRoom({
+            ...currentRoomState,
+            gameState: "WAITING",
+            players: updatedParticipants,
+          });
+
           // 대기방 상태로 변경
           updateRoomStatus("WAITING");
         }, 5000);
