@@ -4,6 +4,7 @@ import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import { sendLeaveRoom } from "@/websocket/sender";
 
 export default function useLeaveRoom() {
   const navigate = useNavigate();
@@ -11,7 +12,6 @@ export default function useLeaveRoom() {
   const roomId = useRoomStore((s) => s.roomId);
   const gameState = useRoomStore((s) => s.gameState);
   const getRoomStayDuration = useRoomStore((s) => s.getRoomStayDuration);
-  const resetRoom = useRoomStore((s) => s.resetRoom);
 
   const userId = useUserStore((s) => s.userId);
   const hostId = useRoomStore((s) => s.hostId);
@@ -36,7 +36,8 @@ export default function useLeaveRoom() {
     });
 
     try {
-      resetRoom();
+      // Websocket 발신
+      sendLeaveRoom(roomId);
       navigate("/lobby");
     } catch {
       track("room_leave_failed", {
@@ -46,7 +47,7 @@ export default function useLeaveRoom() {
       });
       alert("방 나가기에 실패하였습니다.");
     }
-  }, [gameState, getRoomStayDuration, isHost, navigate, resetRoom, roomId]);
+  }, [gameState, getRoomStayDuration, isHost, navigate, roomId]);
 
   return leave;
 }

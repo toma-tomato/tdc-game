@@ -1,6 +1,0 @@
-{
-  "dependencies": {
-    "@amplitude/analytics-browser": "^2.22.1",
-    "amplitude-js": "^8.21.9"
-  }
-}
