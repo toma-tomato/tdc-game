@@ -12,7 +12,6 @@ import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import { toast } from "sonner";
 import useProblemStore from "@/stores/problemStore";
-import { sendLeaveRoom } from "@/websocket/sender";
 
 function WaitingTemplate() {
   const players = useRoomStore((state) => state.players);
@@ -73,9 +72,6 @@ function WaitingTemplate() {
       // 방장 강퇴 처리
       setTimeout(() => {
         console.log("방장 5분 타이머 만료 강퇴");
-
-        // 서버에 방 나가기 알림 전송 (다른 사용자들에게 알림됨)
-        sendLeaveRoom(roomId);
 
         // Amplitude 추적 (방장 타임아웃으로 퇴장)
         track("room_left", {

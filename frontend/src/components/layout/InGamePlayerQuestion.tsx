@@ -9,7 +9,7 @@ import QnAButtonGroup from "../buttons/QnAButtonGroup";
 import { TimerLeft } from "../timer/Timer";
 import useGameStore from "@/stores/gameStore";
 import useRoomStore from "@/stores/roomStore";
-import { sendTurnOver } from "@/websocket/sender";
+import { sendHostTimeout } from "@/websocket/sender";
 import { useCallback, useEffect, useState, useMemo } from "react";
 
 const InGamePlayerQuestion = () => {
@@ -95,7 +95,7 @@ const InGamePlayerQuestion = () => {
     }
 
     console.log("방장 타이머 시간 초과 - 자동 턴 패스");
-    sendTurnOver(roomId, "TIMEOUT");
+    sendHostTimeout(roomId);
   }, [roomId, currentQuestion]);
 
   return (
