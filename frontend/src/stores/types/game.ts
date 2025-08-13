@@ -34,6 +34,10 @@ export interface GameStoreType {
   // 추가된 상태들
   lastTurnChange: number; // 턴 변경 감지용
 
+  // 응답없음 관련 상태
+  hostNoResponseWarning: boolean;
+  setHostNoResponseWarning: (warning: boolean) => void;
+
   gameStart: (
     roomId: number,
     playerList: GamePlayer[],

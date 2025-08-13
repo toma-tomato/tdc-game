@@ -3,6 +3,8 @@ import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import { track } from "@amplitude/analytics-browser";
 
 const { addChatting, updateRoomStatus, setRoom } = useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
@@ -528,7 +530,15 @@ export function onPersonalGame(response: WebsocketResponse) {
     // 방장 응답 없음 경고
     case "HOST_WARNING": {
       console.log("방장 응답 없음 경고:", payload);
-      //todo; sonner 붙이기
+      useGameStore.getState().setHostNoResponseWarning(true);
+
+      // Amplitude 방장 응답없음 추적
+      track("host_no_response_warning", {
+        room_id: useGameStore.getState().roomId,
+        warning_reason: "response_timeout",
+        timestamp: getKoreanTimestamp(),
+      });
+
       break;
     }
 
