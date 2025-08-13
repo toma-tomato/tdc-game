@@ -598,11 +598,6 @@ public class GameService {
             // 게임 삭제
             deleteGameInfo(roomId);
 
-            // 로비 업데이트 (방장 변경으로 인한 방 정보 업데이트)
-            RoomListRequest roomListRequest = new RoomListRequest();
-            RoomListResponse response = roomService.getRooms(roomListRequest);
-            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
-
             log.debug("게임 종료: reason={}", endResponseDto.getEndReason());
             return;
         }
@@ -653,36 +648,7 @@ public class GameService {
         // room 상태 변경
         room.setState(RoomState.WAITING);
 
-        // 방장이 참가자 목록에 없는 경우 다시 추가
-        Long hostId = room.getHostId();
-        if (hostId != null && !room.getPlayers().containsKey(hostId)) {
-            log.info("방장이 참가자 목록에 없음. 방장 다시 추가: hostId={}", hostId);
-
-            try {
-                // 방장 정보 조회
-                User hostUser = userRepository.findByUserId(hostId)
-                        .orElse(null);
-
-                String hostNickname = hostUser != null ? hostUser.getNickname() : "Host";
-
-                // 방장 Player 객체 생성
-                Player hostPlayer = new Player(hostId, hostNickname);
-                hostPlayer.setRole(PlayerRole.HOST);
-                hostPlayer.setReadyState(ReadyState.READY);
-
-                // 방장을 참가자 목록에 추가
-                room.getPlayers().put(hostId, hostPlayer);
-
-                // 플레이어 순서에도 추가 (맨 앞에)
-                if (!room.getPlayerOrder().contains(hostId)) {
-                    room.getPlayerOrder().add(0, hostId);
-                }
-
-                log.info("방장 추가 완료: nickname={}, players={}", hostNickname, room.getPlayers().keySet());
-            } catch (Exception e) {
-                log.error("방장 추가 중 오류 발생: hostId={}, error={}", hostId, e.getMessage());
-            }
-        }
+        // 방장 복구 기능 제거 - 게임 중 방장이 나가면 권한 이양 후 게임 종료만 수행
 
         // player 상태 변경
         room.getPlayers().values().forEach(player -> {
