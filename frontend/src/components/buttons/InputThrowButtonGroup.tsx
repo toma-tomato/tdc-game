@@ -55,6 +55,31 @@ const InputThrowButtonGroup = ({
     );
   }, [remainingQuestions]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e as any).isComposing) return;
+
+      if (
+        e.key === "Enter" 
+      ) {
+        const active = document.activeElement as HTMLElement | null;
+        const tag = active?.tagName?.toLowerCase();
+
+        if (tag === "textarea" || tag === "input") {
+          const trimmed = contentInput.trim();
+
+          if (isMyTurn && !isWaitingForResponse && trimmed.length > 0) {
+            e.preventDefault();
+            handleQuestionSubmit();
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMyTurn, isWaitingForResponse, contentInput]);
+
   // 채팅 추가 시 Logic
   const onAddHistory = (handlerAction: (contentInput: string) => void) => {
     const content = contentInput.trim();
@@ -222,7 +247,7 @@ const InputThrowButtonGroup = ({
             aria-disabled={visuallyDisabled}
             onClick={keys.onClick}
             className={[
-              "flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm",
+              "flex-1 h-12 text-xl text-gray font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm",
               buttonStyles[index],
               visuallyDisabled ? "opacity-50 cursor-not-allowed" : "", 
               isQuestion && isMyTurn ? "animate-bounce" : "",
