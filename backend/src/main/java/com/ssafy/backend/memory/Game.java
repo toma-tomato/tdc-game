@@ -55,8 +55,10 @@ public class Game {
     }
 
     public void initializePlayersFrom(Map<Long, Player> roomPlayers, Long hostId) {
-        roomPlayers.remove(hostId);
-        players = (ConcurrentHashMap<Long, Player>) roomPlayers.values().stream()
+        // 방장을 제외한 참가자들만 게임에 참여 (원본 roomPlayers는 수정하지 않음)
+        players = (ConcurrentHashMap<Long, Player>) roomPlayers.entrySet().stream()
+                .filter(entry -> !entry.getKey().equals(hostId)) // 방장 제외
+                .map(Map.Entry::getValue)
                 .peek(gamePlayer -> {
                     // 복사 생성자로 게임용 Player 생성
                     // Player gamePlayer = Player.forGame(roomPlayer);
