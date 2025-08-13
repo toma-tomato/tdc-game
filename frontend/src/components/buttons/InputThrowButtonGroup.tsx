@@ -206,9 +206,13 @@ const InputThrowButtonGroup = ({
           (isPass && !canAct) ||
           (isQuestion && (!canAct || isContentEmpty)) ||
           (isGuess &&
-            (isContentEmpty ||
-             isWaitingForResponse ||   
-             remainingAnswerAttempts <= 0));    
+            (
+              isMyTurn || 
+              isContentEmpty ||
+              isWaitingForResponse ||   
+              remainingAnswerAttempts <= 0
+            )
+          );
 
         return (
           <Button
