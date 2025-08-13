@@ -6,6 +6,7 @@ import com.ssafy.backend.room.dto.request.RoomListRequest;
 import com.ssafy.backend.room.dto.response.LeaveRoomResult;
 import com.ssafy.backend.room.dto.response.PlayerResponse;
 import com.ssafy.backend.room.dto.response.RoomListResponse;
+import com.ssafy.backend.room.dto.response.RoomResponse;
 import com.ssafy.backend.room.service.RoomService;
 import com.ssafy.backend.room.service.RoomTimerService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
@@ -59,6 +60,11 @@ public class RoomEventListener {
             // 룸 업데이트
             PlayerResponse newHostResponse = PlayerResponse.from(result.getNewHost());
             webSocketNotificationService.sendToTopic("/topic/room/" + event.getRoomId(), "HOST_CHANGED", newHostResponse);
+
+
+            // 새 방장에게는 정답 포함된 방 정보 개별 전송
+            RoomResponse hostResponse = RoomResponse.from(result.getRoom(), true);
+            webSocketNotificationService.sendToUser(result.getNewHost().getUserId(), "/queue/room", "ROOM_UPDATED", hostResponse);
 
             // 로비
             RoomListRequest roomListRequest = new RoomListRequest();

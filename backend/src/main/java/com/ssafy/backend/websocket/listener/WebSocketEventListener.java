@@ -91,7 +91,7 @@ public class WebSocketEventListener {
                 if (room != null) {
                     Game game = room.getCurrentGame();
                     if (game != null && room.getState() == RoomState.PLAYING && (room.getHostId().equals(userId) || game.getPlayers().get(userId) != null)) {
-                        gameService.handlePlayerDisconnect(userId, currentRoomId, nickname);
+                        gameService.handlePlayerDisconnect(userId, currentRoomId, nickname, false);
                         return;
                     }
                 }
