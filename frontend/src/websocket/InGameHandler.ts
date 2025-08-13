@@ -144,6 +144,20 @@ export function onRoom(response: WebsocketResponse) {
       }
       break;
 
+    // 방장 변경 (게임 중)
+    case "HOST_CHANGED": {
+      const { updateHost, newHost } = useRoomStore.getState();
+      
+      if (payload.oldHostId) {
+        updateHost(payload.oldHostId, payload.newHostId);
+      } else {
+        newHost(payload.userId);
+      }
+      
+      console.log("게임 중 방장 변경:", payload);
+      break;
+    }
+
     // 턴 넘기기 수신 (모든 참가자)
     case "NEXT_TURN":
       nextTurn(payload.nextPlayerId);
