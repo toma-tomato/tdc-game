@@ -61,15 +61,6 @@ const RoomPage = () => {
 
   // 브라우저 뒤로가기
   useEffect(() => {
-    const pushDummy = () => {
-      try {
-        window.history.pushState(null, "", window.location.href);
-      } catch {
-        //
-      }
-    };
-    pushDummy();
-
     const onPopState = () => {
       leave();
     };

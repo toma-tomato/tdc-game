@@ -55,6 +55,31 @@ const InputThrowButtonGroup = ({
     );
   }, [remainingQuestions]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e as any).isComposing) return;
+
+      if (
+        e.key === "Enter" 
+      ) {
+        const active = document.activeElement as HTMLElement | null;
+        const tag = active?.tagName?.toLowerCase();
+
+        if (tag === "textarea" || tag === "input") {
+          const trimmed = contentInput.trim();
+
+          if (isMyTurn && !isWaitingForResponse && trimmed.length > 0) {
+            e.preventDefault();
+            handleQuestionSubmit();
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMyTurn, isWaitingForResponse, contentInput]);
+
   // 채팅 추가 시 Logic
   const onAddHistory = (handlerAction: (contentInput: string) => void) => {
     const content = contentInput.trim();
@@ -65,6 +90,7 @@ const InputThrowButtonGroup = ({
   };
 
   const canAct = isMyTurn && !isWaitingForResponse; // ✅ 내 턴에서만 질문/패스 허용
+  const isContentEmpty = contentInput.trim().length === 0;
 
   const guardNotMyTurn = () => {
     toast.error("지금은 당신의 차례가 아닙니다.", {
@@ -196,26 +222,40 @@ const InputThrowButtonGroup = ({
     <div className="flex w-full gap-3" role="group">
       {buttons.map((keys, index) => {
         const isQuestionOrPass = index !== 2;
-        const isAnswerButton = index === 2;
-        const visuallyDisabled = 
-          (isQuestionOrPass && !canAct) || 
-          (isAnswerButton && remainingAnswerAttempts <= 0);
+        const visuallyDisabled = isQuestionOrPass && !canAct;
+        const isPass = index === 0; // 차례 넘기기
+        const isQuestion = index === 1;  // 질문하기
+        const isGuess = index === 2;  // 정답제출
+
+        const disabled =
+          (isPass && !canAct) ||
+          (isQuestion && (!canAct || isContentEmpty)) ||
+          (isGuess &&
+            (
+              isMyTurn || 
+              isContentEmpty ||
+              isWaitingForResponse ||   
+              remainingAnswerAttempts <= 0
+            )
+          );
 
         return (
           <Button
             key={index}
             variant="outline"
-            aria-disabled={visuallyDisabled} // ✅ 접근성 상태 전달
-            disabled={visuallyDisabled} // ✅ 실제 버튼 비활성화
+            disabled={disabled}
+            aria-disabled={visuallyDisabled}
             onClick={keys.onClick}
             className={[
-              "flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm",
+              "flex-1 h-12 text-xl text-gray font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm",
               buttonStyles[index],
-              visuallyDisabled ? "opacity-50 cursor-not-allowed" : "",
+              visuallyDisabled ? "opacity-50 cursor-not-allowed" : "", 
+              isQuestion && isMyTurn ? "animate-bounce" : "",
             ].join(" ")}
           >
             {keys.buttonLabel}
           </Button>
+
         );
       })}
     </div>

@@ -3,8 +3,12 @@ import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import { track } from "@amplitude/analytics-browser";
+import { leaveRoom, joinLobby } from "./subscription";
 
-const { addChatting, updateRoomStatus, setRoom } = useRoomStore.getState();
+const { addChatting, updateRoomStatus, setRoom, leavePlayer } =
+  useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
 const {
   gameStart,
@@ -141,6 +145,20 @@ export function onRoom(response: WebsocketResponse) {
         );
       }
       break;
+
+    // 방장 변경 (게임 중)
+    case "HOST_CHANGED": {
+      const { updateHost, newHost } = useRoomStore.getState();
+      
+      if (payload.oldHostId) {
+        updateHost(payload.oldHostId, payload.newHostId);
+      } else {
+        newHost(payload.userId);
+      }
+      
+      console.log("게임 중 방장 변경:", payload);
+      break;
+    }
 
     // 턴 넘기기 수신 (모든 참가자)
     case "NEXT_TURN":
@@ -463,11 +481,12 @@ export function onPersonalGame(response: WebsocketResponse) {
   switch (response.eventType) {
     // 질문 수신 (방장)
     case "QUESTION_SEND":
-      // addInteraction(
-      //   "QUESTION",
-      //   payload.questionRequestDto.senderId,
-      //   payload.questionRequestDto.question
-      // );
+      console.log("방장에게 질문 수신:", payload);
+      addInteraction(
+        "QUESTION",
+        payload.questionRequestDto.senderId,
+        payload.questionRequestDto.question
+      );
       break;
 
     // 추리한 정답 수신 (방장) - 브로드캐스트에서 처리하도록 비활성화
@@ -500,18 +519,13 @@ export function onPersonalGame(response: WebsocketResponse) {
       break;
     }
 
-    // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
+    // 턴 넘기기 수신 (넘긴 사람, 받은 사람) - 브로드캐스트에서 이미 처리됨
     case "NEXT_TURN":
-      console.log("NEXT_TURN 이벤트 수신:", {
+      console.log("NEXT_TURN 개인 메시지 수신 (브로드캐스트에서 이미 처리됨):", {
         nextPlayerId: payload.nextPlayerId,
         nextPlayerNickname: payload.nextPlayerNickname,
-        currentState: useGameStore.getState(),
       });
-      nextTurn(payload.nextPlayerId);
-      console.log("NEXT_TURN 처리 완료:", {
-        newCurrentPlayer: useGameStore.getState().currentPlayer,
-        newCurrentQuestion: useGameStore.getState().currentQuestion,
-      });
+      // 중복 처리 방지를 위해 개인 메시지에서는 nextTurn 호출하지 않음
       break;
 
     // 정답 채점 결과 수신
@@ -525,9 +539,68 @@ export function onPersonalGame(response: WebsocketResponse) {
       break;
     }
 
+    // 방장 응답 없음 경고
+    case "HOST_WARNING": {
+      console.log("방장 응답 없음 경고:", payload);
+      useGameStore.getState().setHostNoResponseWarning(true);
+
+      // Amplitude 방장 응답없음 추적
+      track("host_no_response_warning", {
+        room_id: useGameStore.getState().roomId,
+        warning_reason: "response_timeout",
+        timestamp: getKoreanTimestamp(),
+      });
+
+      break;
+    }
+
+    // 참가자 강퇴 처리
+    case "PLAYER_FORCE_LEAVE": {
+      console.log("참가자 강제 퇴장:", payload);
+
+      const leavingUserId = useUserStore.getState().userId;
+      console.log(leavingUserId);
+      const roomId = useRoomStore.getState().roomId;
+
+      // leavingUserId를 직접 전달하여 타입 일치시킴
+      leavePlayer(leavingUserId);
+
+      const { players: gamePlayers } = useGameStore.getState();
+      const updatedGamePlayers = gamePlayers.filter(
+        (player) => player.id !== leavingUserId
+      );
+      dropOutPlayer(leavingUserId, updatedGamePlayers);
+
+      setTimeout(() => {
+        const { resetRoom } = useRoomStore.getState();
+        const { resetProblem } = useProblemStore.getState();
+        const { clearGameData } = useGameStore.getState();
+
+        resetRoom();
+        resetProblem();
+        clearGameData();
+
+        // 웹소켓 구독 정리
+        leaveRoom(roomId);
+        joinLobby();
+
+        window.location.replace("/lobby");
+      }, 3000);
+
+      // Amplitude 참가자 응답없음 추적
+      track("player_force_leave", {
+        room_id: useGameStore.getState().roomId,
+        warning_reason: "response_timeout",
+        timestamp: getKoreanTimestamp(),
+      });
+
+      break;
+    }
+
     // 오류 발생
-    case "ERROR":
+    case "ERROR": {
       console.error(payload);
       break;
+    }
   }
 }
