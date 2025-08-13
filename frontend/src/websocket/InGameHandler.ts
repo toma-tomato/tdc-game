@@ -481,11 +481,12 @@ export function onPersonalGame(response: WebsocketResponse) {
   switch (response.eventType) {
     // 질문 수신 (방장)
     case "QUESTION_SEND":
-      // addInteraction(
-      //   "QUESTION",
-      //   payload.questionRequestDto.senderId,
-      //   payload.questionRequestDto.question
-      // );
+      console.log("방장에게 질문 수신:", payload);
+      addInteraction(
+        "QUESTION",
+        payload.questionRequestDto.senderId,
+        payload.questionRequestDto.question
+      );
       break;
 
     // 추리한 정답 수신 (방장) - 브로드캐스트에서 처리하도록 비활성화
@@ -518,18 +519,13 @@ export function onPersonalGame(response: WebsocketResponse) {
       break;
     }
 
-    // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
+    // 턴 넘기기 수신 (넘긴 사람, 받은 사람) - 브로드캐스트에서 이미 처리됨
     case "NEXT_TURN":
-      console.log("NEXT_TURN 이벤트 수신:", {
+      console.log("NEXT_TURN 개인 메시지 수신 (브로드캐스트에서 이미 처리됨):", {
         nextPlayerId: payload.nextPlayerId,
         nextPlayerNickname: payload.nextPlayerNickname,
-        currentState: useGameStore.getState(),
       });
-      nextTurn(payload.nextPlayerId);
-      console.log("NEXT_TURN 처리 완료:", {
-        newCurrentPlayer: useGameStore.getState().currentPlayer,
-        newCurrentQuestion: useGameStore.getState().currentQuestion,
-      });
+      // 중복 처리 방지를 위해 개인 메시지에서는 nextTurn 호출하지 않음
       break;
 
     // 정답 채점 결과 수신
