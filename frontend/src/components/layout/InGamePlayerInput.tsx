@@ -9,6 +9,8 @@ import useUserStore from "@/stores/userStore";
 import { sendTurnOver } from "@/websocket/sender";
 import { getTimerColors } from "@/utils/timerColors";
 import { toast } from "sonner";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const InGamePlayerInput = () => {
   const roomId = useRoomStore((s) => s.roomId);
@@ -183,6 +185,23 @@ const InGamePlayerInput = () => {
     // 단, 방장이 판정 중인 상태에서는 턴을 넘기지 않음
     if (isMyTurn && !isWaitingForResponse && !isWaitingForJudgment) {
       console.log("타이머 시간 초과 - 자동 턴 패스");
+
+      // 참가자 응답없음 1회 Toast 표시
+      toast.warning("질문 시간이 초과되었습니다", {
+        description: "자동으로 턴이 넘어갑니다.",
+        duration: 3000, // 3초간 표시
+        dismissible: true,
+      });
+
+      // Amplitude 추적
+      track("question_turn_passed", {
+        pass_type: "timeout", // 자동 타임아웃
+        remaining_time_seconds: 0,
+        consecutive_passes: 1,
+        room_id: roomId,
+        timestamp: getKoreanTimestamp(),
+      });
+
       sendTurnOver(roomId, "TIMEOUT");
     } else if (isWaitingForResponse) {
       console.log("질문 응답 대기 중 - 턴 패스 보류");
