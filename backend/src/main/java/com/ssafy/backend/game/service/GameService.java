@@ -552,31 +552,6 @@ public class GameService {
         if (room.getHostId().equals(userId)) {
             log.info("출제자 이탈 → 방장 권한 이양 후 게임 종료");
 
-            // 게임에 참여 중인 다른 플레이어가 있는지 확인
-            if (!game.getPlayers().isEmpty()) {
-                // 첫 번째 참가자를 새 방장으로 설정
-                Long newHostId = game.getPlayers().keySet().iterator().next();
-                Player newHost = game.getPlayers().get(newHostId);
-                
-                // 새 방장 설정 (Room의 Player만 수정)
-                room.setHostId(newHostId);
-                Player roomPlayer = room.getPlayers().get(newHostId);
-                if (roomPlayer != null) {
-                    roomPlayer.setRole(PlayerRole.HOST);
-                    roomPlayer.setReadyState(ReadyState.READY);
-                }
-                
-                // 방장 변경 알림 전송 (Room의 Player 정보 사용)
-                PlayerResponse newHostResponse = PlayerResponse.from(roomPlayer);
-                webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "HOST_CHANGED", newHostResponse);
-
-                // 새 방장에게는 정답 포함된 방 정보 개별 전송
-                RoomResponse hostResponse = RoomResponse.from(room, true);
-                webSocketNotificationService.sendToUser(newHostId, "/queue/room", "ROOM_UPDATED", hostResponse);
-
-                log.info("게임 중 방장 권한 이양 완료: oldHostId={}, newHostId={}", userId, newHostId);
-            }
-
             // 기존 방장을 방에서 제거
             room.getPlayers().remove(userId);
             room.getPlayerOrder().remove(userId);
@@ -595,7 +570,7 @@ public class GameService {
             // 게임 종료 event 발행
             eventPublisher.publishEvent(endResponseDto);
 
-            // 게임 삭제
+            // 게임 삭제 (게임→대기방 전환 + 새 방장 설정 포함)
             deleteGameInfo(roomId);
 
             log.debug("게임 종료: reason={}", endResponseDto.getEndReason());
@@ -638,9 +613,46 @@ public class GameService {
 
     private void deleteGameInfo(Long roomId) {
         Room room = roomRepository.findById(roomId);
+        Game game = room.getCurrentGame();
 
         log.info("게임 종료 후 방 상태: roomId={}, hostId={}, players={}",
                 roomId, room.getHostId(), room.getPlayers().keySet());
+
+        // 게임에서 대기방으로 참가자 정보 복원
+        if (game != null && !game.getPlayers().isEmpty()) {
+            // 게임 참가자들을 room으로 복원 (게임 중 나간 참가자 제외)
+            for (Player gamePlayer : game.getPlayers().values()) {
+                // room에 해당 플레이어가 없으면 추가 (게임 도중 연결이 끊어졌을 수도 있음)
+                if (!room.getPlayers().containsKey(gamePlayer.getUserId())) {
+                    room.getPlayers().put(gamePlayer.getUserId(), gamePlayer);
+                    room.getPlayerOrder().add(gamePlayer.getUserId());
+                }
+            }
+        }
+
+        // 방장이 없다면 새 방장 설정
+        Long currentHostId = room.getHostId();
+        if (currentHostId == null || !room.getPlayers().containsKey(currentHostId)) {
+            if (!room.getPlayers().isEmpty()) {
+                // 첫 번째 참가자를 새 방장으로 설정
+                Long newHostId = room.getPlayers().keySet().iterator().next();
+                room.setHostId(newHostId);
+                
+                Player newHost = room.getPlayers().get(newHostId);
+                newHost.setRole(PlayerRole.HOST);
+                newHost.setReadyState(ReadyState.READY);
+                
+                log.info("새 방장 설정: roomId={}, newHostId={}", roomId, newHostId);
+                
+                // 새 방장 알림 전송
+                PlayerResponse newHostResponse = PlayerResponse.from(newHost);
+                webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "HOST_CHANGED", newHostResponse);
+                
+                // 새 방장에게 방장 화면 전환 알림
+                RoomResponse hostRoomResponse = RoomResponse.from(room, true);
+                webSocketNotificationService.sendToUser(newHostId, "/queue/room", "ROOM_UPDATED", hostRoomResponse);
+            }
+        }
 
         // 게임 삭제
         room.setCurrentGame(null);
@@ -648,11 +660,8 @@ public class GameService {
         // room 상태 변경
         room.setState(RoomState.WAITING);
 
-        // 방장 복구 기능 제거 - 게임 중 방장이 나가면 권한 이양 후 게임 종료만 수행
-
-        // player 상태 변경
+        // 모든 player 상태 변경 (대기방 상태로 리셋)
         room.getPlayers().values().forEach(player -> {
-            // 방장은 항상 READY 상태로, 참가자는 WAITING 상태로 설정
             if (player.getUserId().equals(room.getHostId())) {
                 player.setRole(PlayerRole.HOST);
                 player.setReadyState(ReadyState.READY);
@@ -664,6 +673,17 @@ public class GameService {
 
         // 저장
         roomRepository.save(room);
+        
+        // 대기방 복귀 알림 전송
+        RoomResponse roomResponse = RoomResponse.from(room, false);
+        webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "GAME_TO_WAITING", roomResponse);
+        
+        // 로비에 방 상태 변경 알림 전송 (게임 → 대기방)
+        RoomListResponse lobbyResponse = roomService.getRooms(new com.ssafy.backend.room.dto.request.RoomListRequest());
+        webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", lobbyResponse);
+        
+        log.info("게임 종료 및 대기방 복귀 완료: roomId={}, hostId={}, playerCount={}", 
+                roomId, room.getHostId(), room.getPlayers().size());
     }
 
     /**
