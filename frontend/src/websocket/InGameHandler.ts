@@ -83,11 +83,41 @@ export function onRoom(response: WebsocketResponse) {
     }
 
     // 게임 종료
-    case "END_GAME":
-      console.log("🎮 END_GAME 이벤트 수신:", payload);
-      console.log("🎮 endReason:", payload.endReason);
-
+    case "END_GAME": {
       openAnswer(payload.problem.answer);
+
+      // 방장이 퇴장한 경우
+      if (payload.endReason === "HOST_LEAVE") {
+        const hostId = useRoomStore.getState().hostId;
+        const roomId = useRoomStore.getState().roomId;
+
+        updateRoomStatus("WAITING");
+        leavePlayer(hostId);
+        gameOver(
+          payload.endReason,
+          payload.winnerInfo?.winnerId ?? 0,
+          payload.winnerInfo?.nickname ?? "",
+          payload.problem?.guess ?? "",
+          payload.totalQuestionCount ?? 0,
+          payload.playTime ?? ""
+        );
+
+        setTimeout(() => {
+          const { resetRoom } = useRoomStore.getState();
+          const { resetProblem } = useProblemStore.getState();
+          const { clearGameData } = useGameStore.getState();
+
+          resetRoom();
+          resetProblem();
+          clearGameData();
+
+          // 웹소켓 구독 정리
+          leaveRoom(roomId);
+          joinLobby();
+
+          window.location.replace("/lobby");
+        }, 5000);
+      }
 
       // endReason을 확인해서 정답 횟수 소진인 경우 별도 처리
       if (payload.endReason === "EXHAUSTED_ATTEMPTS") {
@@ -145,17 +175,18 @@ export function onRoom(response: WebsocketResponse) {
         );
       }
       break;
+    }
 
     // 방장 변경 (게임 중)
     case "HOST_CHANGED": {
       const { updateHost, newHost } = useRoomStore.getState();
-      
+
       if (payload.oldHostId) {
         updateHost(payload.oldHostId, payload.newHostId);
       } else {
         newHost(payload.userId);
       }
-      
+
       console.log("게임 중 방장 변경:", payload);
       break;
     }
@@ -521,10 +552,13 @@ export function onPersonalGame(response: WebsocketResponse) {
 
     // 턴 넘기기 수신 (넘긴 사람, 받은 사람) - 브로드캐스트에서 이미 처리됨
     case "NEXT_TURN":
-      console.log("NEXT_TURN 개인 메시지 수신 (브로드캐스트에서 이미 처리됨):", {
-        nextPlayerId: payload.nextPlayerId,
-        nextPlayerNickname: payload.nextPlayerNickname,
-      });
+      console.log(
+        "NEXT_TURN 개인 메시지 수신 (브로드캐스트에서 이미 처리됨):",
+        {
+          nextPlayerId: payload.nextPlayerId,
+          nextPlayerNickname: payload.nextPlayerNickname,
+        }
+      );
       // 중복 처리 방지를 위해 개인 메시지에서는 nextTurn 호출하지 않음
       break;
 
