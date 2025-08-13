@@ -358,11 +358,42 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
         // 게임 중인 경우 gameStore의 players도 업데이트
         if (gameState === "PLAYING") {
-          const { players: gamePlayers } = useGameStore.getState();
+          const { players: gamePlayers, currentPlayer } = useGameStore.getState();
           const updatedGamePlayers = gamePlayers.filter(
             (player) => player.id !== leavingUserId
           );
+          
+          // 현재 턴인 참가자가 나갔는지 확인
+          const currentPlayerLeft = currentPlayer?.id === leavingUserId;
+          
           useGameStore.setState({ players: updatedGamePlayers });
+          
+          // 현재 턴 참가자가 나갔으면 자동으로 턴 패스
+          if (currentPlayerLeft && updatedGamePlayers.length > 0) {
+            console.log(`현재 턴 참가자(${leavingUserId})가 퇴장했습니다. 자동으로 턴을 넘깁니다.`);
+            
+            // 방장을 제외한 참가자들 중에서 다음 턴 찾기
+            const participants = updatedGamePlayers.filter(p => !p.isHost);
+            
+            if (participants.length > 0) {
+              const nextPlayer = participants[0]; // 첫 번째 참가자로 턴 변경
+              
+              // sendTurnOver의 방식과 동일하게 처리
+              import("@/websocket/sender").then(({ sendChat }) => {
+                const roomId = useRoomStore.getState().roomId;
+                
+                // 즉시 nextTurn 호출하여 턴 변경
+                useGameStore.getState().nextTurn(nextPlayer.id);
+                
+                // 모든 플레이어에게 턴 변경을 알리는 채팅 메시지 전송
+                if (roomId) {
+                  sendChat(roomId, `__TURN_PASSED__${nextPlayer.id}__${nextPlayer.name}__`);
+                }
+                
+                console.log(`자동 턴 패스 완료: ${nextPlayer.name}(${nextPlayer.id})`);
+              });
+            }
+          }
         }
 
         addChatting(
