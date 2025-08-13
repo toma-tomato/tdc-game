@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "../ui/button";
 import { Search, EyeOff } from "lucide-react";
 import TDCImage from "@/assets/TDC_image.svg";
+import { useTypingEffect } from "@/hooks/useTypingEffect";
 
 interface WaitingProblemInfoProps {
   isHost: boolean;
@@ -16,6 +17,9 @@ const WaitingProblemInfo = ({ isHost }: WaitingProblemInfoProps) => {
   const problemAnswer = useProblemStore((state) => state.answer);
 
   const [showAnswer, setShowAnswer] = useState(false);
+  
+  // 타자 효과 적용 (참가자가 방에 들어올 때 사건내용이 타이핑됨)
+  const { displayText: typedContent, isComplete } = useTypingEffect(problemContent || "", 100);
 
   // 예상 : 기본값 false, 방장 문제 선택 시 참가자 false, 정답 공개 후 true, 방장은 선택 이후 모두 true
   const isNew: boolean = true;
@@ -47,7 +51,10 @@ const WaitingProblemInfo = ({ isHost }: WaitingProblemInfoProps) => {
           type="always"
         >
           <p className="text-pc-body-md text-gray text-center leading-relaxed whitespace-pre-wrap break-words relative z-10">
-            {problemContent}
+            {typedContent}
+            {!isComplete && (
+              <span className="inline-block w-1 h-4 bg-gray/80 ml-1 animate-pulse"></span>
+            )}
           </p>
         </ScrollArea>
       </div>
