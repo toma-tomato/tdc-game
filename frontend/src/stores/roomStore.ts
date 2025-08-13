@@ -21,6 +21,13 @@ const useRoomStore = create<RoomStoreType>()(
       timeLimit: 0, // 분 기준
       roomEntryTime: null, // 방 입장 시간
 
+      // 타이머 관련 상태
+      timerWarning: false,
+      hostTimeout: false,
+      setTimerWarning: (warning: boolean) =>
+        set(() => ({ timerWarning: warning })),
+      setHostTimeout: (timeout: boolean) => set(() => ({ hostTimeout: timeout })),
+
       // 방 입장
       setRoom: (roomData) => {
         const problemStore = useProblemStore.getState();
@@ -137,9 +144,7 @@ const useRoomStore = create<RoomStoreType>()(
           chattings: [...state.chattings, newChatLog], 
           nextChatlogId: state.nextChatlogId + 1,
         };
-      }),
-
-      
+      }),      
 
       // 채팅 내역 초기화
       clearChattings: () =>

@@ -33,6 +33,12 @@ export interface RoomStoreType {
   areAllPlayersReady: () => boolean;
   isNotAlone: () => boolean;
   getRoomStayDuration: () => number;
+
+  // 타이머 관련 상태
+  timerWarning: boolean;
+  hostTimeout: boolean;
+  setTimerWarning: (warning: boolean) => void;
+  setHostTimeout: (timeout: boolean) => void;
 }
 
 // 유틸: id 기준 중복 제거
