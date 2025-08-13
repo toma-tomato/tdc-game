@@ -218,7 +218,7 @@ const useGameStore = create<GameStoreType>()(
         });
       },
 
-      // 방 인원 중도 퇴장 (이미 주어진 nowPlayers 배열이 있으므로 이거만 사용)
+      // 방 인원 중도 퇴장 (서버에서 이미 갱신된 nowPlayers 배열 사용)
       dropOutPlayer: (_leaveUserId: number, nowPlayers: GamePlayer[]) =>
         set(() => {
           // 중복 id 방지 (방어 코드)
@@ -229,6 +229,7 @@ const useGameStore = create<GameStoreType>()(
             return true;
           });
 
+          // 서버에서 보내준 데이터를 그대로 사용 (서버에서 이미 턴 관리를 함)
           return {
             players: uniquePlayers,
           };

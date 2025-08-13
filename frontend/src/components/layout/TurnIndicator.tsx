@@ -15,20 +15,16 @@ export const TurnIndicator = ({
 
   if (participants.length === 0) return null;
 
-  // 현재 턴 플레이어를 기준으로 순서 재정렬
-  // 현재 턴 플레이어가 항상 1번이 되도록 정렬
-  const currentPlayerIndex = participants.findIndex(
-    (player) => player.id === currentPlayer.id
-  );
-  
-  const reorderedParticipants = [
-    ...participants.slice(currentPlayerIndex),
-    ...participants.slice(0, currentPlayerIndex),
-  ];
+  // UI 순서는 턴 번호 순서로 고정 (사람이 나가도 순서 유지)
+  const sortedParticipants = [...participants].sort((a, b) => {
+    const aTurnNumber = a.turnNumber || 999;
+    const bTurnNumber = b.turnNumber || 999;
+    return aTurnNumber - bTurnNumber;
+  });
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 max-w-full">
-      {reorderedParticipants.map((player, index) => (
+      {sortedParticipants.map((player, index) => (
         <div
           key={player.id}
           className={cn(

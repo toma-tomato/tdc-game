@@ -41,15 +41,47 @@ export function onRoom(response: WebsocketResponse) {
       // 게임 시작 시 채팅창 초기화
       clearChattings();
 
-      gameStart(
-        gameData.roomId,
-        gameData.players.map((player: any) => ({
+      // 현재 턴 플레이어를 기준으로 턴 번호 할당
+      const currentTurnPlayerId = gameData.currentTurn.questionerId;
+      const nonHostPlayers = gameData.players.filter((player: any) => player.role !== "HOST");
+      
+      // 현재 턴 플레이어의 인덱스 찾기
+      const currentPlayerIndex = nonHostPlayers.findIndex((player: any) => player.userId === currentTurnPlayerId);
+      
+      // 턴 번호 할당: 현재 플레이어를 1번으로 하고 순차적으로 할당
+      const playersWithTurnNumber = gameData.players.map((player: any) => {
+        if (player.role === "HOST") {
+          return {
+            id: player.userId,
+            name: player.nickname,
+            isHost: true,
+            status: "PLAYING",
+            answerAttempts: player.answerAttempts,
+          };
+        }
+        
+        const playerIndex = nonHostPlayers.findIndex((p: any) => p.userId === player.userId);
+        let turnNumber;
+        
+        if (playerIndex >= currentPlayerIndex) {
+          turnNumber = playerIndex - currentPlayerIndex + 1;
+        } else {
+          turnNumber = nonHostPlayers.length - currentPlayerIndex + playerIndex + 1;
+        }
+        
+        return {
           id: player.userId,
           name: player.nickname,
-          isHost: player.role === "HOST",
+          isHost: false,
           status: "PLAYING",
           answerAttempts: player.answerAttempts,
-        })),
+          turnNumber,
+        };
+      });
+
+      gameStart(
+        gameData.roomId,
+        playersWithTurnNumber,
         gameData.gameStatus.remainingQuestions,
         gameData.gameStatus.totalQuestions,
         {
@@ -57,6 +89,7 @@ export function onRoom(response: WebsocketResponse) {
           name: gameData.currentTurn.nickname,
           isHost: false,
           status: "PLAYING",
+          turnNumber: 1,
         }
       );
       updateRoomStatus(gameData.roomState);
@@ -69,6 +102,14 @@ export function onRoom(response: WebsocketResponse) {
       const newPlayersInput = payload.players;
       const leaveUserId = payload.leaveDto.userId;
 
+      console.log("PLAYERS 이벤트 수신:", {
+        leaveUserId,
+        newPlayersInput,
+        currentTurn: payload.currentTurn,
+        payload
+      });
+
+      // 서버에서 보내준 플레이어 데이터를 그대로 사용
       dropOutPlayer(
         leaveUserId,
         newPlayersInput.map((player) => ({
@@ -79,6 +120,8 @@ export function onRoom(response: WebsocketResponse) {
           answerAttempts: player.answerAttempts,
         }))
       );
+
+      // 서버에서 턴 관리하므로 클라이언트에서는 턴 변경하지 않음
       break;
     }
 
@@ -162,6 +205,11 @@ export function onRoom(response: WebsocketResponse) {
 
     // 턴 넘기기 수신 (모든 참가자)
     case "NEXT_TURN":
+      console.log("NEXT_TURN 이벤트 수신 (브로드캐스트):", {
+        nextPlayerId: payload.nextPlayerId,
+        nextPlayerNickname: payload.nextPlayerNickname,
+        현재상태: useGameStore.getState().currentPlayer
+      });
       nextTurn(payload.nextPlayerId);
       break;
   }
@@ -292,6 +340,8 @@ export function onChat(response: WebsocketResponse) {
         "QUESTION",
         "PENDING"
       );
+      // 브로드캐스트에서는 턴 변경하지 않음 (서버에서 관리)
+
       // 질문을 보낸 참가자도 자신의 질문을 currentQuestion으로 설정
       // 이렇게 하면 질문자도 "응답을 기다리는 중" 상태를 볼 수 있음
       addInteraction(
@@ -481,11 +531,12 @@ export function onPersonalGame(response: WebsocketResponse) {
   switch (response.eventType) {
     // 질문 수신 (방장)
     case "QUESTION_SEND":
-      // addInteraction(
-      //   "QUESTION",
-      //   payload.questionRequestDto.senderId,
-      //   payload.questionRequestDto.question
-      // );
+      console.log("방장에게 질문 수신:", payload);
+      addInteraction(
+        "QUESTION",
+        payload.questionRequestDto.senderId,
+        payload.questionRequestDto.question
+      );
       break;
 
     // 추리한 정답 수신 (방장) - 브로드캐스트에서 처리하도록 비활성화
@@ -519,17 +570,13 @@ export function onPersonalGame(response: WebsocketResponse) {
     }
 
     // 턴 넘기기 수신 (넘긴 사람, 받은 사람)
+    // 브로드캐스트에서 이미 처리되므로 개인 메시지에서는 처리하지 않음
     case "NEXT_TURN":
-      console.log("NEXT_TURN 이벤트 수신:", {
+      console.log("NEXT_TURN 개인 메시지 수신 (브로드캐스트에서 이미 처리됨):", {
         nextPlayerId: payload.nextPlayerId,
         nextPlayerNickname: payload.nextPlayerNickname,
-        currentState: useGameStore.getState(),
       });
-      nextTurn(payload.nextPlayerId);
-      console.log("NEXT_TURN 처리 완료:", {
-        newCurrentPlayer: useGameStore.getState().currentPlayer,
-        newCurrentQuestion: useGameStore.getState().currentQuestion,
-      });
+      // 중복 처리 방지를 위해 개인 메시지에서는 nextTurn 호출하지 않음
       break;
 
     // 정답 채점 결과 수신
