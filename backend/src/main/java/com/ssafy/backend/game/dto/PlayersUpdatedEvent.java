@@ -9,9 +9,10 @@ import java.util.List;
 @Builder
 @Getter
 public class PlayersUpdatedEvent {
-    Long roomId;
-    LeaveDto leaveDto;
-    List<Player> players;
+    private Long roomId;
+    private LeaveDto leaveDto;
+    private List<Player> players;
+    private Boolean isForce;
 
     // 웹소켓 응답용
     public static PlayersUpdatedEvent createPlayerUpdateEvent(PlayersUpdatedEvent event) {
