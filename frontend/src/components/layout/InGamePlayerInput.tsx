@@ -1,7 +1,7 @@
 import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import InputThrowButtonGroup from "../buttons/InputThrowButtonGroup";
 import { Textarea } from "@/components/ui/textarea";
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { TimerLeft } from "../timer/Timer";
 import useRoomStore from "@/stores/roomStore";
 import useGameStore from "@/stores/gameStore";
@@ -33,6 +33,9 @@ const InGamePlayerInput = () => {
   // 타이머 동기화를 위한 key 상태
   const [timerKey, setTimerKey] = useState(Date.now());
 
+  // (컴포넌트 내부) 추가: 타임아웃 중복 전송 방지용 락
+  const timeoutSentRef = useRef(false);
+
   // // 디버깅용 콘솔 출력 (턴 변경 시에만)
   // useEffect(() => {
   //   console.log("InGamePlayerInput Debug:", {
@@ -56,6 +59,7 @@ const InGamePlayerInput = () => {
       lastTurnChange,
     });
     setTimerKey(Date.now()); // 질문 상태 또는 턴 변경시 타이머 리셋
+    timeoutSentRef.current = false;
   }, [currentQuestion, lastTurnChange]);
 
   // 자기 턴이 돌아왔을 때 toast 알림
@@ -185,7 +189,8 @@ const InGamePlayerInput = () => {
   const handleTimerComplete = useCallback(() => {
     // 내 턴일 때만 자동 턴 패스 실행
     // 단, 방장이 판정 중인 상태에서는 턴을 넘기지 않음
-    if (isMyTurn && !isWaitingForResponse && !isWaitingForJudgment) {
+    if (isMyTurn && !isWaitingForResponse && !isWaitingForJudgment && !timeoutSentRef.current) {
+      timeoutSentRef.current = true;
       console.log("타이머 시간 초과 - 자동 턴 패스");
 
       // 참가자 응답없음 1회 Toast 표시

@@ -10,7 +10,8 @@ import { TimerLeft } from "../timer/Timer";
 import useGameStore from "@/stores/gameStore";
 import useRoomStore from "@/stores/roomStore";
 import { sendHostTimeout } from "@/websocket/sender";
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
+import useUserStore from "@/stores/userStore";
 
 const InGamePlayerQuestion = () => {
   // 전체 게임 상태를 구독하여 변경사항을 확실히 감지
@@ -24,6 +25,11 @@ const InGamePlayerQuestion = () => {
   const timerKey = useMemo(() => {
     return `${lastTurnChange}-${currentQuestion?.status}-${currentQuestion?.username}`;
   }, [lastTurnChange, currentQuestion?.status, currentQuestion?.username]);
+
+  const myName = useUserStore((s) => s.userName);
+  const isMyTurn = currentPlayer?.name === myName;
+
+  const hostTimeoutSentRef = useRef(false);
 
   // lastTurnChange 감지하여 강제 업데이트
   useEffect(() => {
@@ -76,6 +82,11 @@ const InGamePlayerQuestion = () => {
     }
   };
 
+  // 락 초기화
+  useEffect(() => {
+    hostTimeoutSentRef.current = false;
+  }, [lastTurnChange, currentQuestion]);
+
   const {
     message,
     showTimer,
@@ -94,9 +105,17 @@ const InGamePlayerQuestion = () => {
       return;
     }
 
-    console.log("방장 타이머 시간 초과 - 자동 턴 패스");
-    sendHostTimeout(roomId);
-  }, [roomId, currentQuestion]);
+    if (isMyTurn) {
+      console.log("현재 참가자 차례 - 방장 타임아웃 전송 생략 (중복 방지)");
+      return;
+    }
+    
+    if (!hostTimeoutSentRef.current) {
+      hostTimeoutSentRef.current = true;
+      console.log("방장 타이머 시간 초과 - 자동 턴 패스");
+      sendHostTimeout(roomId);
+    }
+  }, [roomId, currentQuestion, isMyTurn]);
 
   return (
     <Card className="bg-white rounded-xl border border-white/10 h-full flex flex-col p-6 gap-4">
