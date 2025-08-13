@@ -20,7 +20,7 @@ const InGamePlayerInput = () => {
   // 필요한 상태만 개별적으로 구독
   const currentPlayer = useGameStore((state) => state.currentPlayer);
   const currentQuestion = useGameStore((state) => state.currentQuestion);
-  // const lastTurnChange = useGameStore((state) => state.lastTurnChange);
+  const lastTurnChange = useGameStore((state) => state.lastTurnChange);
   const myName = useUserStore((state) => state.userName);
   const players = useGameStore((state) => state.players);
 
@@ -46,15 +46,17 @@ const InGamePlayerInput = () => {
   //   });
   // }, [lastTurnChange, isMyTurn, currentQuestion]);
 
-  // currentQuestion 상태 변경 감지 (타이머 동기화용)
+  // currentQuestion과 턴 변경 감지 (타이머 동기화용)
   useEffect(() => {
-    console.log("InGamePlayerInput - currentQuestion 상태 변경:", {
+    console.log("InGamePlayerInput - 상태 변경:", {
       hasQuestion: !!currentQuestion,
       questionStatus: currentQuestion?.status,
       questionUsername: currentQuestion?.username,
+      currentPlayer: currentPlayer?.name,
+      lastTurnChange,
     });
-    setTimerKey(Date.now()); // 질문 상태 변경시 타이머 리셋
-  }, [currentQuestion]);
+    setTimerKey(Date.now()); // 질문 상태 또는 턴 변경시 타이머 리셋
+  }, [currentQuestion, lastTurnChange]);
 
   // 자기 턴이 돌아왔을 때 toast 알림
   useEffect(() => {
