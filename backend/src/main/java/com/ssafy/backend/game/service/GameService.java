@@ -13,6 +13,12 @@ import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.repository.UserRepository;
 import com.ssafy.backend.repository.UserSolvedProblemRepository;
+import com.ssafy.backend.room.dto.request.RoomListRequest;
+import com.ssafy.backend.room.dto.response.PlayerResponse;
+import com.ssafy.backend.room.dto.response.RoomListResponse;
+import com.ssafy.backend.room.dto.response.RoomResponse;
+import com.ssafy.backend.room.service.RoomService;
+import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +39,8 @@ public class GameService {
     private final UserRepository userRepository;
     private final UserSolvedProblemRepository userSolvedProblemRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final WebSocketNotificationService webSocketNotificationService;
+    private final RoomService roomService;
 
     /**
      * 게임 시작
@@ -537,7 +545,35 @@ public class GameService {
 
         // 출제자인 경우
         if (room.getHostId().equals(userId)) {
-            log.info("출제자 이탈 → 게임 종료");
+            log.info("출제자 이탈 → 방장 권한 이양 후 게임 종료");
+            
+            // 게임에 참여 중인 다른 플레이어가 있는지 확인
+            if (!game.getPlayers().isEmpty()) {
+                // 첫 번째 참가자를 새 방장으로 설정
+                Long newHostId = game.getPlayers().keySet().iterator().next();
+                Player newHost = game.getPlayers().get(newHostId);
+                
+                // 새 방장 설정
+                newHost.setRole(PlayerRole.HOST);
+                newHost.setReadyState(ReadyState.READY);
+                room.setHostId(newHostId);
+                room.getPlayers().get(newHostId).setRole(PlayerRole.HOST);
+                
+                // 방장 변경 알림 전송
+                PlayerResponse newHostResponse = PlayerResponse.from(newHost);
+                webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "HOST_CHANGED", newHostResponse);
+                
+                // 새 방장에게는 정답 포함된 방 정보 개별 전송
+                RoomResponse hostResponse = RoomResponse.from(room, true);
+                webSocketNotificationService.sendToUser(newHostId, "/queue/room", "ROOM_UPDATED", hostResponse);
+                
+                log.info("게임 중 방장 권한 이양 완료: oldHostId={}, newHostId={}", userId, newHostId);
+            }
+            
+            // 기존 방장을 방에서 제거
+            room.getPlayers().remove(userId);
+            room.getPlayerOrder().remove(userId);
+            roomRepository.removeUserRoom(userId);
 
             // UserSolvedProblem 저장 (출제자 이탈로 인한 종료 - 승자 없음)
             saveUserSolvedProblems(room, game, null, false);
@@ -554,6 +590,12 @@ public class GameService {
 
             // 게임 삭제
             deleteGameInfo(roomId);
+            
+            // 로비 업데이트 (방장 변경으로 인한 방 정보 업데이트)
+            RoomListRequest roomListRequest = new RoomListRequest();
+            RoomListResponse response = roomService.getRooms(roomListRequest);
+            webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
+            
             log.debug("게임 종료: reason={}", endResponseDto.getEndReason());
             return;
         }
