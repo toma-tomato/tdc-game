@@ -1,16 +1,18 @@
 // src/components/Header.tsx
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import useUserStore from "@/stores/userStore";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import TDC_logo from "@/assets/TDC_logo.svg";
 import TDC_image from "@/assets/TDC_image.svg";
+import ComingSoonDialog from "../dialogs/ComingSoonDialog";
 
 const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { userId, userName, setUserFromStorage, setUser } = useUserStore();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   useEffect(() => {
     setUserFromStorage();
@@ -95,12 +97,19 @@ const Header = () => {
         </button>
         <span>|</span>
         <button
-          onClick={() => navigate("/")}
-          className={`${location.pathname === "/" ? "text-3xl" : ""}`}
+          onClick={() => setIsDialogOpen(true)}
+          // className={`${location.pathname === "/" ? "text-3xl" : ""}`}
         >
           오늘의 사건 의뢰
         </button>
       </div>
+
+      <ComingSoonDialog
+        isOpen={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        title="🚧 오늘의 사건 의뢰"
+        description="이 기능은 준비 중입니다. 곧 만나보실 수 있어요! 🔧"
+      />
 
       <div className="flex items-center gap-10">
         {userId !== 0 ? (
