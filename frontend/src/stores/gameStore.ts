@@ -38,6 +38,10 @@ const useGameStore = create<GameStoreType>()(
       isAnswerAttemptsExhausted: false, // 정답 횟수 소진 여부 플래그
       lastTurnChange: Date.now(), // 턴 변경 감지용
 
+      // 응답없음 관련 상태
+      hostNoResponseWarning: false,
+      setHostNoResponseWarning: (warning: boolean) => set(() => ({ hostNoResponseWarning: warning })),
+
       // 디버깅을 위한 함수
       debugState: () => {
         const state = get();
@@ -73,6 +77,8 @@ const useGameStore = create<GameStoreType>()(
           currentTimer: 0,
           nextInteractionId: 1,
           lastTurnChange: Date.now(),
+          hostNoResponseWarning: false,
+          guestNoResponseWarning: false,
         })),
 
       // 질문 입력 / 정답 제출
@@ -296,6 +302,8 @@ const useGameStore = create<GameStoreType>()(
           answerAttemptsExhaustedDialogOpen: false,
           isAnswerAttemptsExhausted: false,
           lastTurnChange: Date.now(),
+          hostNoResponseWarning: false,
+          guestNoResponseWarning: false,
         })),
     }),
     {

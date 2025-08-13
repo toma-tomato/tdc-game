@@ -17,15 +17,15 @@ export const TimerLeft = React.memo(function TimerLeft({
   const getDuration = () => {
     switch (gameState) {
       case "question":
-        return 30; // 질문 30초
+        return 60; // 질문 60초
       case "answer":
         return 20; // 답변하기 20초
       case "judge":
         return 40; // 정답 채점 (답변 포함 40초 이내)
       case "waiting":
-        return 30; // 대기 중 (기본값)
+        return 60; // 대기 중 (기본값)
       default:
-        return 30;
+        return 60;
     }
   };
 

@@ -7,6 +7,8 @@ import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 import { type User } from "@/types/user";
 import { leaveRoom } from "./subscription";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 
 const getRoomList = useLobbyStore.getState().getRoomList;
 const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
@@ -36,7 +38,6 @@ export function onRoomSetting(response: WebsocketResponse) {
       const rooms = payload.rooms ?? [];
       getRoomList(
         rooms.map((room: any) => {
-          // 🔧 수정: host 객체 구조로 변경
           const hostPlayer = room.players?.find(
             (player: any) => player.userId === room.hostId
           );
@@ -109,6 +110,40 @@ export function onRoomSetting(response: WebsocketResponse) {
       break;
     }
 
+    // 4분 30초가 지나도 방장이 시작 안할 시 경고 알림
+    case "ROOM_TIMER_WARNING": {
+      useRoomStore.getState().setTimerWarning(true);
+      console.log("방장 시작 경고:", payload);
+      break;
+    }
+
+    // 5분이 지나도 게임을 시작하지 않아 방장 강퇴 알림
+    case "ROOM_TIMEOUT": {
+      console.log("방장 강퇴:", payload);
+      useRoomStore.getState().setHostTimeout(true);
+
+      // 방장 타임아웃 추적
+      track("host_timeout_occurred", {
+        room_id: useRoomStore.getState().roomId,
+        timeout_reason: "game_start_delay",
+        timestamp: getKoreanTimestamp(),
+      });
+
+      break;
+    }
+
+    // 새로운 방장 수신
+    case "ROOM_UPDATED": {
+      const problem = payload.problem;
+
+      joinAsHost({
+        ...problem,
+        createdBy: problem.creator.nickname,
+        problemType: problem.source, // 추후 AI 추가 예정
+      });
+      break;
+    }
+
     // 방 퇴장
     case "ROOM_LEFT":
       {
@@ -116,6 +151,12 @@ export function onRoomSetting(response: WebsocketResponse) {
         resetRoom();
         resetProblem();
         leaveRoom(roomId);
+        
+        // localStorage에서도 방 정보 완전 삭제
+        localStorage.removeItem("room-storage");
+        
+        // 서버 응답을 받았으므로 로비로 이동 (히스토리 대체)
+        window.location.replace("/lobby");
       }
       break;
 
@@ -269,28 +310,44 @@ export function onWaitingRoom(response: WebsocketResponse) {
         // 결과 모달이 열리지 않도록 resultOpen을 false로 설정
         setResultOpen(false);
 
-        // 채팅에 시스템 메시지 추가
-        addChatting(
-          "system",
-          `방장 ${leavingNickname}님이 방을 나갔습니다.` +
-            (gameState === "PLAYING" ? " 게임이 종료됩니다." : ""),
-          new Date().toISOString()
-        );
+        // 게임 중인 경우에만 즉시 로비로 이동
+        if (gameState === "PLAYING") {
+          // 채팅에 시스템 메시지 추가
+          addChatting(
+            "system",
+            `방장 ${leavingNickname}님이 방을 나갔습니다. 게임이 종료됩니다.`,
+            new Date().toISOString()
+          );
 
-        // 잠시 후 로비로 이동하도록 설정
-        setTimeout(() => {
-          const { resetRoom } = useRoomStore.getState();
-          const { resetProblem } = useProblemStore.getState();
-          const { clearGameData } = useGameStore.getState();
+          // 잠시 후 로비로 이동하도록 설정
+          setTimeout(() => {
+            const { resetRoom } = useRoomStore.getState();
+            const { resetProblem } = useProblemStore.getState();
+            const { clearGameData } = useGameStore.getState();
+            const roomId = useRoomStore.getState().roomId;
 
-          // 모든 상태 초기화
-          resetRoom();
-          resetProblem();
-          clearGameData();
+            // 모든 상태 초기화
+            resetRoom();
+            resetProblem();
+            clearGameData();
 
-          // 로비로 이동
-          window.location.href = "/lobby";
-        }, 3000);
+            // 웹소켓 구독 정리
+            leaveRoom(roomId);
+
+            // 로비로 이동 (히스토리 대체)
+            window.location.replace("/lobby");
+          }, 3000);
+        } else {
+          // 대기 중인 경우: 채팅만 추가하고 HOST_CHANGED 이벤트 대기
+          addChatting(
+            "system",
+            `방장 ${leavingNickname}님이 방을 나갔습니다.`,
+            new Date().toISOString()
+          );
+          
+          // 참가자에서 방장 제거 (HOST_CHANGED에서 새 방장 설정됨)
+          leavePlayer(leavingUserId);
+        }
       } else {
         // 일반 참가자가 나가는 경우
         // 먼저 닉네임을 저장하고 나서 leavePlayer 호출
@@ -301,11 +358,42 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
         // 게임 중인 경우 gameStore의 players도 업데이트
         if (gameState === "PLAYING") {
-          const { players: gamePlayers } = useGameStore.getState();
+          const { players: gamePlayers, currentPlayer } = useGameStore.getState();
           const updatedGamePlayers = gamePlayers.filter(
             (player) => player.id !== leavingUserId
           );
+          
+          // 현재 턴인 참가자가 나갔는지 확인
+          const currentPlayerLeft = currentPlayer?.id === leavingUserId;
+          
           useGameStore.setState({ players: updatedGamePlayers });
+          
+          // 현재 턴 참가자가 나갔으면 자동으로 턴 패스
+          if (currentPlayerLeft && updatedGamePlayers.length > 0) {
+            console.log(`현재 턴 참가자(${leavingUserId})가 퇴장했습니다. 자동으로 턴을 넘깁니다.`);
+            
+            // 방장을 제외한 참가자들 중에서 다음 턴 찾기
+            const participants = updatedGamePlayers.filter(p => !p.isHost);
+            
+            if (participants.length > 0) {
+              const nextPlayer = participants[0]; // 첫 번째 참가자로 턴 변경
+              
+              // sendTurnOver의 방식과 동일하게 처리
+              import("@/websocket/sender").then(({ sendChat }) => {
+                const roomId = useRoomStore.getState().roomId;
+                
+                // 즉시 nextTurn 호출하여 턴 변경
+                useGameStore.getState().nextTurn(nextPlayer.id);
+                
+                // 모든 플레이어에게 턴 변경을 알리는 채팅 메시지 전송
+                if (roomId) {
+                  sendChat(roomId, `__TURN_PASSED__${nextPlayer.id}__${nextPlayer.name}__`);
+                }
+                
+                console.log(`자동 턴 패스 완료: ${nextPlayer.name}(${nextPlayer.id})`);
+              });
+            }
+          }
         }
 
         addChatting(
@@ -326,20 +414,24 @@ export function onWaitingRoom(response: WebsocketResponse) {
             new Date().toISOString()
           );
 
-          // 잠시 후 로비로 이동하도록 설정
-          setTimeout(() => {
-            const { resetRoom } = useRoomStore.getState();
-            const { resetProblem } = useProblemStore.getState();
-            const { clearGameData } = useGameStore.getState();
+          if (gameState === "PLAYING") {
+            // 게임 중이면 전체 퇴장
+            setTimeout(() => {
+              const { resetRoom } = useRoomStore.getState();
+              const { resetProblem } = useProblemStore.getState();
+              const { clearGameData } = useGameStore.getState();
+              const roomId = useRoomStore.getState().roomId;
 
-            // 모든 상태 초기화
-            resetRoom();
-            resetProblem();
-            clearGameData();
-
-            // 로비로 이동
-            window.location.href = "/lobby";
-          }, 3000);
+              resetRoom();
+              resetProblem();
+              clearGameData();
+              
+              // 웹소켓 구독 정리
+              leaveRoom(roomId);
+              
+              window.location.replace("/lobby");
+            }, 3000);
+          }
         }
       }
       break;
@@ -356,7 +448,8 @@ export function onWaitingRoom(response: WebsocketResponse) {
       break;
     }
 
-    // 준비 상태 업데이트
+    // 준비 상태 업데이트 (이벤트 타입 추가)
+    case "READY_STATUS_CHANGED":
     case "ROOM_READY_STATUS_UPDATED":
       updatePlayerStatus(
         payload.participants.map((player: any) => ({
@@ -367,6 +460,28 @@ export function onWaitingRoom(response: WebsocketResponse) {
         }))
       );
       break;
+
+    // 4분 30초가 지나도 방장이 시작 안할 시 경고 알림
+    case "ROOM_TIMER_WARNING" :{
+      useRoomStore.getState().setTimerWarning(true);
+      addChatting(
+        "system",
+        payload,
+        new Date().toISOString()
+      );
+      break;
+    }
+
+    // 5분이 지나도 방장이 시작하지 않아 방장 강퇴 알림
+    case "ROOM_TIMEOUT" : {
+      useRoomStore.getState().setHostTimeout(true);
+      addChatting(
+        "system",
+        payload,
+        new Date().toISOString()
+      );
+      break;
+    }
 
     // 방 설정 변경 알림
     case "ROOM_SETTINGS_CHANGED": {
@@ -400,20 +515,29 @@ export function onWaitingRoom(response: WebsocketResponse) {
       console.log("게임 종료 후 대기방 전환:", payload);
       console.log("🎮 InRoomHandler endReason:", payload.endReason);
       console.log("🎮 endReason 타입:", typeof payload.endReason);
-      console.log("🎮 EXHAUSTED_ATTEMPTS와 비교:", payload.endReason === "EXHAUSTED_ATTEMPTS");
+      console.log(
+        "🎮 EXHAUSTED_ATTEMPTS와 비교:",
+        payload.endReason === "EXHAUSTED_ATTEMPTS"
+      );
       console.log("problem.answer:", problem?.answer);
       console.log("payload.players:", payload.players);
       console.log("hostId:", payload.hostId);
-      
+
       // 정답 횟수 소진인 경우 플래그 확인
-      const isAnswerAttemptsExhausted = useGameStore.getState().isAnswerAttemptsExhausted;
-      console.log("🎮 InRoomHandler: isAnswerAttemptsExhausted 플래그:", isAnswerAttemptsExhausted);
-      
+      const isAnswerAttemptsExhausted =
+        useGameStore.getState().isAnswerAttemptsExhausted;
+      console.log(
+        "🎮 InRoomHandler: isAnswerAttemptsExhausted 플래그:",
+        isAnswerAttemptsExhausted
+      );
+
       if (isAnswerAttemptsExhausted) {
-        console.log("🎮 InRoomHandler: 정답 횟수 소진 플래그 감지 - InGameHandler에서 처리, 여기서는 아무것도 안함");
+        console.log(
+          "🎮 InRoomHandler: 정답 횟수 소진 플래그 감지 - InGameHandler에서 처리, 여기서는 아무것도 안함"
+        );
         return;
       }
-      
+
       console.log("🎮 InRoomHandler: 일반 게임 종료 처리 시작");
 
       // 기존 참가자 목록 가져오기 (백엔드에서 참가자들이 제거될 수 있으므로)
