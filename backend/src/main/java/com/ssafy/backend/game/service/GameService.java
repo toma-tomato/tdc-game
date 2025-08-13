@@ -508,14 +508,16 @@ public class GameService {
                 Long newHostId = game.getPlayers().keySet().iterator().next();
                 Player newHost = game.getPlayers().get(newHostId);
                 
-                // 새 방장 설정
-                newHost.setRole(PlayerRole.HOST);
-                newHost.setReadyState(ReadyState.READY);
+                // 새 방장 설정 (Room의 Player만 수정)
                 room.setHostId(newHostId);
-                room.getPlayers().get(newHostId).setRole(PlayerRole.HOST);
+                Player roomPlayer = room.getPlayers().get(newHostId);
+                if (roomPlayer != null) {
+                    roomPlayer.setRole(PlayerRole.HOST);
+                    roomPlayer.setReadyState(ReadyState.READY);
+                }
                 
-                // 방장 변경 알림 전송
-                PlayerResponse newHostResponse = PlayerResponse.from(newHost);
+                // 방장 변경 알림 전송 (Room의 Player 정보 사용)
+                PlayerResponse newHostResponse = PlayerResponse.from(roomPlayer);
                 webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "HOST_CHANGED", newHostResponse);
                 
                 // 새 방장에게는 정답 포함된 방 정보 개별 전송
