@@ -20,16 +20,16 @@ public class RoomTimerService {
     private final Map<Long, RoomTimerInfo> roomTimers = new ConcurrentHashMap<>();
 
     // 대기방 타이머 시간 상수
-    private static final Duration WARNING_DURATION = Duration.ofMinutes(4).plusSeconds(30); // 4분 30초 후 경고
-    private static final Duration TIMEOUT_DURATION = Duration.ofMinutes(5); // 5분 후 타임아웃
+    private static final Duration WARNING_DURATION = Duration.ofMinutes(2).plusSeconds(30); // 2분 30초 후 경고
+    private static final Duration TIMEOUT_DURATION = Duration.ofMinutes(3); // 3분 후 타임아웃
 
     /**
      * 모든 유저가 준비를 완료했을 때 타이머를 시작합니다.
-     * 4분 30초 뒤 경고 알림, 5분 뒤 타임아웃 로직을 각각 실행합니다.
+     * 2분 30초 뒤 경고 알림, 3분 뒤 타임아웃 로직을 각각 실행합니다.
      *
      * @param roomId    방 ID
-     * @param onWarning 4분 30초 경과 후 (1분 남았을 때) 실행될 로직
-     * @param onTimeout 5분 경과 후 실행될 로직 (예: 방 해체 및 강퇴)
+     * @param onWarning 2분 30초 경과 후 (30초 남았을 때) 실행될 로직
+     * @param onTimeout 3분 경과 후 실행될 로직 (예: 방 해체 및 강퇴)
      */
     public void startRoomTimer(Long roomId, Runnable onWarning, Runnable onTimeout) {
         // 이미 해당 방에 타이머가 실행 중이면 중복 실행 방지
@@ -39,11 +39,11 @@ public class RoomTimerService {
 
         Instant now = Instant.now();
 
-        // 1. 4분 30초 뒤 실행될 경고 타이머 설정
+        // 1. 2분 30초 뒤 실행될 경고 타이머 설정
         Instant warningInstant = now.plus(WARNING_DURATION);
         ScheduledFuture<?> warningTask = taskScheduler.schedule(onWarning, warningInstant);
 
-        // 2. 5분 뒤 실행될 타임아웃 타이머 설정
+        // 2. 3분 뒤 실행될 타임아웃 타이머 설정
         Instant timeoutInstant = now.plus(TIMEOUT_DURATION);
         ScheduledFuture<?> timeoutTask = taskScheduler.schedule(onTimeout, timeoutInstant);
 
@@ -70,8 +70,8 @@ public class RoomTimerService {
      */
     @Getter
     private static class RoomTimerInfo {
-        private final ScheduledFuture<?> warningTask; // 4분 30초 뒤 경고 태스크
-        private final ScheduledFuture<?> timeoutTask; // 5분 뒤 타임아웃 태스크
+        private final ScheduledFuture<?> warningTask;
+        private final ScheduledFuture<?> timeoutTask;
 
         public RoomTimerInfo(ScheduledFuture<?> warningTask, ScheduledFuture<?> timeoutTask) {
             this.warningTask = warningTask;
