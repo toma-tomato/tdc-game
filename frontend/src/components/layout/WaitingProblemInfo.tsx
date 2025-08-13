@@ -23,28 +23,29 @@ const WaitingProblemInfo = ({ isHost }: WaitingProblemInfoProps) => {
   const layers: number[] = [1, 2, 3, 4, 5];
 
   return (
-    <Card className="bg-white rounded-xl border border-white/10 p-6">
+    <Card className="bg-white rounded-xl border border-white/10 p-6 relative  ">
+      {/* TDC 이미지 배경 - 참가자일 때도 표시 */}
+      <div
+        className="absolute inset-0 opacity-10 "
+        style={{
+          backgroundImage: `url(${TDCImage})`,
+          backgroundSize: "30%",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
+
       {/* 문제 내용 - 참가자일 때는 더 많은 공간 차지 */}
       <div className={isHost ? "" : "h-[248px] flex flex-col justify-center"}>
         <h3 className="text-pc-title-sm font-semibold text-gray mb-2 text-center font-ownglyph">
           사건 내용
         </h3>
         <ScrollArea
-          className={`bg-white/5 backdrop-blur-sm rounded-lg p-2 border border-white/10 max-w-[480px] mx-auto relative overflow-hidden ${
+          className={`rounded-lg p-2 border border-white/10 max-w-[480px] mx-auto relative overflow-hidden ${
             isHost ? "h-[80px]" : "h-[120px]"
           }`}
           type="always"
         >
-          {/* TDC 이미지 배경 - 참가자일 때도 표시 */}
-          <div
-            className="absolute inset-0 opacity-10"
-            style={{
-              backgroundImage: `url(${TDCImage})`,
-              backgroundSize: "contain",
-              backgroundPosition: "center",
-              backgroundRepeat: "no-repeat",
-            }}
-          />
           <p className="text-pc-body-md text-gray text-center leading-relaxed whitespace-pre-wrap break-words relative z-10">
             {problemContent}
           </p>
@@ -59,17 +60,7 @@ const WaitingProblemInfo = ({ isHost }: WaitingProblemInfoProps) => {
               {/* 정답 영역 - 높이 고정하고 내용만 표시/숨김 */}
               <div className="h-full overflow-hidden">
                 {showAnswer ? (
-                  <div className="bg-white/5 backdrop-blur-sm rounded-lg border border-white/10 h-full relative overflow-hidden">
-                    {/* TDC 이미지 배경 */}
-                    <div
-                      className="absolute inset-0 opacity-10"
-                      style={{
-                        backgroundImage: `url(${TDCImage})`,
-                        backgroundSize: "contain",
-                        backgroundPosition: "center",
-                        backgroundRepeat: "no-repeat",
-                      }}
-                    />
+                  <div className=" rounded-lg border border-white/10 h-full relative overflow-hidden">
                     <div className="flex justify-between items-start mb-2 relative z-10">
                       <h4 className="text-pc-body-lg font-medium text-gray font-ownglyph">
                         정답
@@ -94,7 +85,7 @@ const WaitingProblemInfo = ({ isHost }: WaitingProblemInfoProps) => {
                   </div>
                 ) : (
                   <div className="bg-white/5 backdrop-blur-sm rounded-lg p-4 border border-white/10 h-full flex items-center justify-center relative overflow-hidden">
-                    {/* TDC 이미지 배경 */}
+                    {/* TDC 이미지 배경
                     <div
                       className="absolute inset-0 opacity-10"
                       style={{
@@ -103,7 +94,7 @@ const WaitingProblemInfo = ({ isHost }: WaitingProblemInfoProps) => {
                         backgroundPosition: "center",
                         backgroundRepeat: "no-repeat",
                       }}
-                    />
+                    /> */}
                     <Button
                       variant="ghost"
                       size="sm"
