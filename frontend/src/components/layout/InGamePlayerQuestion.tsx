@@ -105,7 +105,7 @@ const InGamePlayerQuestion = () => {
       return;
     }
 
-    if (isMyTurn) {
+    if (!isMyTurn) {
       console.log("현재 참가자 차례 - 방장 타임아웃 전송 생략 (중복 방지)");
       return;
     }
