@@ -259,7 +259,7 @@ const InGamePlayerInput = () => {
             <Textarea
               placeholder={
                 inputMode === "question"
-                  ? "질문을 입력하세요..."
+                  ? "내 차례일 때 질문을 해주세요!! (정답 제출은 언제나 3번 가능해요)"
                   : "질문에 답을 입력하세요..."
               }
               value={contentInput}
