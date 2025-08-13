@@ -254,5 +254,26 @@ public class GameController {
             webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }
     }
+
+    /**
+     * 방장 응답 없음
+     */
+    @Operation(description = "방장 응답 없음")
+    @MessageMapping("/games/{roomId}/host-timeout")
+    public void hostTimeout(@DestinationVariable Long roomId, SimpMessageHeaderAccessor headerAccessor) {
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            Boolean isWarn = gameService.handleHostTimeout(roomId, userId, nickname);
+            if(isWarn) {
+                // 방장에게 응답 없음 경고
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "HOST_WARNING",
+                    "30초 내로 응답을 하지 않으면 강퇴됩니다.");
+            }
+        } catch (Exception e) {
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
+        }
+    }
 }
 

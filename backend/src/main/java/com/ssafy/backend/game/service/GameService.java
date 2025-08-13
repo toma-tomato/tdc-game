@@ -3,6 +3,8 @@ package com.ssafy.backend.game.service;
 import com.ssafy.backend.entity.User;
 import com.ssafy.backend.entity.UserSolvedProblem;
 import com.ssafy.backend.game.dto.*;
+import com.ssafy.backend.game.dto.event.CancelHostWarningEvent;
+import com.ssafy.backend.game.dto.event.HostWarningEvent;
 import com.ssafy.backend.memory.*;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.AnswerStatus;
@@ -207,6 +209,12 @@ public class GameService {
 
         // todo; 중복 유효성 검사
 
+        // 방장 응답 없음 경고가 있다면
+        if(game.getNoResponseCount() > 0) {
+            // 타이머 삭제
+            eventPublisher.publishEvent(new CancelHostWarningEvent(roomId));
+        }
+
         // 답변 처리 로직
         // QnA 질문-답변 저장
         QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(),
@@ -336,6 +344,11 @@ public class GameService {
 
         // 답변 처리 로직
         try {
+            // 방장 응답 없음 경고가 있다면
+            if(game.getNoResponseCount() > 0) {
+                // 타이머 삭제
+                eventPublisher.publishEvent(new CancelHostWarningEvent(roomId));
+            }
             // QnA 정답 시도 - 채점 결과 저장
             game.popAnswer();
             QnA qna = new QnA(HistoryType.GUESS, judgeRequestDto.getSenderId(), judgeRequestDto.getGuess(),
@@ -461,6 +474,38 @@ public class GameService {
                 .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build();
     }
 
+    /**
+     * 방장 응답 없음
+     */
+    public Boolean handleHostTimeout(Long roomId, Long userId, String nickname) {
+        // 방 조회
+        Room room = roomRepository.findById(roomId);
+        if (room == null) {
+            throw new RuntimeException("방을 찾을 수 없습니다.");
+        }
+
+        Game game = room.getCurrentGame();
+        if (game == null) {
+            throw new RuntimeException("게임을 찾을 수 없습니다.");
+        }
+
+        if(!Objects.equals(room.getHostId(), userId)) {
+            throw new RuntimeException("방장이 아닙니다.");
+        }
+
+        // 1. 1차 타임아웃: 아직 경고가 발송되지 않은 경우
+        if (game.getNoResponseCount() < 1) {
+            // 경고 상태로 변경
+            game.incrementNoResponseCount();
+            // 다음 타임아웃 체크를 다시 스케줄링합니다. (예: 30초 뒤)
+            eventPublisher.publishEvent(new HostWarningEvent(userId, roomId, nickname));
+            return true;
+        }else { // 이미 경고를 받은 경우
+            handlePlayerDisconnect(userId, roomId, nickname);
+            return false;
+        }
+    }
+
     public void endGame(Long roomId) {
         // 방 조회
         Room room = roomRepository.findById(roomId);
@@ -532,6 +577,9 @@ public class GameService {
 
             // UserSolvedProblem 저장 (출제자 이탈로 인한 종료 - 승자 없음)
             saveUserSolvedProblems(room, game, null, false);
+
+            // 응답 없음 횟수 리셋
+            game.resetNoResponseCount();
 
             EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
                     "LEAVE_HOST",
