@@ -25,6 +25,8 @@ public class Game {
     private int currentTurnIndex = 0; // 현재 턴 인덱스
     private ConcurrentHashMap<Long, Player> players = new ConcurrentHashMap<>(); // 플레이어 상세 정보
 
+    // 방장 정보
+    private int noResponseCount = 0; // 응답없음 횟수
 
     // 게임 데이터 (한 판 끝나면 모두 삭제)
     private final Queue<AnswerAttempt> answerQueue = new ConcurrentLinkedQueue<>(); // 정답 시도 대기열
@@ -205,4 +207,15 @@ public class Game {
         }
         remainingGuess -= count;
     }
+
+    // 응답 없음 횟수 증가
+    public synchronized void incrementNoResponseCount() {
+        this.noResponseCount++;
+    }
+
+    // 응답 없음 초기화
+    public synchronized void resetNoResponseCount() {
+        this.noResponseCount = 0;
+    }
+
 }

@@ -3,6 +3,8 @@ package com.ssafy.backend.game.listner;
 import com.ssafy.backend.game.dto.EndResponseDto;
 import com.ssafy.backend.game.dto.GameInfoResultDto;
 import com.ssafy.backend.game.dto.PlayersUpdatedEvent;
+import com.ssafy.backend.game.dto.event.CancelHostWarningEvent;
+import com.ssafy.backend.game.dto.event.HostWarningEvent;
 import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.game.service.GameTimerService;
 import com.ssafy.backend.memory.Room;
@@ -92,5 +94,23 @@ public class GameEventListener {
                 "PLAYERS",
                 PlayersUpdatedEvent.createPlayerUpdateEvent(playersUpdatedEvent)
         );
+    }
+
+    // 방장 (답변/채점) 응답 없음
+    @EventListener
+    public void handleHostNoResponse(HostWarningEvent event) {
+        log.info("방장 응답 없음 - {}", event.getHostId());
+        // 방장 응답 없음 타이머 설정
+        gameTimerService.startHostTimer(event.getRoomId(), () -> {
+            // 2회 응답 없음 시 방장 강퇴
+            gameService.handlePlayerDisconnect(event.getHostId(), event.getRoomId(), event.getNickname());
+        });
+    }
+
+    // 방장 (답변/채점) 응답 없음 타이머 삭제
+    @EventListener
+    public void handleCancelHostNoResponse(CancelHostWarningEvent event) {
+        // 방장 응답 없음 타이머 설정
+        gameTimerService.cancelHostTimer(event.getRoomId());
     }
 }
