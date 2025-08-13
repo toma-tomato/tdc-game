@@ -5,8 +5,10 @@ import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import { track } from "@amplitude/analytics-browser";
+import { leaveRoom, joinLobby } from "./subscription";
 
-const { addChatting, updateRoomStatus, setRoom } = useRoomStore.getState();
+const { addChatting, updateRoomStatus, setRoom, leavePlayer } =
+  useRoomStore.getState();
 const openAnswer = useProblemStore.getState().openAnswer;
 const {
   gameStart,
@@ -542,9 +544,53 @@ export function onPersonalGame(response: WebsocketResponse) {
       break;
     }
 
+    // 참가자 강퇴 처리
+    case "PLAYER_FORCE_LEAVE": {
+      console.log("참가자 강제 퇴장:", payload);
+
+      const leavingUserId = useUserStore.getState().userId;
+      console.log(leavingUserId);
+      const roomId = useRoomStore.getState().roomId;
+
+      // leavingUserId를 직접 전달하여 타입 일치시킴
+      leavePlayer(leavingUserId);
+
+      const { players: gamePlayers } = useGameStore.getState();
+      const updatedGamePlayers = gamePlayers.filter(
+        (player) => player.id !== leavingUserId
+      );
+      dropOutPlayer(leavingUserId, updatedGamePlayers);
+
+      setTimeout(() => {
+        const { resetRoom } = useRoomStore.getState();
+        const { resetProblem } = useProblemStore.getState();
+        const { clearGameData } = useGameStore.getState();
+
+        resetRoom();
+        resetProblem();
+        clearGameData();
+
+        // 웹소켓 구독 정리
+        leaveRoom(roomId);
+        joinLobby();
+
+        window.location.replace("/lobby");
+      }, 3000);
+
+      // Amplitude 참가자 응답없음 추적
+      track("player_force_leave", {
+        room_id: useGameStore.getState().roomId,
+        warning_reason: "response_timeout",
+        timestamp: getKoreanTimestamp(),
+      });
+
+      break;
+    }
+
     // 오류 발생
-    case "ERROR":
+    case "ERROR": {
       console.error(payload);
       break;
+    }
   }
 }
