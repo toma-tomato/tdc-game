@@ -219,9 +219,10 @@ export function onRoom(response: WebsocketResponse) {
         timestamp: new Date().toISOString(),
         payload: payload,
       });
-      
+
       // 새로운 payload 구조에 맞게 수정: payload.nextTurnDto.nextPlayerId
-      const nextPlayerId = payload.nextTurnDto?.nextPlayerId || payload.nextPlayerId;
+      const nextPlayerId =
+        payload.nextTurnDto?.nextPlayerId || payload.nextPlayerId;
       if (nextPlayerId) {
         nextTurn(nextPlayerId);
       }
@@ -559,6 +560,12 @@ export function onPersonalGame(response: WebsocketResponse) {
         payload.questionRequestDto.senderId,
         payload.questionRequestDto.question
       );
+      console.log("방장에게 질문 수신:", payload);
+      addInteraction(
+        "QUESTION",
+        payload.questionRequestDto.senderId,
+        payload.questionRequestDto.question
+      );
       break;
 
     // 추리한 정답 수신 (방장) - 브로드캐스트에서 처리하도록 비활성화
@@ -599,6 +606,7 @@ export function onPersonalGame(response: WebsocketResponse) {
         payload: payload,
         note: "브로드캐스트에서 이미 처리됨",
       });
+      // 중복 처리 방지를 위해 개인 메시지에서는 nextTurn 호출하지 않음
       // 중복 처리 방지를 위해 개인 메시지에서는 nextTurn 호출하지 않음
       break;
 

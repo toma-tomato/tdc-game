@@ -34,7 +34,9 @@ export const TurnIndicator = ({
               : "bg-gray-50 border-gray-200 text-gray-500"
           )}
         >
-          <span className="text-xs font-medium">{player.turnNumber || index + 1}</span>
+          <span className="text-xs font-medium">
+            {player.turnNumber || index + 1}
+          </span>
           <span className="text-sm font-medium max-w-[80px] truncate">
             {player.name}
           </span>
