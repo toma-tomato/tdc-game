@@ -70,6 +70,7 @@ public class GameEventListener {
             if (room != null) {
                 // 대기방으로 전환된 방 정보 브로드캐스트 (정답 포함)
                 RoomResponse roomResponse = RoomResponse.from(room, true);
+                log.info("players={}, size={}", roomResponse.getPlayers().toString(), roomResponse.getPlayers().size());
                 webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "END_GAME", roomResponse);
             }
         } catch (Exception e) {
