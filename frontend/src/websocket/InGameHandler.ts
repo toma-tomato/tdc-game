@@ -43,14 +43,14 @@ export function onRoom(response: WebsocketResponse) {
 
       // 서버에서 제공하는 turnOrder 배열을 기반으로 턴 번호 할당
       const turnOrder = gameData.turnOrder || [];
-      
+
       console.log("🎮 [GAME_STARTED] 서버 turnOrder:", {
         turnOrder,
         currentTurn: gameData.currentTurn,
         players: gameData.players,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
-      
+
       // 플레이어 데이터 구성: 서버의 turnOrder 순서를 그대로 사용
       const playersWithTurnNumber = gameData.players.map((player: any) => {
         if (player.role === "HOST") {
@@ -62,11 +62,13 @@ export function onRoom(response: WebsocketResponse) {
             answerAttempts: player.answerAttempts,
           };
         }
-        
+
         // turnOrder 배열에서 현재 플레이어의 순서 찾기 (1부터 시작)
-        const turnIndex = turnOrder.findIndex((turnPlayer: any) => turnPlayer.userId === player.userId);
+        const turnIndex = turnOrder.findIndex(
+          (turnPlayer: any) => turnPlayer.userId === player.userId
+        );
         const turnNumber = turnIndex !== -1 ? turnIndex + 1 : 0;
-        
+
         return {
           id: player.userId,
           name: player.nickname,
@@ -79,8 +81,11 @@ export function onRoom(response: WebsocketResponse) {
 
       // 현재 턴 플레이어 정보도 서버 데이터 기반으로 구성
       const currentTurnPlayerId = gameData.currentTurn.questionerId;
-      const currentTurnIndex = turnOrder.findIndex((turnPlayer: any) => turnPlayer.userId === currentTurnPlayerId);
-      const currentTurnNumber = currentTurnIndex !== -1 ? currentTurnIndex + 1 : 1;
+      const currentTurnIndex = turnOrder.findIndex(
+        (turnPlayer: any) => turnPlayer.userId === currentTurnPlayerId
+      );
+      const currentTurnNumber =
+        currentTurnIndex !== -1 ? currentTurnIndex + 1 : 1;
 
       gameStart(
         gameData.roomId,
@@ -110,7 +115,7 @@ export function onRoom(response: WebsocketResponse) {
         newPlayersInput,
         currentTurn: payload.currentTurn,
         timestamp: new Date().toISOString(),
-        payload
+        payload,
       });
 
       // 서버에서 보내준 플레이어 데이터를 그대로 사용
@@ -196,13 +201,13 @@ export function onRoom(response: WebsocketResponse) {
     // 방장 변경 (게임 중)
     case "HOST_CHANGED": {
       const { updateHost, newHost } = useRoomStore.getState();
-      
+
       if (payload.oldHostId) {
         updateHost(payload.oldHostId, payload.newHostId);
       } else {
         newHost(payload.userId);
       }
-      
+
       console.log("게임 중 방장 변경:", payload);
       break;
     }
@@ -210,13 +215,16 @@ export function onRoom(response: WebsocketResponse) {
     // 턴 넘기기 수신 (모든 참가자)
     case "NEXT_TURN":
       console.log("🔄 [NEXT_TURN] 서버 수신 (브로드캐스트):", {
-        nextPlayerId: payload.nextPlayerId,
-        nextPlayerNickname: payload.nextPlayerNickname,
         현재상태: useGameStore.getState().currentPlayer,
         timestamp: new Date().toISOString(),
-        payload: payload
+        payload: payload,
       });
-      nextTurn(payload.nextPlayerId);
+      
+      // 새로운 payload 구조에 맞게 수정: payload.nextTurnDto.nextPlayerId
+      const nextPlayerId = payload.nextTurnDto?.nextPlayerId || payload.nextPlayerId;
+      if (nextPlayerId) {
+        nextTurn(nextPlayerId);
+      }
       break;
   }
 }
@@ -262,7 +270,7 @@ export function onChat(response: WebsocketResponse) {
   switch (response.eventType) {
     // 상호 대화 정보 수신
     case "CHAT":
-      // 특수 메시지로 턴 패스 이벤트 감지
+      // __TURN_PASSED__ 메시지는 무시하고 서버의 공식 NEXT_TURN 이벤트만 사용
       if (payload.message && payload.message.startsWith("__TURN_PASSED__")) {
         const parts = payload.message.split("__");
         if (parts.length >= 4) {
@@ -296,7 +304,7 @@ export function onChat(response: WebsocketResponse) {
           myUserId,
           isMe,
           timestamp: new Date().toISOString(),
-          payload
+          payload,
         });
 
         if (isMe) {
@@ -587,11 +595,9 @@ export function onPersonalGame(response: WebsocketResponse) {
     // 브로드캐스트에서 이미 처리되므로 개인 메시지에서는 처리하지 않음
     case "NEXT_TURN":
       console.log("🔄 [NEXT_TURN] 서버 수신 (개인 메시지):", {
-        nextPlayerId: payload.nextPlayerId,
-        nextPlayerNickname: payload.nextPlayerNickname,
         timestamp: new Date().toISOString(),
         payload: payload,
-        note: "브로드캐스트에서 이미 처리됨"
+        note: "브로드캐스트에서 이미 처리됨",
       });
       // 중복 처리 방지를 위해 개인 메시지에서는 nextTurn 호출하지 않음
       break;
@@ -626,12 +632,12 @@ export function onPersonalGame(response: WebsocketResponse) {
     case "PLAYER_FORCE_LEAVE": {
       const leavingUserId = useUserStore.getState().userId;
       const roomId = useRoomStore.getState().roomId;
-      
+
       console.log("🚪 [PLAYER_FORCE_LEAVE] 서버 수신 (강제 퇴장):", {
         leavingUserId,
         roomId,
         timestamp: new Date().toISOString(),
-        payload
+        payload,
       });
 
       // leavingUserId를 직접 전달하여 타입 일치시킴
