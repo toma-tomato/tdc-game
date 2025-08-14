@@ -8,7 +8,7 @@ const GameRoomHeader = () => {
   const leave = useLeaveRoom();
   const gameState = useRoomStore((state) => state.gameState);
 
-  const isWaiting = gameState === "WAITING";
+  const isPlaying = gameState === "PLAYING";
 
   return (
     <div className="bg-white/5 backdrop-blur-sm border-b border-white/10">
@@ -17,7 +17,7 @@ const GameRoomHeader = () => {
           <h1 className="text-pc-title-md font-ownglyph font-semibold text-gray">
             {roomTitle}
           </h1>
-          {isWaiting ? (
+          {isPlaying ?? (
             <button
               onClick={leave}
               className="p-3 hover:bg-white/10 rounded-xl transition-all duration-200 group bg-white/5 backdrop-blur-sm border border-white/20 hover:border-white/30"
@@ -27,7 +27,7 @@ const GameRoomHeader = () => {
                 className="text-gray group-hover:text-point-300 transition-colors"
               />
             </button>
-          ) : <></>}
+          )}
         </div>
       </div>
     </div>
