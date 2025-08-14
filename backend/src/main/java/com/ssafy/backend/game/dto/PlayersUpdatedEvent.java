@@ -37,7 +37,6 @@ public class PlayersUpdatedEvent {
                 .leaveDto(event.getLeaveDto())
                 .players(event.getPlayers())
                 .turnOrder(turnOrderInfo)
-                .isForce(event.getIsForce())
                 .build();
     }
 
