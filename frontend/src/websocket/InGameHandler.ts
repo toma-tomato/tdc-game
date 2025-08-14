@@ -6,6 +6,7 @@ import { type WebsocketResponse } from "@/types/game/game";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import { track } from "@amplitude/analytics-browser";
 import { leaveRoom, joinLobby } from "./subscription";
+import { Navigate } from "react-router-dom";
 
 const { addChatting, updateRoomStatus, setRoom, leavePlayer } =
   useRoomStore.getState();
@@ -84,12 +85,13 @@ export function onRoom(response: WebsocketResponse) {
 
     // 게임 종료
     case "END_GAME": {
+      const myUserId = useUserStore.getState().userId;
+      const roomId = useRoomStore.getState().roomId;
       openAnswer(payload.problem.answer);
 
       // 방장이 퇴장한 경우
       if (payload.endReason === "LEAVE_HOST") {
         const hostId = useRoomStore.getState().hostId;
-        const roomId = useRoomStore.getState().roomId;
 
         updateRoomStatus("WAITING");
         leavePlayer(hostId);
@@ -102,11 +104,12 @@ export function onRoom(response: WebsocketResponse) {
           payload.playTime ?? ""
         );
 
-        setTimeout(() => {
+        if (myUserId === hostId) {
           const { resetRoom } = useRoomStore.getState();
           const { resetProblem } = useProblemStore.getState();
           const { clearGameData } = useGameStore.getState();
 
+          // 방 / 게임 데이터 정리
           resetRoom();
           resetProblem();
           clearGameData();
@@ -116,7 +119,7 @@ export function onRoom(response: WebsocketResponse) {
           joinLobby();
 
           window.location.replace("/lobby");
-        }, 5000);
+        }
       }
 
       // endReason을 확인해서 정답 횟수 소진인 경우 별도 처리
