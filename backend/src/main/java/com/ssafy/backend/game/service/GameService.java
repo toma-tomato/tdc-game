@@ -85,7 +85,7 @@ public class GameService {
 
             // 게임 시작 이벤트 발행
             eventPublisher.publishEvent(GameInfoResultDto.createGameInfoResultEvent(roomId, room.getTimeLimit(),
-                    createGameInfoDto(room, game)));
+                createGameInfoDto(room, game)));
         } catch (Exception e) {
             // 실패 시 상태 롤백
             room.setState(RoomState.WAITING);
@@ -115,7 +115,7 @@ public class GameService {
 
         // 모든 참가자 준비 완료 확인
         boolean allReady = room.getPlayers().values().stream()
-                .allMatch(player -> player.getReadyState() == ReadyState.READY);
+            .allMatch(player -> player.getReadyState() == ReadyState.READY);
 
         if (!allReady) {
             return ValidationResultDto.invalid("모든 참가자가 준비 완료 상태여야 합니다.");
@@ -127,33 +127,33 @@ public class GameService {
     private GameInfoResponseDto createGameInfoDto(Room room, Game game) {
         // 1. players 리스트를 userId를 키로, Player 객체를 값으로 하는 Map으로 변환
         Map<Long, Player> playerMap = game.getPlayers().values().stream()
-                .collect(Collectors.toMap(Player::getUserId, player -> player));
+            .collect(Collectors.toMap(Player::getUserId, player -> player));
 
         // 2. turnOrderIds(userId 리스트)를 순회하며, Map에서 플레이어 정보를 찾아 PlayerInfoDto를 생성
         List<PlayerInfoDto> turnOrderInfo = game.getTurnOrder().stream()
-                .map(userId -> {
-                    Player player = playerMap.get(userId);
-                    return new PlayerInfoDto(player.getUserId(), player.getNickname());
-                })
-                .toList();
+            .map(userId -> {
+                Player player = playerMap.get(userId);
+                return new PlayerInfoDto(player.getUserId(), player.getNickname());
+            })
+            .toList();
 
         return GameInfoResponseDto.builder()
-                .roomId(room.getRoomId())
-                .roomState(room.getState())
-                .gameStatus(
-                        GameInfoResponseDto.GameStatus.builder()
-                                .remainingQuestions(room.getCurrentGame().getRemainingQuestions())
-                                .totalQuestions(30).build()) //todo; 직접 넣는게 맞나?
-                .currentTurn(
-                        GameInfoResponseDto.CurrentTurn.builder()
-                                .questionerId(game.getCurrentQuestionerId())
-                                .nickname(game.getPlayers().get(game.getCurrentQuestionerId()).getNickname())
-                                .turnIndex(game.getCurrentTurnIndex()).build())
-                .players(
-                        new ArrayList<>(game.getPlayers().values())
-                )
-                .turnOrder(turnOrderInfo)
-                .build();
+            .roomId(room.getRoomId())
+            .roomState(room.getState())
+            .gameStatus(
+                GameInfoResponseDto.GameStatus.builder()
+                    .remainingQuestions(room.getCurrentGame().getRemainingQuestions())
+                    .totalQuestions(30).build()) //todo; 직접 넣는게 맞나?
+            .currentTurn(
+                GameInfoResponseDto.CurrentTurn.builder()
+                    .questionerId(game.getCurrentQuestionerId())
+                    .nickname(game.getPlayers().get(game.getCurrentQuestionerId()).getNickname())
+                    .turnIndex(game.getCurrentTurnIndex()).build())
+            .players(
+                new ArrayList<>(game.getPlayers().values())
+            )
+            .turnOrder(turnOrderInfo)
+            .build();
     }
 
     public QuestionResponseDto sendQuestion(Long roomId, QuestionRequestDto questionRequestDto, Long userId) {
@@ -184,12 +184,12 @@ public class GameService {
 
             // 3. 응답 생성
             return QuestionResponseDto.builder()
-                    .hostId(room.getHostId())
-                    .questionRequestDto(
-                            QuestionResponseDto.QuestionRequestDto.builder()
-                                    .question(questionRequestDto.getQuestion())
-                                    .senderId(userId).build()
-                    ).build();
+                .hostId(room.getHostId())
+                .questionRequestDto(
+                    QuestionResponseDto.QuestionRequestDto.builder()
+                        .question(questionRequestDto.getQuestion())
+                        .senderId(userId).build()
+                ).build();
 
         } catch (Exception e) {
             throw new RuntimeException("질문 처리 중 오류가 발생했습니다.");
@@ -214,7 +214,7 @@ public class GameService {
         }
 
         if (answerRequestDto.getQuestionerId() == null || answerRequestDto.getQuestion() == null
-                || answerRequestDto.getAnswerStatus() == null) {
+            || answerRequestDto.getAnswerStatus() == null) {
             throw new RuntimeException("질문이 유효하지 않습니다.");
         }
 
@@ -229,7 +229,7 @@ public class GameService {
         // 답변 처리 로직
         // QnA 질문-답변 저장
         QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), answerRequestDto.getQuestion(),
-                answerRequestDto.getAnswerStatus());
+            answerRequestDto.getAnswerStatus());
         game.addQnA(qna);
 
         // 질문 횟수 차감
@@ -246,26 +246,26 @@ public class GameService {
             Long nextQuestionerId = game.getCurrentQuestionerId();
 
             return AnswerResultDto.builder()
-                    .remainingQuestions(game.getRemainingQuestions())
-                    .hasRemainGuess(false)
-                    .qnA(qna)
-                    .nextTurnDto(NextTurnDto.builder()
-                            .nextPlayerId(nextQuestionerId)
-                            .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build())
-                    .nextGuessDto(AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build())
-                    .build();
+                .remainingQuestions(game.getRemainingQuestions())
+                .hasRemainGuess(false)
+                .qnA(qna)
+                .nextTurnDto(NextTurnDto.builder()
+                    .nextPlayerId(nextQuestionerId)
+                    .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build())
+                .nextGuessDto(AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build())
+                .build();
         }
 
         // 응답 생성
         return AnswerResultDto.builder()
-                .remainingQuestions(game.getRemainingQuestions())
-                .hasRemainGuess(true)
-                .qnA(qna)
-                .nextGuessDto(AnswerResultDto.GuessDto.builder()
-                        .senderId(nextGuessDto.get().getUserId())
-                        .guess(nextGuessDto.get().getGuess())
-                        .build())
-                .build();
+            .remainingQuestions(game.getRemainingQuestions())
+            .hasRemainGuess(true)
+            .qnA(qna)
+            .nextGuessDto(AnswerResultDto.GuessDto.builder()
+                .senderId(nextGuessDto.get().getUserId())
+                .guess(nextGuessDto.get().getGuess())
+                .build())
+            .build();
     }
 
     public ChatResponseDto sendGuess(Long roomId, QuestionRequestDto guessRequestDto, Long userId, String nickname) {
@@ -303,11 +303,11 @@ public class GameService {
 
         // 응답 생성
         return ChatResponseDto.builder()
-                .senderId(userId)
-                .nickname(nickname)
-                .message(guessRequestDto.getQuestion())
-                .timestamp(LocalDateTime.now())
-                .build();
+            .senderId(userId)
+            .nickname(nickname)
+            .message(guessRequestDto.getQuestion())
+            .timestamp(LocalDateTime.now())
+            .build();
     }
 
     public ChatResponseDto sendChat(Long roomId, ChatRequestDto chatRequestDto, Long userId, String nickname) {
@@ -317,11 +317,11 @@ public class GameService {
         }
 
         return ChatResponseDto.builder()
-                .senderId(userId)
-                .nickname(nickname)
-                .message(chatRequestDto.getMessage())
-                .timestamp(LocalDateTime.now())
-                .build();
+            .senderId(userId)
+            .nickname(nickname)
+            .message(chatRequestDto.getMessage())
+            .timestamp(LocalDateTime.now())
+            .build();
     }
 
     public JudgeResultDto respondToGuess(Long roomId, JudgeRequestDto judgeRequestDto, Long userId, String nickname) {
@@ -342,14 +342,14 @@ public class GameService {
         }
 
         if (judgeRequestDto.getSenderId() == null || judgeRequestDto.getGuess() == null
-                || judgeRequestDto.getAnswerStatus() == null) {
+            || judgeRequestDto.getAnswerStatus() == null) {
             throw new RuntimeException("정답 판정 값이 유효하지 않습니다.");
         }
 
         AnswerAttempt answerAttempt = game.peekOptionalAnswer()
-                .orElseThrow(() -> new RuntimeException("잘못된 정답 시도 입니다."));
+            .orElseThrow(() -> new RuntimeException("잘못된 정답 시도 입니다."));
         if (!answerAttempt.getGuess().equals(judgeRequestDto.getGuess()) || !answerAttempt.getUserId()
-                .equals(judgeRequestDto.getSenderId())) {
+            .equals(judgeRequestDto.getSenderId())) {
             throw new RuntimeException("잘못된 정답 시도 입니다.");
         }
 
@@ -363,7 +363,7 @@ public class GameService {
             // QnA 정답 시도 - 채점 결과 저장
             game.popAnswer();
             QnA qna = new QnA(HistoryType.GUESS, judgeRequestDto.getSenderId(), judgeRequestDto.getGuess(),
-                    judgeRequestDto.getAnswerStatus());
+                judgeRequestDto.getAnswerStatus());
             game.addQnA(qna);
 
             // 전체 정답 시도 차감
@@ -378,20 +378,21 @@ public class GameService {
                 // 정답자 정보 가져오기 (게임 참가자에서)
                 String winnerNickname = null;
                 if (judgeRequestDto.getSenderId() != null &&
-                        game.getPlayers().containsKey(judgeRequestDto.getSenderId())) {
+                    game.getPlayers().containsKey(judgeRequestDto.getSenderId())) {
                     winnerNickname = game.getPlayers().get(judgeRequestDto.getSenderId()).getNickname();
                 }
 
                 // UserSolvedProblem 저장
                 saveUserSolvedProblems(room, game, judgeRequestDto.getSenderId(),
-                        judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT);
+                    judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT);
 
                 EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem,
-                        game.getRemainingQuestions(),
-                        judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER"
-                                : "EXHAUSTED_ATTEMPTS",
-                        judgeRequestDto.getSenderId(), winnerNickname, judgeRequestDto.getGuess(), false, null);
+                    game.getRemainingQuestions(),
+                    judgeRequestDto.getAnswerStatus() == AnswerStatus.CORRECT ? "CORRECT_ANSWER"
+                        : "EXHAUSTED_ATTEMPTS",
+                    judgeRequestDto.getSenderId(), winnerNickname, judgeRequestDto.getGuess(), false, null);
 
+                log.info("정답을 맞아서 종료됨 players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
                 // 게임 종료 이벤트 발행
                 eventPublisher.publishEvent(endResponseDto);
 
@@ -399,10 +400,10 @@ public class GameService {
                 deleteGameInfo(roomId);
 
                 return JudgeResultDto.builder()
-                        .isEnd(true)
-                        .qnA(qna)
-                        .endResponseDto(endResponseDto)
-                        .build();
+                    .isEnd(true)
+                    .qnA(qna)
+                    .endResponseDto(endResponseDto)
+                    .build();
             }
 
             // 정답 시도 큐 확인
@@ -416,24 +417,24 @@ public class GameService {
                 Long nextQuestionerId = game.getCurrentQuestionerId();
 
                 return JudgeResultDto.builder()
-                        .isEnd(false)
-                        .hasRemainGuess(false)
-                        .qnA(qna)
-                        .nextTurnDto(NextTurnDto.builder()
-                                .nextPlayerId(nextQuestionerId)
-                                .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build())
-                        .build();
+                    .isEnd(false)
+                    .hasRemainGuess(false)
+                    .qnA(qna)
+                    .nextTurnDto(NextTurnDto.builder()
+                        .nextPlayerId(nextQuestionerId)
+                        .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build())
+                    .build();
             }
 
             //남은 정답 시도가 있으면 가장 오래된 정답 시도 보내기
             return JudgeResultDto.builder()
-                    .isEnd(false)
-                    .qnA(qna)
-                    .hasRemainGuess(true)
-                    .guessDto(AnswerResultDto.GuessDto.builder()
-                            .senderId(nextGuessDto.get().getUserId())
-                            .guess(nextGuessDto.get().getGuess()).build())
-                    .build();
+                .isEnd(false)
+                .qnA(qna)
+                .hasRemainGuess(true)
+                .guessDto(AnswerResultDto.GuessDto.builder()
+                    .senderId(nextGuessDto.get().getUserId())
+                    .guess(nextGuessDto.get().getGuess()).build())
+                .build();
 
         } catch (Exception e) {
             throw new RuntimeException("정답 판정(채점) 중 오류가 발생했습니다.");
@@ -459,7 +460,7 @@ public class GameService {
         }
 
         NextTurnResultDto resultDto = NextTurnResultDto.builder()
-                .isWarn(false).build();
+            .isWarn(false).build();
 
         // 시간 초과로 인한 턴 패스
         if (Objects.equals(passTurnRequestDto.getPassTurnReason(), "TIMEOUT")) {
@@ -484,9 +485,9 @@ public class GameService {
 
         Long nextQuestionerId = game.getCurrentQuestionerId();
         resultDto.setNextTurnDto(
-                NextTurnDto.builder()
-                        .nextPlayerId(nextQuestionerId)
-                        .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build());
+            NextTurnDto.builder()
+                .nextPlayerId(nextQuestionerId)
+                .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build());
         return resultDto;
     }
 
@@ -539,8 +540,9 @@ public class GameService {
 
         Problem problem = room.getSelectedProblem();
         EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
-                "TIMEOUT", null, null, null, false, null);
+            "TIMEOUT", null, null, null, false, null);
 
+        log.info("게임 전체 시간 타임아웃으로 종료됨 players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
         // 게임 종료 이벤트 발행
         eventPublisher.publishEvent(endResponseDto);
 
@@ -563,10 +565,15 @@ public class GameService {
         if (room.getHostId().equals(userId)) {
             log.info("출제자 이탈 → 방장 권한 이양 후 게임 종료");
 
+            log.info("출제자 제거 전 : players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
             // 기존 방장을 방에서 제거
             room.getPlayers().remove(userId);
             room.getPlayerOrder().remove(userId);
             roomRepository.removeUserRoom(userId);
+            // 변경사항 저장
+            roomRepository.save(room);
+            log.info("출제자 제거 후 : players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
+
 
             // UserSolvedProblem 저장 (출제자 이탈로 인한 종료 - 승자 없음)
             saveUserSolvedProblems(room, game, null, false);
@@ -575,9 +582,10 @@ public class GameService {
             game.resetNoResponseCount();
 
             EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
-                    "LEAVE_HOST",
-                    null, null, null, false, null);
+                "LEAVE_HOST",
+                null, null, null, false, null);
 
+            log.info("게임 중 출제자 이탈로 종료됨 players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
             // 게임 종료 event 발행
             eventPublisher.publishEvent(endResponseDto);
 
@@ -592,17 +600,24 @@ public class GameService {
         // 전체 남은 정답 시도에서 참가자의 남은 정답 시도를 뺌
         game.decrementRemainingGuess(game.getPlayers().get(userId).getAnswerAttempts());
 
+        log.info("참가자 목록에서 제거 전 : players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
         // 참가자를 리스트에서 제거하고, 턴을 재계산함
         game.removePlayerFromTurn(userId);
-        log.info("참가자 목록 에서 제거 : players={}, size={}", game.getPlayers().values(), game.getPlayers().size());
+        // 참가자를 방에서 제거
+        room.getPlayers().remove(userId);
+        room.getPlayerOrder().remove(userId);
+        roomRepository.removeUserRoom(userId);
+        // 변경사항 저장
+        roomRepository.save(room);
+        log.info("참가자 목록에서 제거 후 : players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
 
         // 참가자 목록 변경 이벤트 발행
         eventPublisher.publishEvent(PlayersUpdatedEvent.builder()
-                .roomId(roomId)
-                .leaveDto(LeaveDto.builder().userId(userId).nickname(nickname).build())
-                .players(new ArrayList<>(game.getPlayers().values()))
-                .turnOrderIds(game.getTurnOrder())
-                .isForce(isForce).build());
+            .roomId(roomId)
+            .leaveDto(LeaveDto.builder().userId(userId).nickname(nickname).build())
+            .players(new ArrayList<>(game.getPlayers().values()))
+            .turnOrderIds(game.getTurnOrder())
+            .isForce(isForce).build());
 
         // 참가자가 없으면 게임 종료
         if (game.getPlayers().isEmpty()) {
@@ -612,9 +627,10 @@ public class GameService {
             saveUserSolvedProblems(room, game, null, false);
 
             EndResponseDto endResponseDto = EndResponseDto.createEvent(roomId, problem, game.getRemainingQuestions(),
-                    "ONLY_HOST",
-                    null, null, null, isForce, isForce ? userId : null);
+                "ONLY_HOST",
+                null, null, null, isForce, isForce ? userId : null);
 
+            log.info("마지막 참가자가 이탈하여 종료됨 players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
             // 게임 종료 event 발행
             eventPublisher.publishEvent(endResponseDto);
 
@@ -628,7 +644,7 @@ public class GameService {
         Game game = room.getCurrentGame();
 
         log.info("게임 종료 후 방 상태: roomId={}, hostId={}, players={}",
-                roomId, room.getHostId(), room.getPlayers().keySet());
+            roomId, room.getHostId(), room.getPlayers().keySet());
 
         // 게임에서 대기방으로 참가자 정보 복원
         if (game != null && !game.getPlayers().isEmpty()) {
@@ -695,7 +711,7 @@ public class GameService {
         webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", lobbyResponse);
 
         log.info("게임 종료 및 대기방 복귀 완료: roomId={}, hostId={}, playerCount={}",
-                roomId, room.getHostId(), room.getPlayers().size());
+            roomId, room.getHostId(), room.getPlayers().size());
     }
 
     /**
@@ -724,11 +740,11 @@ public class GameService {
             boolean isWinner = hasWinner && userId.equals(winnerId);
 
             UserSolvedProblem userSolvedProblem = UserSolvedProblem.builder()
-                    .userId(userId)
-                    .problemId(finalProblemId)
-                    .isWinner(isWinner)
-                    .solvedAt(now)
-                    .build();
+                .userId(userId)
+                .problemId(finalProblemId)
+                .isWinner(isWinner)
+                .solvedAt(now)
+                .build();
 
             userSolvedProblemRepository.save(userSolvedProblem);
         });
@@ -737,7 +753,7 @@ public class GameService {
         updateUserStatistics(game, winnerId, hasWinner);
 
         log.info("UserSolvedProblem 저장 및 User 통계 업데이트 완료: problemId={}, 참가자 수={}, 승자={}",
-                finalProblemId, game.getPlayers().size(), winnerId);
+            finalProblemId, game.getPlayers().size(), winnerId);
     }
 
     /**
@@ -757,7 +773,7 @@ public class GameService {
 
                 userRepository.save(user);
                 log.debug("사용자 통계 업데이트: userId={}, totalGames={}, wins={}",
-                        userId, user.getTotalGames(), user.getWins());
+                    userId, user.getTotalGames(), user.getWins());
             } else {
                 log.warn("통계 업데이트 실패 - 사용자를 찾을 수 없음: userId={}", userId);
             }
