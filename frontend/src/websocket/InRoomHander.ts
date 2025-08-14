@@ -148,6 +148,13 @@ export function onRoomSetting(response: WebsocketResponse) {
     case "ROOM_LEFT":
       {
         const roomId = useRoomStore.getState().roomId;
+        
+        console.log("🚪 [ROOM_LEFT] 서버 수신 (방 퇴장 성공):", {
+          roomId,
+          timestamp: new Date().toISOString(),
+          payload
+        });
+        
         resetRoom();
         resetProblem();
         leaveRoom(roomId);
@@ -257,6 +264,12 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
       let leavingUserId: number;
       let leavingNickname: string = "알 수 없는 사용자";
+
+      console.log("🚪 [PLAYER_LEAVING] 서버 수신 (참가자 퇴장):", {
+        gameState,
+        timestamp: new Date().toISOString(),
+        payload
+      });
 
       if (typeof payload === "number") {
         leavingUserId = payload;

@@ -47,7 +47,13 @@ export function sendJoinRoom(roomId: number) {
 
 // 방 퇴장 발신 WS
 export function sendLeaveRoom(roomId: number) {
-  publishWS("/app/room/leave", { roomId });
+  const sendData = { roomId };
+  console.log("🚪 [LEAVE_ROOM] 서버 발신:", {
+    destination: "/app/room/leave",
+    data: sendData,
+    timestamp: new Date().toISOString()
+  });
+  publishWS("/app/room/leave", sendData);
 }
 
 // 채팅 발신 WS
@@ -147,8 +153,15 @@ export function sendHostTimeout(roomId: number) {
 
 // 턴 넘기기 발신 WS
 export function sendTurnOver(roomId: number, passTurnReason: "TIMEOUT" | "MANUAL") {
+  const sendData = { passTurnReason };
+  console.log("🔄 [TURN_OVER] 서버 발신:", {
+    destination: `/app/games/${roomId}/pass-turn`,
+    data: sendData,
+    timestamp: new Date().toISOString()
+  });
+  
   // 서버로 메시지 전송
-  publishWS(`/app/games/${roomId}/pass-turn`, { passTurnReason });
+  publishWS(`/app/games/${roomId}/pass-turn`, sendData);
 
   // 즉시 턴 패스 로직 실행 (시간 초과와 동일한 방식)
   import("@/stores/gameStore").then(({ default: useGameStore }) => {
