@@ -87,7 +87,7 @@ export function onRoom(response: WebsocketResponse) {
       openAnswer(payload.problem.answer);
 
       // 방장이 퇴장한 경우
-      if (payload.endReason === "HOST_LEAVE") {
+      if (payload.endReason === "LEAVE_HOST") {
         const hostId = useRoomStore.getState().hostId;
         const roomId = useRoomStore.getState().roomId;
 
