@@ -19,7 +19,7 @@ public class GameInfoResponseDto {
     private GameStatus gameStatus;
     private CurrentTurn currentTurn;
     private List<Player> players;
-    private List<Long> turnOrder;
+    private List<PlayerInfoDto> turnOrder;
 
     @Getter
     @AllArgsConstructor
