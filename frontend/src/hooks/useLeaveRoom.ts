@@ -39,11 +39,9 @@ export default function useLeaveRoom() {
       // localStorage에서 방 정보 즉시 삭제 (뒤로가기 대응)
       localStorage.removeItem("room-storage");
       
-      // Websocket 발신 후 응답 대기
-      sendLeaveRoom(roomId);
-      
-      // 서버 응답을 받으면 InRoomHander.ts의 ROOM_LEFT에서 처리됨
-      // 즉시 navigate하지 않고 서버 응답 대기
+      // room.tsx의 cleanup에서 sendLeaveRoom을 처리하므로 여기서는 제거
+      // 로비로 직접 이동
+      navigate("/lobby");
     } catch {
       track("room_leave_failed", {
         room_id: roomId,

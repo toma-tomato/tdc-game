@@ -7,6 +7,7 @@ export interface User {
   isHost: boolean;
   status: "WAITING" | "READY" | "PLAYING";
   isActive?: boolean; // 빈 자리의 활성화 상태 (선택적 속성)
+  turnNumber?: number; // 게임에서의 턴 번호 (1부터 시작)
 }
 
 export interface GamePlayer extends User {
