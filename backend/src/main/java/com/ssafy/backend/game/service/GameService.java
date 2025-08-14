@@ -25,9 +25,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -126,6 +125,18 @@ public class GameService {
     }
 
     private GameInfoResponseDto createGameInfoDto(Room room, Game game) {
+        // 1. players 리스트를 userId를 키로, Player 객체를 값으로 하는 Map으로 변환
+        Map<Long, Player> playerMap = game.getPlayers().values().stream()
+                .collect(Collectors.toMap(Player::getUserId, player -> player));
+
+        // 2. turnOrderIds(userId 리스트)를 순회하며, Map에서 플레이어 정보를 찾아 PlayerInfoDto를 생성
+        List<PlayerInfoDto> turnOrderInfo = game.getTurnOrder().stream()
+                .map(userId -> {
+                    Player player = playerMap.get(userId);
+                    return new PlayerInfoDto(player.getUserId(), player.getNickname());
+                })
+                .toList();
+
         return GameInfoResponseDto.builder()
                 .roomId(room.getRoomId())
                 .roomState(room.getState())
@@ -141,7 +152,7 @@ public class GameService {
                 .players(
                         new ArrayList<>(game.getPlayers().values())
                 )
-                .turnOrder(game.getTurnOrder())
+                .turnOrder(turnOrderInfo)
                 .build();
     }
 
@@ -590,7 +601,7 @@ public class GameService {
                 .roomId(roomId)
                 .leaveDto(LeaveDto.builder().userId(userId).nickname(nickname).build())
                 .players(new ArrayList<>(game.getPlayers().values()))
-                .turnOrder(game.getTurnOrder())
+                .turnOrderIds(game.getTurnOrder())
                 .isForce(isForce).build());
 
         // 참가자가 없으면 게임 종료
