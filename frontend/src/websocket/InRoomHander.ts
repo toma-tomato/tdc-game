@@ -3,7 +3,6 @@ import useGameStore from "@/stores/gameStore";
 import useLobbyStore from "@/stores/lobbyStore";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
-import useUserStore from "@/stores/userStore";
 import { type WebsocketResponse } from "@/types/game/game";
 import { type User } from "@/types/user";
 import { leaveRoom } from "./subscription";
@@ -151,10 +150,10 @@ export function onRoomSetting(response: WebsocketResponse) {
         resetRoom();
         resetProblem();
         leaveRoom(roomId);
-        
+
         // localStorage에서도 방 정보 완전 삭제
         localStorage.removeItem("room-storage");
-        
+
         // 서버 응답을 받았으므로 로비로 이동 (히스토리 대체)
         window.location.replace("/lobby");
       }
@@ -344,7 +343,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
             `방장 ${leavingNickname}님이 방을 나갔습니다.`,
             new Date().toISOString()
           );
-          
+
           // 참가자에서 방장 제거 (HOST_CHANGED에서 새 방장 설정됨)
           leavePlayer(leavingUserId);
         }
@@ -358,39 +357,47 @@ export function onWaitingRoom(response: WebsocketResponse) {
 
         // 게임 중인 경우 gameStore의 players도 업데이트
         if (gameState === "PLAYING") {
-          const { players: gamePlayers, currentPlayer } = useGameStore.getState();
+          const { players: gamePlayers, currentPlayer } =
+            useGameStore.getState();
           const updatedGamePlayers = gamePlayers.filter(
             (player) => player.id !== leavingUserId
           );
-          
+
           // 현재 턴인 참가자가 나갔는지 확인
           const currentPlayerLeft = currentPlayer?.id === leavingUserId;
-          
+
           useGameStore.setState({ players: updatedGamePlayers });
-          
+
           // 현재 턴 참가자가 나갔으면 자동으로 턴 패스
           if (currentPlayerLeft && updatedGamePlayers.length > 0) {
-            console.log(`현재 턴 참가자(${leavingUserId})가 퇴장했습니다. 자동으로 턴을 넘깁니다.`);
-            
+            console.log(
+              `현재 턴 참가자(${leavingUserId})가 퇴장했습니다. 자동으로 턴을 넘깁니다.`
+            );
+
             // 방장을 제외한 참가자들 중에서 다음 턴 찾기
-            const participants = updatedGamePlayers.filter(p => !p.isHost);
-            
+            const participants = updatedGamePlayers.filter((p) => !p.isHost);
+
             if (participants.length > 0) {
               const nextPlayer = participants[0]; // 첫 번째 참가자로 턴 변경
-              
+
               // sendTurnOver의 방식과 동일하게 처리
               import("@/websocket/sender").then(({ sendChat }) => {
                 const roomId = useRoomStore.getState().roomId;
-                
+
                 // 즉시 nextTurn 호출하여 턴 변경
                 useGameStore.getState().nextTurn(nextPlayer.id);
-                
+
                 // 모든 플레이어에게 턴 변경을 알리는 채팅 메시지 전송
                 if (roomId) {
-                  sendChat(roomId, `__TURN_PASSED__${nextPlayer.id}__${nextPlayer.name}__`);
+                  sendChat(
+                    roomId,
+                    `__TURN_PASSED__${nextPlayer.id}__${nextPlayer.name}__`
+                  );
                 }
-                
-                console.log(`자동 턴 패스 완료: ${nextPlayer.name}(${nextPlayer.id})`);
+
+                console.log(
+                  `자동 턴 패스 완료: ${nextPlayer.name}(${nextPlayer.id})`
+                );
               });
             }
           }
@@ -425,10 +432,10 @@ export function onWaitingRoom(response: WebsocketResponse) {
               resetRoom();
               resetProblem();
               clearGameData();
-              
+
               // 웹소켓 구독 정리
               leaveRoom(roomId);
-              
+
               window.location.replace("/lobby");
             }, 3000);
           }
@@ -462,24 +469,16 @@ export function onWaitingRoom(response: WebsocketResponse) {
       break;
 
     // 4분 30초가 지나도 방장이 시작 안할 시 경고 알림
-    case "ROOM_TIMER_WARNING" :{
+    case "ROOM_TIMER_WARNING": {
       useRoomStore.getState().setTimerWarning(true);
-      addChatting(
-        "system",
-        payload,
-        new Date().toISOString()
-      );
+      addChatting("system", payload, new Date().toISOString());
       break;
     }
 
     // 5분이 지나도 방장이 시작하지 않아 방장 강퇴 알림
-    case "ROOM_TIMEOUT" : {
+    case "ROOM_TIMEOUT": {
       useRoomStore.getState().setHostTimeout(true);
-      addChatting(
-        "system",
-        payload,
-        new Date().toISOString()
-      );
+      addChatting("system", payload, new Date().toISOString());
       break;
     }
 
@@ -538,47 +537,12 @@ export function onWaitingRoom(response: WebsocketResponse) {
         return;
       }
 
-      console.log("🎮 InRoomHandler: 일반 게임 종료 처리 시작");
-
-      // 기존 참가자 목록 가져오기 (백엔드에서 참가자들이 제거될 수 있으므로)
-      const currentRoomState = useRoomStore.getState();
-      const existingParticipants = currentRoomState.players || [];
-      console.log("기존 participants:", existingParticipants);
-
-      // 기존 참가자들의 상태를 업데이트 (게임 종료 후 모든 참가자 WAITING)
-      let participants = existingParticipants.map((player) => ({
-        ...player,
-        status: "WAITING", // 게임 종료 후 모든 참가자 WAITING 상태
+      const participants = payload.players.map((player: any) => ({
+        id: player.userId,
+        name: player.nickname,
+        isHost: player.role === "HOST",
+        status: player.role === "HOST" ? "READY" : "WAITING",
       }));
-
-      // 만약 기존 참가자 목록이 비어있거나 방장이 없다면 payload에서 가져오기
-      if (participants.length === 0 || !participants.some((p) => p.isHost)) {
-        console.log("기존 참가자 목록이 없음. payload에서 생성");
-        participants = payload.players.map((player: any) => ({
-          id: player.userId,
-          name: player.nickname,
-          isHost: player.role === "HOST",
-          status: player.role === "HOST" ? "READY" : "WAITING",
-        }));
-
-        // 방장이 여전히 없으면 현재 사용자가 방장인 경우 추가
-        const hostExists = participants.some(
-          (player) => player.id === payload.hostId
-        );
-        if (!hostExists) {
-          const currentUserId = useUserStore.getState().userId;
-          const currentUserName = useUserStore.getState().userName;
-
-          if (currentUserId === payload.hostId) {
-            participants.push({
-              id: payload.hostId,
-              name: currentUserName,
-              isHost: true,
-              status: "READY",
-            });
-          }
-        }
-      }
 
       console.log("최종 participants:", participants);
 
@@ -594,23 +558,19 @@ export function onWaitingRoom(response: WebsocketResponse) {
       });
 
       // 게임 종료 후에는 정답을 포함하여 문제 정보 직접 설정
-      if (problem) {
-        useProblemStore.setState({
-          problemId: problem.problemId,
-          title: problem.title,
-          content: problem.content,
-          answer: problem.answer || "", // 정답 포함
-          difficulty: problem.difficulty,
-          genres: problem.genres || [],
-          creator: {
-            id: problem.creator?.id || 0,
-            nickname: problem.creator?.nickname || "",
-          },
-          problemType: problem.source || "ORIGINAL",
-        });
-
-        console.log("정답 설정 완료:", problem.answer);
-      }
+      joinAsHost({
+        problemId: problem.problemId,
+        title: problem.title,
+        content: problem.content,
+        answer: problem.answer || "", // 정답 포함
+        difficulty: problem.difficulty,
+        genres: problem.genres || [],
+        creator: {
+          id: problem.creator?.id || 0,
+          nickname: problem.creator?.nickname || "",
+        },
+        problemType: problem.source || "ORIGINAL",
+      });
 
       break;
     }
