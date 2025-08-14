@@ -2,11 +2,10 @@ import useGameStore from "@/stores/gameStore";
 import useProblemStore from "@/stores/problemStore";
 import useRoomStore from "@/stores/roomStore";
 import useUserStore from "@/stores/userStore";
-import { type WebsocketResponse } from "@/types/game/game";
+import { type WebsocketResponse, type ServerPlayer } from "@/types/game/game";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import { track } from "@amplitude/analytics-browser";
 import { leaveRoom, joinLobby } from "./subscription";
-import { Navigate } from "react-router-dom";
 
 const { addChatting, updateRoomStatus, setRoom, leavePlayer } =
   useRoomStore.getState();
@@ -53,7 +52,7 @@ export function onRoom(response: WebsocketResponse) {
       });
 
       // 플레이어 데이터 구성: 서버의 turnOrder 순서를 그대로 사용
-      const playersWithTurnNumber = gameData.players.map((player: any) => {
+      const playersWithTurnNumber = gameData.players.map((player: ServerPlayer) => {
         if (player.role === "HOST") {
           return {
             id: player.userId,
@@ -66,7 +65,7 @@ export function onRoom(response: WebsocketResponse) {
 
         // turnOrder 배열에서 현재 플레이어의 순서 찾기 (1부터 시작)
         const turnIndex = turnOrder.findIndex(
-          (turnPlayer: any) => turnPlayer.userId === player.userId
+          (turnPlayer) => turnPlayer.userId === player.userId
         );
         const turnNumber = turnIndex !== -1 ? turnIndex + 1 : 0;
 
@@ -83,7 +82,7 @@ export function onRoom(response: WebsocketResponse) {
       // 현재 턴 플레이어 정보도 서버 데이터 기반으로 구성
       const currentTurnPlayerId = gameData.currentTurn.questionerId;
       const currentTurnIndex = turnOrder.findIndex(
-        (turnPlayer: any) => turnPlayer.userId === currentTurnPlayerId
+        (turnPlayer) => turnPlayer.userId === currentTurnPlayerId
       );
       const currentTurnNumber =
         currentTurnIndex !== -1 ? currentTurnIndex + 1 : 1;
@@ -111,24 +110,53 @@ export function onRoom(response: WebsocketResponse) {
       const newPlayersInput = payload.players;
       const leaveUserId = payload.leaveDto.userId;
 
-      console.log("🚪 [PLAYERS] 서버 수신 (플레이어 퇴장):", {
+      console.log("🚪 [PLAYERS] 서버 수신 (플레이어 퇴장) - 전체 데이터 확인:", {
         leaveUserId,
         newPlayersInput,
         currentTurn: payload.currentTurn,
         timestamp: new Date().toISOString(),
-        payload,
+        "전체 payload": payload,
+        "payload 구조": {
+          players: payload.players,
+          leaveDto: payload.leaveDto,
+          currentTurn: payload.currentTurn,
+          turnOrder: payload.turnOrder || "turnOrder 없음",
+          gameStatus: payload.gameStatus || "gameStatus 없음",
+          roomState: payload.roomState || "roomState 없음",
+          "기타 필드들": Object.keys(payload).filter(key => 
+            !['players', 'leaveDto', 'currentTurn', 'turnOrder', 'gameStatus', 'roomState'].includes(key)
+          )
+        }
       });
 
-      // 서버에서 보내준 플레이어 데이터를 그대로 사용
+      // turnOrder가 있는지 특별히 확인
+      if (payload.turnOrder) {
+        console.log("🔄 turnOrder 데이터 상세:", {
+          turnOrder: payload.turnOrder,
+          turnOrderLength: payload.turnOrder.length,
+          turnOrderType: typeof payload.turnOrder,
+          "각 turnOrder 항목": payload.turnOrder.map((item, index: number) => ({
+            index,
+            item,
+            type: typeof item
+          }))
+        });
+      } else {
+        console.log("❌ turnOrder가 payload에 포함되지 않음");
+      }
+
+      // 서버에서 보내준 플레이어 데이터와 turnOrder를 사용하여 처리
       dropOutPlayer(
         leaveUserId,
-        newPlayersInput.map((player) => ({
+        newPlayersInput.map((player: ServerPlayer) => ({
           id: player.userId,
           name: player.nickname,
           isHost: player.role === "HOST",
           status: player.readyState,
           answerAttempts: player.answerAttempts,
-        }))
+        })),
+        payload.turnOrder, // 새로운 turnOrder 전달
+        payload.currentTurn // 현재 턴 정보 전달 (있다면)
       );
 
       // 서버에서 턴 관리하므로 클라이언트에서는 턴 변경하지 않음
