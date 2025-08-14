@@ -47,8 +47,9 @@ public class Game {
         if (playerIds == null || playerIds.isEmpty()) {
             throw new IllegalArgumentException("플레이어 정보가 없습니다.");
         }
-        playerIds.remove(hostId);
+        // playerIds.remove(hostId);
         turnOrder = new ArrayList<>(playerIds);
+        turnOrder.remove(hostId);
         Collections.shuffle(turnOrder);
         remainingQuestions = 30;
         remainingGuess = playerIds.size() * 3;

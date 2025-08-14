@@ -77,10 +77,16 @@ public class RoomController {
     @MessageMapping("/room/leave")
     public void leaveRoom(@Payload RoomLeaveRequest request, SimpMessageHeaderAccessor headerAccessor) {
         Long userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-
+        String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+        log.info("방 퇴장 요청 = {}", userId);
         try {
             // 결과 DTO로 모든 상태 변화를 한 번에 받음
-            LeaveRoomResult result = roomService.leaveRoom(request.getRoomId(), userId);
+            LeaveRoomResult result = roomService.leaveRoom(request.getRoomId(), userId, nickname);
+
+            // todo; 인게임중에 나간 경우 바로 return;
+            if(result.isInGame()) {
+                return;
+            }
             
             // 실제로 방에서 나간 경우에만 PLAYER_LEAVING 이벤트 전송
             if (!result.isRoomDeleted()) {

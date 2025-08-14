@@ -1,5 +1,6 @@
 package com.ssafy.backend.room.service;
 
+import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.memory.Player;
 import com.ssafy.backend.memory.Problem;
 import com.ssafy.backend.memory.Room;
@@ -9,25 +10,24 @@ import com.ssafy.backend.memory.type.PlayerState;
 import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
-import com.ssafy.backend.room.dto.event.AllReadyTimerEvent;
-import com.ssafy.backend.room.dto.event.CancelRoomTimerEvent;
-import com.ssafy.backend.room.dto.request.RoomProblemUpdateRequest;
-import com.ssafy.backend.room.dto.response.*;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
 import com.ssafy.backend.problem.service.MemoryProblemService;
 import com.ssafy.backend.repository.ProblemRepositoryCustom;
+import com.ssafy.backend.room.dto.event.AllReadyTimerEvent;
+import com.ssafy.backend.room.dto.event.CancelRoomTimerEvent;
 import com.ssafy.backend.room.dto.request.RoomCreateRequest;
 import com.ssafy.backend.room.dto.request.RoomListRequest;
+import com.ssafy.backend.room.dto.request.RoomProblemUpdateRequest;
+import com.ssafy.backend.room.dto.response.*;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
-
-import java.util.Collections;
-import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -38,13 +38,14 @@ public class RoomService {
     private final MemoryProblemService memoryProblemService;
     private final ProblemRepositoryCustom problemRepositoryCustom;
     private final ApplicationEventPublisher eventPublisher;
+    private final GameService gameService;
 
     // 방 생성
     public Room createRoom(int maxPlayers, int timeLimit, Long userId, String nickname, RoomCreateRequest.ProblemInfo problemInfo) {
         // 이미 다른 방에 참여 중인지 확인
         Long currentRoomId = roomRepository.getCurrentRoom(userId);
         if (currentRoomId != null) {
-            leaveRoom(currentRoomId, userId); // 기존 방에서 나가기
+            leaveRoom(currentRoomId, userId, nickname); // 기존 방에서 나가기
         }
 
         // 방 생성
@@ -91,7 +92,7 @@ public class RoomService {
             // 이미 다른 방에 있다면 퇴장
             Long currentRoomId = roomRepository.getCurrentRoom(userId);
             if (currentRoomId != null && !currentRoomId.equals(roomId)) {
-                leaveRoom(currentRoomId, userId);
+                leaveRoom(currentRoomId, userId, nickname);
             }
 
             // 플레이어 추가
@@ -113,11 +114,18 @@ public class RoomService {
     }
 
     // 방 퇴장
-    public LeaveRoomResult leaveRoom(Long roomId, Long userId) {
+    public LeaveRoomResult leaveRoom(Long roomId, Long userId, String nickname) {
         Room room = roomRepository.findById(roomId);
         if (room == null || !room.hasPlayer(userId)) {
             // 이미 없으면 삭제된 것으로 처리
+            log.info("방에 이미 유저가 없거나 삭제된 방입니다.");
             return LeaveRoomResult.roomDeleted(userId);
+        }
+
+        // 게임 중인 사용자가 나갔다면
+        if (room.getState() == RoomState.PLAYING) {
+            gameService.handlePlayerDisconnect(userId, roomId, nickname, false);
+            return LeaveRoomResult.inGameLeaved();
         }
 
         // 퇴장 전 상태 확인
@@ -127,9 +135,11 @@ public class RoomService {
         room.getPlayers().remove(userId);
         room.getPlayerOrder().remove(userId);
         roomRepository.removeUserRoom(userId);
+        log.info("플레이어 제거 후: players={}, playerOrder={}", room.getPlayers().values().size(), room.getPlayerOrder().toString());
 
         // 방이 비었으면 삭제
         if (room.isEmpty()) {
+            log.info("방이 비어 있어 삭제");
             room.setHostId(null);
             roomRepository.delete(roomId);
             webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_DELETED", roomId);
@@ -138,6 +148,7 @@ public class RoomService {
 
         // 방장이 나갔으면 방장 이양
         if (wasHost) {
+            log.info("방장이 나갔으므로 방장 이양");
             // 첫 번째 남은 플레이어를 방장으로
             Long newHostId = room.getPlayerOrder().get(0);
             Player newHost = room.getPlayer(newHostId);
@@ -151,6 +162,7 @@ public class RoomService {
             roomRepository.save(room);
             return LeaveRoomResult.hostChanged(room, newHost, userId);
         } else {
+            log.info("참가자가 나갔으므로 room 정보 update");
             // 일반 참가자가 나간 경우
             roomRepository.save(room);
             return LeaveRoomResult.participantLeft(room, userId);
@@ -254,7 +266,7 @@ public class RoomService {
 
             roomRepository.save(room);
 
-            log.info("방장 권한 이양 완료: roomId={}, oldHostId={}, newHostId={}", 
+            log.info("방장 권한 이양 완료: roomId={}, oldHostId={}, newHostId={}",
                     room.getRoomId(), oldHostId, responderId);
 
             return TransferHostResponseResult.accepted(room, oldHost, newHost);
@@ -407,9 +419,9 @@ public class RoomService {
                     room.getSelectedProblem() != null;
 
             // 게임 시작이 가능하다면 방장에게 게임 시작 타이머 설정 이벤트 발행
-            if(canStartGame) { // 게임 시작 가능 -> 게임 시작 타이머 설정
+            if (canStartGame) { // 게임 시작 가능 -> 게임 시작 타이머 설정
                 eventPublisher.publishEvent(new AllReadyTimerEvent(roomId, room.getHostId()));
-            }else { // 게임 시작 불가능 -> 타이머 삭제
+            } else { // 게임 시작 불가능 -> 타이머 삭제
                 eventPublisher.publishEvent(new CancelRoomTimerEvent(roomId));
             }
 

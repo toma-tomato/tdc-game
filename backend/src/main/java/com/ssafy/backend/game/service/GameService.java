@@ -38,7 +38,7 @@ public class GameService {
     private final UserSolvedProblemRepository userSolvedProblemRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final WebSocketNotificationService webSocketNotificationService;
-    private final RoomService roomService;
+    // private final RoomService roomService;
 
     /**
      * 게임 시작
@@ -567,6 +567,7 @@ public class GameService {
             room.getPlayers().remove(userId);
             room.getPlayerOrder().remove(userId);
             roomRepository.removeUserRoom(userId);
+            roomRepository.save(room);
 
             // UserSolvedProblem 저장 (출제자 이탈로 인한 종료 - 승자 없음)
             saveUserSolvedProblems(room, game, null, false);
@@ -594,7 +595,13 @@ public class GameService {
 
         // 참가자를 리스트에서 제거하고, 턴을 재계산함
         game.removePlayerFromTurn(userId);
-        log.info("참가자 목록 에서 제거 : players={}, size={}", game.getPlayers().values(), game.getPlayers().size());
+        log.info("참가자 목록에서 제거 : players={}, size={}", game.getPlayers().values(), game.getPlayers().size());
+
+        // 참가자를 방에서 제거
+        room.getPlayers().remove(userId);
+        room.getPlayerOrder().remove(userId);
+        roomRepository.removeUserRoom(userId);
+        roomRepository.save(room);
 
         // 참가자 목록 변경 이벤트 발행
         eventPublisher.publishEvent(PlayersUpdatedEvent.builder()
@@ -623,6 +630,7 @@ public class GameService {
         }
     }
 
+    // 여기서 게임 종료되고 나서 대기방 전체에 누구 나갔다고 알림 보내는 코드가 있는지??
     private void deleteGameInfo(Long roomId) {
         Room room = roomRepository.findById(roomId);
         Game game = room.getCurrentGame();
@@ -631,7 +639,7 @@ public class GameService {
                 roomId, room.getHostId(), room.getPlayers().keySet());
 
         // 게임에서 대기방으로 참가자 정보 복원
-        if (game != null && !game.getPlayers().isEmpty()) {
+        if (game != null && !game.getPlayers().isEmpty()) { // todo: 방장만 남은 경우 체크
             // 게임 참가자들을 room으로 복원 (게임 중 나간 참가자 제외)
             for (Player gamePlayer : game.getPlayers().values()) {
                 // room에 해당 플레이어가 없으면 추가 (게임 도중 연결이 끊어졌을 수도 있음)
@@ -690,9 +698,12 @@ public class GameService {
         RoomResponse roomResponse = RoomResponse.from(room, false);
         webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "GAME_TO_WAITING", roomResponse);
 
+        // todo: 로비에 방상태 변경 알림
+/*
         // 로비에 방 상태 변경 알림 전송 (게임 → 대기방)
         RoomListResponse lobbyResponse = roomService.getRooms(new com.ssafy.backend.room.dto.request.RoomListRequest());
         webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", lobbyResponse);
+*/
 
         log.info("게임 종료 및 대기방 복귀 완료: roomId={}, hostId={}, playerCount={}",
                 roomId, room.getHostId(), room.getPlayers().size());

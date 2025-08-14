@@ -16,6 +16,14 @@ public class LeaveRoomResult {
     private boolean hostChanged; // 방장이 변경되었는지 여부
     private Player newHost; // 새로운 방장 정보 (방장 변경시에만)
     private Long leavingUserId; // 나간 사용자 ID
+    private boolean isInGame; // 게임중 여부
+
+    // 게임 중에 나간 경우
+    public static LeaveRoomResult inGameLeaved() {
+        return LeaveRoomResult.builder()
+                .isInGame(true)
+                .build();
+    }
 
 
     // 방이 삭제된 경우(마지막 사람이 나감)

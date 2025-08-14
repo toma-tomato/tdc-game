@@ -49,7 +49,7 @@ public class RoomEventListener {
             webSocketNotificationService.sendToUser(event.getHostId(), "/queue/room", "ROOM_TIMEOUT", "시간 초과로 방에서 강퇴되었습니다.");
 
             // 방장 강퇴 로직 호출
-            LeaveRoomResult result = roomService.leaveRoom(event.getRoomId(), event.getHostId());
+            LeaveRoomResult result = roomService.leaveRoom(event.getRoomId(), event.getHostId(), null);
 
             // 강퇴 후 타이머 삭제
             roomTimerService.cancelRoomTimer(event.getRoomId());

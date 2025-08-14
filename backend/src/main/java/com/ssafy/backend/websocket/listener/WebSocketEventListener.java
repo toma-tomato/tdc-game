@@ -82,7 +82,7 @@ public class WebSocketEventListener {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
         Long userId = (Long) accessor.getSessionAttributes().get("userId");
         String nickname = (String) accessor.getSessionAttributes().get("nickname");
-
+        log.info("웹 소켓  DISCONNECT: {}, {}", userId, nickname);
         if (userId != null) {
             Long currentRoomId = roomRepository.getCurrentRoom(userId);
             if (currentRoomId != null) {
@@ -90,14 +90,17 @@ public class WebSocketEventListener {
                 Room room = roomRepository.findById(currentRoomId);
                 if (room != null) {
                     Game game = room.getCurrentGame();
+                    log.info("웹소켓 튕김");
+                    log.info("room.getState()= {}, hostId={}, userId={}, user={}", room.getState(), room.getHostId(), userId, game.getPlayers().get(userId));
                     if (game != null && room.getState() == RoomState.PLAYING && (room.getHostId().equals(userId) || game.getPlayers().get(userId) != null)) {
                         gameService.handlePlayerDisconnect(userId, currentRoomId, nickname, false);
+
                         return;
                     }
                 }
 
                 try {
-                    LeaveRoomResult result = roomService.leaveRoom(currentRoomId, userId);
+                    LeaveRoomResult result = roomService.leaveRoom(currentRoomId, userId, null);
                     
                     // 실제로 방에서 나간 경우에만 PLAYER_LEAVING 이벤트 전송 (중복 방지)
                     if (!result.isRoomDeleted()) {
