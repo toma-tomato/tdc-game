@@ -13,7 +13,6 @@ import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.repository.UserRepository;
 import com.ssafy.backend.repository.UserSolvedProblemRepository;
-import com.ssafy.backend.room.dto.request.RoomListRequest;
 import com.ssafy.backend.room.dto.response.PlayerResponse;
 import com.ssafy.backend.room.dto.response.RoomListResponse;
 import com.ssafy.backend.room.dto.response.RoomResponse;
@@ -77,7 +76,7 @@ public class GameService {
         try {
             // 게임 객체 생성 및 초기화
             Game game = new Game(room.getPlayerOrder(), room.getPlayers(), userId);
-            room.setCurrentGame(game); // todo; 방장은 어디감요? -> 같이 관리?
+            room.setCurrentGame(game);
 
             // 최종 상태로 변경 (STARTING -> PLAYING)
             room.setState(RoomState.PLAYING);
@@ -126,7 +125,7 @@ public class GameService {
         return ValidationResultDto.valid();
     }
 
-    private GameInfoResponseDto createGameInfoDto(Room room, Game game) { // todo; 문제 정보도 보내야 하는지?
+    private GameInfoResponseDto createGameInfoDto(Room room, Game game) {
         return GameInfoResponseDto.builder()
                 .roomId(room.getRoomId())
                 .roomState(room.getState())
@@ -138,10 +137,11 @@ public class GameService {
                         GameInfoResponseDto.CurrentTurn.builder()
                                 .questionerId(game.getCurrentQuestionerId())
                                 .nickname(game.getPlayers().get(game.getCurrentQuestionerId()).getNickname())
-                                .turnIndex(game.getCurrentTurnIndex()).build()) // todo; host 정보 추가
+                                .turnIndex(game.getCurrentTurnIndex()).build())
                 .players(
                         new ArrayList<>(game.getPlayers().values())
                 )
+                .turnOrder(game.getTurnOrder())
                 .build();
     }
 
@@ -590,6 +590,7 @@ public class GameService {
                 .roomId(roomId)
                 .leaveDto(LeaveDto.builder().userId(userId).nickname(nickname).build())
                 .players(new ArrayList<>(game.getPlayers().values()))
+                .turnOrder(game.getTurnOrder())
                 .isForce(isForce).build());
 
         // 참가자가 없으면 게임 종료
@@ -637,17 +638,17 @@ public class GameService {
                 // 첫 번째 참가자를 새 방장으로 설정
                 Long newHostId = room.getPlayers().keySet().iterator().next();
                 room.setHostId(newHostId);
-                
+
                 Player newHost = room.getPlayers().get(newHostId);
                 newHost.setRole(PlayerRole.HOST);
                 newHost.setReadyState(ReadyState.READY);
-                
+
                 log.info("새 방장 설정: roomId={}, newHostId={}", roomId, newHostId);
-                
+
                 // 새 방장 알림 전송
                 PlayerResponse newHostResponse = PlayerResponse.from(newHost);
                 webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "HOST_CHANGED", newHostResponse);
-                
+
                 // 새 방장에게 방장 화면 전환 알림
                 RoomResponse hostRoomResponse = RoomResponse.from(room, true);
                 webSocketNotificationService.sendToUser(newHostId, "/queue/room", "ROOM_UPDATED", hostRoomResponse);
@@ -673,16 +674,16 @@ public class GameService {
 
         // 저장
         roomRepository.save(room);
-        
+
         // 대기방 복귀 알림 전송
         RoomResponse roomResponse = RoomResponse.from(room, false);
         webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "GAME_TO_WAITING", roomResponse);
-        
+
         // 로비에 방 상태 변경 알림 전송 (게임 → 대기방)
         RoomListResponse lobbyResponse = roomService.getRooms(new com.ssafy.backend.room.dto.request.RoomListRequest());
         webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", lobbyResponse);
-        
-        log.info("게임 종료 및 대기방 복귀 완료: roomId={}, hostId={}, playerCount={}", 
+
+        log.info("게임 종료 및 대기방 복귀 완료: roomId={}, hostId={}, playerCount={}",
                 roomId, room.getHostId(), room.getPlayers().size());
     }
 

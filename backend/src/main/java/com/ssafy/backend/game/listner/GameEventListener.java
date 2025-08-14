@@ -96,7 +96,7 @@ public class GameEventListener {
                 event.getLeaveDto()
         );
 
-        // 참가자 리스트 broadcast
+        // 참가자 리스트 broadcast -> turnOrder도 추가
         webSocketNotificationService.sendToTopic(
                 "/topic/games/" + event.getRoomId(),
                 "PLAYERS",

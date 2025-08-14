@@ -12,6 +12,7 @@ public class PlayersUpdatedEvent {
     private Long roomId;
     private LeaveDto leaveDto;
     private List<Player> players;
+    private List<Long> turnOrder;
     private Boolean isForce;
 
     // 웹소켓 응답용
@@ -20,6 +21,7 @@ public class PlayersUpdatedEvent {
                 .roomId(event.getRoomId())
                 .leaveDto(event.getLeaveDto())
                 .players(event.getPlayers())
+                .turnOrder(event.getTurnOrder())
                 .build();
     }
 }
