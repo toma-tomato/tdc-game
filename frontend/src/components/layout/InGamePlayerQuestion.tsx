@@ -94,8 +94,13 @@ const InGamePlayerQuestion = () => {
       return;
     }
 
-    console.log("방장 타이머 시간 초과 - 자동 턴 패스");
-    sendHostTimeout(roomId);
+    // 플레이어가 질문할 차례에 방장의 타이머가 만료된 경우,
+    // 실제 턴 패스는 플레이어 클라이언트에서 처리하므로 방장은 아무것도 하지 않음.
+    // 방장은 자신의 답변/판정 차례에만 타임아웃 책임을 가짐.
+    if (currentQuestion) {
+      console.log("방장 타이머 시간 초과 - 자동 턴 패스");
+      sendHostTimeout(roomId);
+    }
   }, [roomId, currentQuestion]);
 
   return (
