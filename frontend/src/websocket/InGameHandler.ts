@@ -6,6 +6,7 @@ import { type WebsocketResponse } from "@/types/game/game";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import { track } from "@amplitude/analytics-browser";
 import { leaveRoom, joinLobby } from "./subscription";
+import { Navigate } from "react-router-dom";
 
 const { addChatting, updateRoomStatus, setRoom, leavePlayer } =
   useRoomStore.getState();
@@ -135,11 +136,43 @@ export function onRoom(response: WebsocketResponse) {
     }
 
     // 게임 종료
-    case "END_GAME":
-      console.log("🎮 END_GAME 이벤트 수신:", payload);
-      console.log("🎮 endReason:", payload.endReason);
-
+    case "END_GAME": {
+      const myUserId = useUserStore.getState().userId;
+      const roomId = useRoomStore.getState().roomId;
       openAnswer(payload.problem.answer);
+
+      // 방장이 퇴장한 경우
+      if (payload.endReason === "LEAVE_HOST") {
+        const hostId = useRoomStore.getState().hostId;
+
+        updateRoomStatus("WAITING");
+        leavePlayer(hostId);
+        gameOver(
+          payload.endReason,
+          payload.winnerInfo?.winnerId ?? 0,
+          payload.winnerInfo?.nickname ?? "",
+          payload.problem?.guess ?? "",
+          payload.totalQuestionCount ?? 0,
+          payload.playTime ?? ""
+        );
+
+        if (myUserId === hostId) {
+          const { resetRoom } = useRoomStore.getState();
+          const { resetProblem } = useProblemStore.getState();
+          const { clearGameData } = useGameStore.getState();
+
+          // 방 / 게임 데이터 정리
+          resetRoom();
+          resetProblem();
+          clearGameData();
+
+          // 웹소켓 구독 정리
+          leaveRoom(roomId);
+          joinLobby();
+
+          window.location.replace("/lobby");
+        }
+      }
 
       // endReason을 확인해서 정답 횟수 소진인 경우 별도 처리
       if (payload.endReason === "EXHAUSTED_ATTEMPTS") {
@@ -197,6 +230,7 @@ export function onRoom(response: WebsocketResponse) {
         );
       }
       break;
+    }
 
     // 방장 변경 (게임 중)
     case "HOST_CHANGED": {
