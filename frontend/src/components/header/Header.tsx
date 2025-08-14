@@ -31,7 +31,7 @@ const Header = () => {
   };
 
   const handleNavigateToRankings = () => {
-    // 🎯 랭킹 페이지 접근 추적
+    // 랭킹 페이지 접근 추적
     track("page_viewed", {
       page_name: "rankings",
       previous_page: location.pathname.replace("/", "") || "main",
@@ -54,7 +54,7 @@ const Header = () => {
   };
 
   const handleNavigateToProfile = () => {
-    // 🎯 프로필 페이지 접근 추적
+    // 프로필 페이지 접근 추적
     track("page_viewed", {
       page_name: "profile",
       previous_page: location.pathname.replace("/", "") || "main",
@@ -63,6 +63,18 @@ const Header = () => {
     });
 
     navigate("/profile");
+  };
+
+  const handleNavigateToTutorial = () => {
+    // 튜토리얼 페이지 접근 추적
+    track("page_viewed", {
+      page_name: "tutorial",
+      previous_page: location.pathname.replace("/", "") || "main",
+      access_method: "header_navigation",
+      timestamp: getKoreanTimestamp(),
+    });
+
+    navigate("/tutorial");
   };
 
   return (
@@ -101,6 +113,13 @@ const Header = () => {
           // className={`${location.pathname === "/" ? "text-3xl" : ""}`}
         >
           오늘의 사건 의뢰
+        </button>
+        <span>|</span>
+        <button
+          onClick={handleNavigateToTutorial}
+          className={`${location.pathname === "/tutorial" ? "text-3xl" : ""}`}
+        >
+          게임 방법
         </button>
       </div>
 
