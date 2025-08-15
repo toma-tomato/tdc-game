@@ -57,7 +57,7 @@ public class AuthService {
         // User 생성시 Builder 패턴 사용
         User user = User.builder()
                 .socialId(socialId)
-                .provider(SocialProvider.GOOGLE)
+                .provider(SocialProvider.google)
                 .nickname(nickname)
                 .createdAt(LocalDateTime.now())
                 .deleted(false)
