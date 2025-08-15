@@ -4,7 +4,7 @@ import AnswerList from "../chat/AnswerList";
 
 const TodaySingleGameLog = () => {
   return (
-    <Card className="bg-white rounded-xl border border-white/10 h-[500px] px-6">
+    <Card className="bg-white rounded-xl border border-white/10 h-[400px] px-6">
       <CardTitle className="flex-1 min-h-0">
         <div className="flex gap-4">
           {/* 왼쪽 1/2: 질문 Record */}

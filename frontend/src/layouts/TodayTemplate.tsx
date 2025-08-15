@@ -4,20 +4,16 @@ import { ScrollArea } from "@radix-ui/react-scroll-area";
 
 function TodayTemplate() {
   return (
-    <div className="max-w-[1000px] gap-4 mx-auto">
-      <div className="flex flex-row items-center relative z-10 mb-4">
-        {/* 제목 영역 */}
-        <div className="flex-shrink-0 w-[12ch] flex items-center justify-center">
-          <h3 className="text-pc-title-sm font-semibold text-gray font-ownglyph truncate text-center">
-            사건 제목
-          </h3>
-        </div>
-        {/* 본문 영역 */}
+    <div className="max-w-[960px] gap-4 mx-auto">
+      <div className="h-[248px] flex flex-col justify-center relative z-10">
+        <h3 className="text-pc-title-md font-semibold text-gray mb-2 text-center font-ownglyph">
+          사건 제목
+        </h3>
         <ScrollArea
-          className="flex-1 bg-white/5 rounded-lg p-2 border border-white/10 h-[80px] text-pc-body-sm"
+          className="bg-white/5 rounded-lg p-2 border border-white/10 max-w-[600px] mx-auto relative overflow-hidden h-[120px] text-pc-body-sm"
           type="always"
         >
-          <p className="text-base text-pc-body-md text-gray-800 text-center leading-relaxed whitespace-pre-wrap break-words tracking-wide">
+          <p className="text-base text-pc-body-md text-gray-800 text-center leading-relaxed whitespace-pre-wrap break-words relative z-10 tracking-wide">
             넣습니다 방학이나 28일 너가 산업은 하다 사람만 있다. 말하여 나는
             담보한 주인공의 같자 얻기 운영된, 나만 못하다. 총리실이 영역도
             보고서요 서게 차린 녹이다. 오염시키게 저만치, 사회적 산업에서 조각의
