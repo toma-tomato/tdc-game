@@ -22,7 +22,18 @@ const AnswerAssessButtonGroup = ({
   const gameHistory = useGameStore((state) => state.gameHistory);
 
   const handleJudgement = (isCorrect: boolean) => {
-    if (question.status !== AnswerStatus.PENDING) return;
+    if (question.status !== AnswerStatus.PENDING) {
+      console.log("정답 시도가 이미 처리되었음:", question);
+      return;
+    }
+
+    console.log("정답 판정 요청:", {
+      roomId,
+      playerId: question.playerId,
+      guess: question.content,
+      isCorrect,
+      questionStatus: question.status
+    });
 
     const totalQuestions = gameHistory.filter(
       (h) => h.type === "QUESTION"
@@ -39,7 +50,8 @@ const AnswerAssessButtonGroup = ({
     const answerType = isCorrect
       ? AnswerStatus.CORRECT
       : AnswerStatus.INCORRECT;
-    sendJudgement(roomId, question.id, question.content, answerType);
+    
+    sendJudgement(roomId, question.playerId, question.content, answerType);
   };
 
   const buttons: PlayAction[] = [
@@ -64,7 +76,7 @@ const AnswerAssessButtonGroup = ({
         <Button
           key={index}
           variant="outline"
-          className={`flex-1 h-12 text-pc-title-lg font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
+          className={`flex-1 h-12 text-xl font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm ${buttonStyles[index]}`}
           onClick={keys.onClick}
         >
           {keys.buttonLabel}

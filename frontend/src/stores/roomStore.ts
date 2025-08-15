@@ -28,7 +28,7 @@ const useRoomStore = create<RoomStoreType>()(
 
         track("room_joined", {
           // room_age_minutes: 0, 실제 방 생성 시간으로 교체하면 주석 해제하기
-          player_position: roomData.participants.length,
+          player_position: roomData.participants?.length || roomData.players?.length || 0,
           room_has_problem: hasProblem,
           room_id: roomData.roomId,
           max_players: roomData.maxPlayers,
@@ -44,7 +44,7 @@ const useRoomStore = create<RoomStoreType>()(
           maxPlayers: roomData.maxPlayers,
           numPlayers: roomData.numPlayers,
           hostId: roomData.hostId,
-          players: uniqById(roomData.participants), // ✅ 스냅샷은 항상 덮어쓰기
+          players: uniqById(roomData.participants || roomData.players || []), // ✅ 스냅샷은 항상 덮어쓰기
           timeLimit: roomData.timeLimit,
           roomEntryTime: Date.now(),
         }));
@@ -117,7 +117,7 @@ const useRoomStore = create<RoomStoreType>()(
         })),
 
       // 채팅 내역 추가
-    addChatting: (username, content, timestamp) =>
+    addChatting: (username, content, timestamp, type, status) =>
       set((state) => {
         const last = state.chattings[state.chattings.length - 1];
         if (last && last.user === username && last.content === content) {
@@ -129,6 +129,8 @@ const useRoomStore = create<RoomStoreType>()(
           user: username,
           content,
           timestamp,
+          type,
+          status,
         };
 
         return {

@@ -7,7 +7,7 @@ import {
   CircleMinus,
   MessageCircleWarning,
   Star,
-  OctagonX,
+  X,
 } from "lucide-react";
 
 interface HistoryItemProps {
@@ -35,11 +35,14 @@ const messageStyle = (msg: Interaction) => {
     case AnswerStatus.INCORRECT:
       return {
         icon: isQuestion ? (
-          <CircleX className="stroke-red-600" />
+          <CircleX className="stroke-red-400" />
         ) : (
-          <OctagonX className="stroke-red-600" strokeWidth={3} />
+          <X className="stroke-orange-600" strokeWidth={3} />
         ),
-        className: "bg-red-50 border-red-300",
+        className: isQuestion
+          ? "bg-red-50 border-red-300"
+          : "bg-orange-50 border-orange-300",
+        extraText: isQuestion ? null : "오답!",
       };
 
     case AnswerStatus.IRRELEVANT:
@@ -69,12 +72,32 @@ const messageStyle = (msg: Interaction) => {
 };
 
 const HistoryItem = ({ History }: HistoryItemProps) => {
-  const { icon, className } = messageStyle(History);
+  const { icon, className, extraText } = messageStyle(History);
+  const isAnswer = History.type !== "QUESTION";
 
   return (
-    <Alert className={`p-4 flex flex-row items-center ${className}`}>
-      <div className="shrink-0">{icon}</div>
-      <AlertTitle className="text-[18px] pl-4">{History.content}</AlertTitle>
+    <Alert className={`p-4 ${className}`}>
+      {icon}
+      {isAnswer && extraText ? (
+        // 정답 제출일 때: 아이콘과 extraText를 첫 줄에, 내용을 두 번째 줄에
+        <>
+          <div className="flex items-center gap-2">
+            {extraText && (
+              <span className="text-orange-600 text-sm font-medium whitespace-nowrap">
+                {extraText}
+              </span>
+            )}
+          </div>
+          <AlertTitle className="text-base leading-relaxed line-clamp-none whitespace-pre-wrap break-words min-w-0 [overflow-wrap:anywhere] [word-break:break-word] col-start-2">
+            {History.content}
+          </AlertTitle>
+        </>
+      ) : (
+        // 일반 질문일 때: 기존처럼 아이콘과 내용이 같은 줄에
+        <AlertTitle className="text-base leading-relaxed line-clamp-none whitespace-pre-wrap break-words min-w-0 [overflow-wrap:anywhere] [word-break:break-word]">
+          {History.content}
+        </AlertTitle>
+      )}
     </Alert>
   );
 };

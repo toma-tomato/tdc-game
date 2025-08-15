@@ -98,8 +98,9 @@ const ProblemDrawer = ({
           {triggerText}
         </Button>
       </DrawerTrigger>
-      <DrawerContent className="h-[90%] px-6 py-4">
-        <DrawerHeader className="flex flex-row justify-between text-center">
+
+      <DrawerContent className="h-[80vh] px-0 sm:px-6 flex flex-col">
+        <DrawerHeader className="flex flex-row items-center justify-between pb-2 shrink-0 px-6">
           <DrawerTitle className="text-xl">{dialogTitle}</DrawerTitle>
           <DrawerClose>
             <Button
@@ -112,31 +113,30 @@ const ProblemDrawer = ({
           </DrawerClose>
         </DrawerHeader>
 
-        <Tabs defaultValue="ORIGINAL" className="mt-4 w-full h-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="ORIGINAL">기존 사건</TabsTrigger>
-            <TabsTrigger value="CUSTOM">새로운 사건</TabsTrigger>
-          </TabsList>
+        <div className="flex-1 min-h-0 flex flex-col px-6">
+          <Tabs defaultValue="ORIGINAL" className="flex-1 min-h-0 flex flex-col w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-4 shrink-0">
+              <TabsTrigger value="ORIGINAL">기존 사건</TabsTrigger>
+              <TabsTrigger value="CUSTOM">새로운 사건</TabsTrigger>
+            </TabsList>
 
-          {/* 기존 사건 탭 */}
-          <TabsContent value="ORIGINAL" className="h-full mt-4">
-            <div className="flex h-full gap-4">
-              <ExistingProblemList onSelect={handleSelect} />
-              <ProblemDetail
-                problem={selectedProblem}
-                onConfirm={handleConfirmExistingSelection}
-              />
-            </div>
-          </TabsContent>
+            {/* 기존 사건 탭 */}
+            <TabsContent value="ORIGINAL" className="flex-1 min-h-0 overflow-hidden">
+              <div className="flex h-full gap-4">
+                <ExistingProblemList onSelect={handleSelect} />
+                <ProblemDetail
+                  problem={selectedProblem}
+                  onConfirm={handleConfirmExistingSelection}
+                />
+              </div>
+            </TabsContent>
 
-          {/* 새로운 사건 탭 */}
-          <TabsContent
-            value="CUSTOM"
-            className="pt-4 space-y-4 h-full overflow-y-auto"
-          >
-            <CustomProblemForm onSubmit={handleCustomSubmit} />
-          </TabsContent>
-        </Tabs>
+            {/* 새로운 사건 탭 */}
+            <TabsContent value="CUSTOM" className="flex-1 min-h-0 overflow-hidden">
+              <CustomProblemForm onSubmit={handleCustomSubmit} />
+            </TabsContent>
+          </Tabs>
+        </div>
       </DrawerContent>
     </Drawer>
   );

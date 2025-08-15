@@ -1,8 +1,11 @@
 package com.ssafy.backend.ranking.service;
 
+import com.ssafy.backend.entity.User;
 import com.ssafy.backend.ranking.dto.RankingItem;
 import com.ssafy.backend.ranking.dto.RankingResponse;
+import com.ssafy.backend.ranking.dto.UserRankingResponse;
 import com.ssafy.backend.repository.ProblemRepositoryCustom;
+import com.ssafy.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,6 +22,7 @@ import java.util.Comparator;
 public class RankingService {
 
     private final ProblemRepositoryCustom problemRepositoryCustom;
+    private final UserRepository userRepository;
 
     /**
      * DB에서 랭킹 계산 (Redis 캐시 미스시 사용)
@@ -88,6 +92,23 @@ public class RankingService {
         return RankingResponse.builder()
                 .ranking(ranking)
                 .totalCount(ranking.size())
+                .lastUpdated(LocalDateTime.now())
+                .build();
+    }
+
+    public List<UserRankingResponse.UserRankingItem> calculateUserRankingFromDB() {
+        List<User> users = userRepository.findTop10ByOrderByTotalGamesDesc();
+        return users.stream()
+                .map(u -> UserRankingResponse.UserRankingItem.builder()
+                        .nickname(u.getNickname())
+                        .totalGame(u.getTotalGames() == null ? 0L : u.getTotalGames().longValue())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    public UserRankingResponse buildUserRankingResponse(List<UserRankingResponse.UserRankingItem> items) {
+        return UserRankingResponse.builder()
+                .ranking(items)
                 .lastUpdated(LocalDateTime.now())
                 .build();
     }

@@ -49,8 +49,16 @@ const useLobbyStore = create<LobbyStoreType>()((set, get) => ({
   refreshTimeoutCancel: null,
 
   getRoomList: (rooms, totalPages = 1, currentPage = 1) => {
-    // 기존 타임아웃들 취소
     const state = get();
+    
+    // 동일한 데이터인지 체크하여 불필요한 업데이트 방지
+    if (JSON.stringify(state.roomList) === JSON.stringify(rooms) && 
+        state.currentPage === currentPage && 
+        state.totalPages === totalPages) {
+      return;
+    }
+    
+    // 기존 타임아웃들 취소
     if (state.loadingTimeoutCancel) {
       state.loadingTimeoutCancel();
     }
