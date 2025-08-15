@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useEffect } from "react";
 import TutorialStep from "@/components/tutorial/TutorialStep";
 import { Button } from "../ui/button";
 import { Link } from "react-router-dom";
@@ -17,6 +18,16 @@ import RankingImage from "@/assets/tutorial/07_ranking.png";
 
 // 섹션 컨테이너(한 화면씩 스냅)
 export default function TutorialSnapMotionPage() {
+  // 컴포넌트 마운트 시 body 스크롤 막기
+  useEffect(() => {
+    document.body.classList.add("no-scroll");
+
+    // 컴포넌트 언마운트 시 클래스 제거
+    return () => {
+      document.body.classList.remove("no-scroll");
+    };
+  }, []);
+
   return (
     <div
       className="h-screen overflow-y-scroll snap-y snap-mandatory hide-scrollbar bg-gradient-to-b from-primary to-secondary"
