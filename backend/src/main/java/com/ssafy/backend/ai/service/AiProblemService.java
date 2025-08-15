@@ -3,10 +3,16 @@ package com.ssafy.backend.ai.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.backend.ai.dto.request.AiProblemRequestDto;
+import com.ssafy.backend.ai.dto.request.AnswerCheckRequestDto;
 import com.ssafy.backend.ai.dto.request.GmsApiRequestDto;
+import com.ssafy.backend.ai.dto.request.QuestionRequestDto;
 import com.ssafy.backend.ai.dto.response.AiProblemResponseDto;
+import com.ssafy.backend.ai.dto.response.AnswerCheckResponseDto;
 import com.ssafy.backend.ai.dto.response.GmsApiResponseDto;
+import com.ssafy.backend.ai.dto.response.QuestionResponseDto;
+import com.ssafy.backend.entity.Problem;
 import com.ssafy.backend.memory.type.Difficulty;
+import com.ssafy.backend.repository.ProblemRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +27,7 @@ public class AiProblemService {
 
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
+    private final ProblemRepository problemRepository;
 
     @Value("${gms.api.key}")
     private String apiKey;
@@ -125,5 +132,120 @@ public class AiProblemService {
             log.error("AI 응답 파싱 실패: {}", e.getMessage(), e);
             throw new RuntimeException("AI 응답을 파싱하는 중 오류가 발생했습니다.");
         }
+    }
+
+    public QuestionResponseDto processQuestion(QuestionRequestDto request) {
+        try {
+            log.info("질문 처리 시작 - problemId: {}, userQuestion: {}", request.getProblemId(), request.getUserQuestion());
+            
+            Problem problem = problemRepository.findById(request.getProblemId())
+                    .orElseThrow(() -> new RuntimeException("문제를 찾을 수 없습니다."));
+            
+            log.info("문제 조회 완료 - title: {}, content: {}", problem.getTitle(), problem.getContent());
+            
+            String prompt = createQuestionPrompt(problem.getContent(), problem.getAnswer(), request.getUserQuestion());
+            log.debug("생성된 프롬프트: {}", prompt);
+            
+            GmsApiRequestDto gmsRequest = createQuestionGmsRequest(prompt);
+            GmsApiResponseDto gmsResponse = callGmsApi(gmsRequest);
+            
+            String response = gmsResponse.getChoices().get(0).getMessage().getContent().trim();
+            log.info("AI 응답 원문: {}", response);
+            
+            // "예", "아니오", "상관없음" 중 하나를 추출
+            String finalResponse;
+            if (response.contains("예")) {
+                finalResponse = "예";
+            } else if (response.contains("아니오")) {
+                finalResponse = "아니오";
+            } else {
+                finalResponse = "상관없음";
+            }
+            
+            log.info("최종 응답: {}", finalResponse);
+            return new QuestionResponseDto(finalResponse);
+            
+        } catch (Exception e) {
+            log.error("질문 처리 실패: {}", e.getMessage(), e);
+            throw new RuntimeException("질문 처리 중 오류가 발생했습니다.");
+        }
+    }
+
+    public AnswerCheckResponseDto checkAnswer(AnswerCheckRequestDto request) {
+        try {
+            log.info("정답 체크 시작 - problemId: {}, userAnswer: {}", request.getProblemId(), request.getUserAnswer());
+            
+            Problem problem = problemRepository.findById(request.getProblemId())
+                    .orElseThrow(() -> new RuntimeException("문제를 찾을 수 없습니다."));
+
+            log.info("정답 조회 완료 - answer: {}", problem.getAnswer());
+            
+            String prompt = createAnswerCheckPrompt(problem.getAnswer(), request.getUserAnswer());
+            log.debug("생성된 프롬프트: {}", prompt);
+            
+            GmsApiRequestDto gmsRequest = createAnswerCheckGmsRequest(prompt);
+            GmsApiResponseDto gmsResponse = callGmsApi(gmsRequest);
+            
+            String content = gmsResponse.getChoices().get(0).getMessage().getContent();
+            log.info("AI 응답 원문: {}", content);
+            
+            // JSON 파싱
+            JsonNode jsonNode = objectMapper.readTree(content.trim());
+            int score = jsonNode.get("score").asInt();
+            boolean isCorrect = jsonNode.get("is_correct").asBoolean();
+            
+            String message = isCorrect ? "맞습니다" : "틀렸습니다";
+            
+            log.info("정답 체크 결과 - score: {}, isCorrect: {}, message: {}", score, isCorrect, message);
+            
+            return new AnswerCheckResponseDto(score, isCorrect, message);
+            
+        } catch (Exception e) {
+            log.error("정답 체크 실패: {}", e.getMessage(), e);
+            throw new RuntimeException("정답 체크 중 오류가 발생했습니다.");
+        }
+    }
+
+    private String createQuestionPrompt(String problem, String answer, String userQuestion) {
+        return String.format(
+                "역할: 바다거북수프 게임의 출제자\n" +
+                "문제: %s\n" +
+                "정답: %s\n\n" +
+                "사용자 질문: %s\n\n" +
+                "다음 중 하나로만 답변:\n" +
+                "- \"예\" (질문이 정답과 직접적으로 관련되고 맞는 경우)\n" +
+                "- \"아니오\" (질문이 틀렸거나 관련 없는 경우)\n" +
+                "- \"상관없음\" (정답과 무관한 질문인 경우)",
+                problem, answer, userQuestion
+        );
+    }
+
+    private String createAnswerCheckPrompt(String correctAnswer, String userAnswer) {
+        return String.format(
+                "정답: %s\n" +
+                "사용자 답변: %s\n\n" +
+                "두 답변의 의미가 같은지 판단하고 유사도를 0-100으로 점수화하세요.\n" +
+                "80점 이상이면 정답으로 인정합니다.\n\n" +
+                "응답 형식: {\"score\": 85, \"is_correct\": true}",
+                correctAnswer, userAnswer
+        );
+    }
+
+    private GmsApiRequestDto createQuestionGmsRequest(String prompt) {
+        GmsApiRequestDto.Message systemMessage = new GmsApiRequestDto.Message("system",
+                "당신은 바다거북수프 게임의 출제자입니다. " +
+                "사용자의 질문에 대해 정확히 '예', '아니오', '상관없음' 중 하나로만 답변하세요.");
+        GmsApiRequestDto.Message userMessage = new GmsApiRequestDto.Message("user", prompt);
+
+        return new GmsApiRequestDto(model, List.of(systemMessage, userMessage), 50, 0.1);
+    }
+
+    private GmsApiRequestDto createAnswerCheckGmsRequest(String prompt) {
+        GmsApiRequestDto.Message systemMessage = new GmsApiRequestDto.Message("system",
+                "당신은 정답의 유사도를 판단하는 전문가입니다. " +
+                "두 답변의 의미적 유사도를 정확히 판단하고 JSON 형식으로 응답하세요.");
+        GmsApiRequestDto.Message userMessage = new GmsApiRequestDto.Message("user", prompt);
+
+        return new GmsApiRequestDto(model, List.of(systemMessage, userMessage), 100, 0.1);
     }
 }
