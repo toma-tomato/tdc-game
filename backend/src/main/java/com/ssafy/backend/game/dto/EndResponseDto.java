@@ -15,6 +15,8 @@ public class EndResponseDto {
     private int totalQuestionCount;
     @Setter
     private String playTime;
+    private Boolean isForce;
+    private Long userId;
 
     @Getter
     @Builder
@@ -49,7 +51,7 @@ public class EndResponseDto {
 
     // 이벤트용 (roomId 포함)
     public static EndResponseDto createEvent(Long roomId, Problem problem, Integer remainingQuestions,
-                                             String endReason, Long senderId, String senderNickname, String guess) {
+                                             String endReason, Long senderId, String senderNickname, String guess, Boolean isForce, Long userId) {
         return EndResponseDto.builder()
                 .roomId(roomId)
                 .endReason(endReason)
@@ -64,6 +66,8 @@ public class EndResponseDto {
                         .answer(problem.getAnswer())
                         .build())
                 .totalQuestionCount(30 - remainingQuestions)
+                .isForce(isForce)
+                .userId(userId)
                 .build();
     }
 }

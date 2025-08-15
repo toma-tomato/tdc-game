@@ -6,8 +6,10 @@ import com.ssafy.backend.memory.Game;
 import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.memory.repository.RoomRepository;
 import com.ssafy.backend.memory.type.RoomState;
+import com.ssafy.backend.room.dto.request.RoomListRequest;
 import com.ssafy.backend.room.dto.response.LeaveRoomResult;
 import com.ssafy.backend.room.dto.response.PlayerResponse;
+import com.ssafy.backend.room.dto.response.RoomListResponse;
 import com.ssafy.backend.room.dto.response.RoomResponse;
 import com.ssafy.backend.room.service.RoomService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
@@ -89,16 +91,20 @@ public class WebSocketEventListener {
                 if (room != null) {
                     Game game = room.getCurrentGame();
                     if (game != null && room.getState() == RoomState.PLAYING && (room.getHostId().equals(userId) || game.getPlayers().get(userId) != null)) {
-                        gameService.handlePlayerDisconnect(userId, currentRoomId, nickname);
+                        gameService.handlePlayerDisconnect(userId, currentRoomId, nickname, false);
                         return;
                     }
                 }
 
                 try {
-                    // 나간 참가자 ID 먼저 전송
-                    webSocketNotificationService.sendToTopic("/topic/room/" + currentRoomId, "PLAYER_LEAVING", userId);
-
                     LeaveRoomResult result = roomService.leaveRoom(currentRoomId, userId);
+                    
+                    // 실제로 방에서 나간 경우에만 PLAYER_LEAVING 이벤트 전송 (중복 방지)
+                    if (!result.isRoomDeleted()) {
+                        webSocketNotificationService.sendToTopic("/topic/room/" + currentRoomId, "PLAYER_LEAVING", userId);
+                    } else {
+                        log.debug("중복 요청으로 인한 PLAYER_LEAVING 이벤트 생략: userId={}, roomId={}", userId, currentRoomId);
+                    }
 
                     // 결과에 따라 적절한 알림 전송
                     Long leavingUserId = result.getLeavingUserId();
@@ -107,13 +113,18 @@ public class WebSocketEventListener {
                         // 방이 삭제된 경우
                         log.info("연결 해제로 인한 방 삭제: roomId={}, lastUser={}", currentRoomId, leavingUserId);
                     } else if (result.isHostChanged()) {
-                        // 방장이 변경된 경우
+                        // 룸 업데이트
                         PlayerResponse newHostResponse = PlayerResponse.from(result.getNewHost());
                         webSocketNotificationService.sendToTopic("/topic/room/" + currentRoomId, "HOST_CHANGED", newHostResponse);
 
-                        // 로비 업데이트 (정답 제외)
-                        RoomResponse lobbyResponse = RoomResponse.from(result.getRoom(), false);
-                        webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_UPDATED", lobbyResponse);
+                        // 새 방장에게는 정답 포함된 방 정보 개별 전송
+                        RoomResponse hostResponse = RoomResponse.from(result.getRoom(), true);
+                        webSocketNotificationService.sendToUser(result.getNewHost().getUserId(), "/queue/room", "ROOM_UPDATED", hostResponse);
+
+                        // 로비
+                        RoomListRequest roomListRequest = new RoomListRequest();
+                        RoomListResponse response = roomService.getRooms(roomListRequest);
+                        webSocketNotificationService.sendToTopic("/topic/lobby", "ROOM_LIST", response);
 
                         log.info("연결 해제로 인한 방장 변경: roomId={}, oldHost={}, newHost={}",
                                 currentRoomId, leavingUserId, result.getNewHost().getUserId());

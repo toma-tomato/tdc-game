@@ -56,7 +56,6 @@ dependencies {
 
     // WebClient
     implementation 'org.springframework.boot:spring-boot-starter-webflux'
-
 }
 
 def querydslDir = layout.buildDirectory.dir("generated/querydsl").get().asFile

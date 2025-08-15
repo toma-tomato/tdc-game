@@ -9,6 +9,8 @@ import com.ssafy.backend.memory.type.PlayerState;
 import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.problem.dto.Request.ProblemSearchRequestDto;
+import com.ssafy.backend.room.dto.event.AllReadyTimerEvent;
+import com.ssafy.backend.room.dto.event.CancelRoomTimerEvent;
 import com.ssafy.backend.room.dto.request.RoomProblemUpdateRequest;
 import com.ssafy.backend.room.dto.response.*;
 import com.ssafy.backend.problem.dto.Response.ProblemSummaryDto;
@@ -23,6 +25,7 @@ import java.util.List;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 
@@ -34,6 +37,7 @@ public class RoomService {
     private final WebSocketNotificationService webSocketNotificationService;
     private final MemoryProblemService memoryProblemService;
     private final ProblemRepositoryCustom problemRepositoryCustom;
+    private final ApplicationEventPublisher eventPublisher;
 
     // 방 생성
     public Room createRoom(int maxPlayers, int timeLimit, Long userId, String nickname, RoomCreateRequest.ProblemInfo problemInfo) {
@@ -138,7 +142,11 @@ public class RoomService {
             Long newHostId = room.getPlayerOrder().get(0);
             Player newHost = room.getPlayer(newHostId);
             newHost.setRole(PlayerRole.HOST);
+            newHost.setReadyState(ReadyState.READY);
             room.setHostId(newHostId);
+
+            // 다시 새로운 타이머 설정
+            eventPublisher.publishEvent(new AllReadyTimerEvent(roomId, newHostId));
 
             roomRepository.save(room);
             return LeaveRoomResult.hostChanged(room, newHost, userId);
@@ -237,6 +245,9 @@ public class RoomService {
 
             // 방의 hostId 변경
             room.setHostId(responderId);
+
+            // 기존의 방 게임 시작 타이머 삭제
+            eventPublisher.publishEvent(new CancelRoomTimerEvent(roomId));
 
             // 권한 넘기기 요청 상태 초기화
             room.clearPendingHostTransfer();
@@ -394,6 +405,13 @@ public class RoomService {
             boolean canStartGame = allReady &&
                     room.getCurrentPlayerCount() >= 2 &&
                     room.getSelectedProblem() != null;
+
+            // 게임 시작이 가능하다면 방장에게 게임 시작 타이머 설정 이벤트 발행
+            if(canStartGame) { // 게임 시작 가능 -> 게임 시작 타이머 설정
+                eventPublisher.publishEvent(new AllReadyTimerEvent(roomId, room.getHostId()));
+            }else { // 게임 시작 불가능 -> 타이머 삭제
+                eventPublisher.publishEvent(new CancelRoomTimerEvent(roomId));
+            }
 
             // 저장
             roomRepository.save(room);
