@@ -1,4 +1,4 @@
-import type { AnswerStatus, Interaction } from "@/types/game/game";
+import type { AnswerStatus, Interaction, TurnOrderItem, CurrentTurn } from "@/types/game/game";
 import type { GamePlayer, User } from "@/types/user";
 
 export interface GameStoreType {
@@ -60,7 +60,7 @@ export interface GameStoreType {
   ) => void;
 
   nextTurn: (targetUserId: number) => void;
-  dropOutPlayer: (_leaveUserId: number, nowPlayers: GamePlayer[]) => void;
+  dropOutPlayer: (leaveUserId: number, nowPlayers: GamePlayer[], turnOrder?: TurnOrderItem[], currentTurn?: CurrentTurn) => void;
   clearCurrentQuestion: () => void;
   processAnswerQueue: () => void;
   syncTimer: (remainingTime: number) => void;
