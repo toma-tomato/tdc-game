@@ -34,7 +34,7 @@ export default function TutorialSnapMotionPage() {
       style={{ scrollBehavior: "smooth" }}
     >
       <motion.section
-        className="snap-start h-screen flex items-center justify-center px-4"
+        className="snap-start h-[calc(100vh-80px)] flex items-center justify-center px-4"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
@@ -74,7 +74,7 @@ export default function TutorialSnapMotionPage() {
       </motion.section>
 
       <motion.section
-        className="snap-start h-screen flex items-center justify-center px-4"
+        className="snap-start h-[calc(100vh-80px)] flex items-center justify-center px-4"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
@@ -118,7 +118,7 @@ export default function TutorialSnapMotionPage() {
       </motion.section>
 
       <motion.section
-        className="snap-start h-screen flex items-center justify-center px-4"
+        className="snap-start h-[calc(100vh-80px)] flex items-center justify-center px-4"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
@@ -152,7 +152,7 @@ export default function TutorialSnapMotionPage() {
       </motion.section>
 
       <motion.section
-        className="snap-start h-screen flex items-center justify-center px-4"
+        className="snap-start h-[calc(100vh-80px)] flex items-center justify-center px-4"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
@@ -200,7 +200,7 @@ export default function TutorialSnapMotionPage() {
       </motion.section>
 
       <motion.section
-        className="snap-start h-screen flex items-center justify-center px-4"
+        className="snap-start h-[calc(100vh-80px)] flex items-center justify-center px-4"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
@@ -235,7 +235,7 @@ export default function TutorialSnapMotionPage() {
       </motion.section>
 
       <motion.section
-        className="snap-start h-screen flex items-center justify-center px-4"
+        className="snap-start h-[calc(100vh-80px)] flex items-center justify-center px-4"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
@@ -285,7 +285,7 @@ export default function TutorialSnapMotionPage() {
       </motion.section>
 
       <motion.section
-        className="snap-start h-screen flex items-center justify-center px-4"
+        className="snap-start h-[calc(100vh-80px)] flex items-center justify-center px-4"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
@@ -318,13 +318,13 @@ export default function TutorialSnapMotionPage() {
       </motion.section>
 
       <motion.section
-        className="snap-start h-screen flex items-center justify-center px-4"
+        className="snap-end h-screen flex items-center justify-center px-4"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="w-full max-w-7xl xl:max-w-8xl 2xl:max-w-[1400px]">
+        <div className="w-full max-w-7xl xl:max-w-8xl 2xl:max-w-[1400px] mt-[-80px]">
           <TutorialStep
             step={8}
             title="핵심 요약"
