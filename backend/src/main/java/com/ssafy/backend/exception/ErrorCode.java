@@ -18,6 +18,7 @@ public enum ErrorCode {
     INVALID_USER(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "권한이 없습니다."),
+    GUEST_LOGIN_FAILED( HttpStatus.BAD_REQUEST, "게스트 로그인에 실패했습니다."),
 
     // ===== JWT 토큰 에러 =====
     TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "만료된 토큰입니다."),

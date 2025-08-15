@@ -12,6 +12,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final JWTUtil jwtUtil;
@@ -40,6 +42,69 @@ public class AuthService {
         if (userRepository.existsByNickname(nickname)) {
             throw new ConflictException(ErrorCode.NICKNAME_CONFLICT);
         }
+    }
+
+    /**
+     * 게스트 사용자 인증 처리
+     */
+    @Transactional
+    public User authenticateGuestUser(String guestId) {
+        // 기존 게스트 사용자 확인
+        Optional<User> existingUser = userRepository.findBySocialIdAndProvider(guestId, SocialProvider.guest);
+
+        if (existingUser.isPresent()) {
+            User user = existingUser.get();
+
+            // 만료된 게스트면 삭제 후 재생성
+            if (user.isExpired()) {
+                userRepository.delete(user);
+                return createNewGuestUser(guestId);
+            }
+
+            return user;
+        }
+
+        // 신규 게스트 사용자 생성
+        return createNewGuestUser(guestId);
+    }
+
+    /**
+     * 새로운 게스트 사용자 생성
+     */
+    private User createNewGuestUser(String guestId) {
+        String nickname = generateUniqueGuestNickname();
+
+        User guestUser = User.builder()
+                .socialId(guestId)
+                .provider(SocialProvider.guest)
+                .nickname(nickname)
+                .createdAt(LocalDateTime.now())
+                .deleted(false)
+                .role("USER")
+                .expiresAt(LocalDateTime.now().plusHours(24)) // 24시간 후 만료
+                .build();
+
+        return userRepository.save(guestUser);
+    }
+
+    /**
+     * 숫자 2자리로 구분하는 게스트 닉네임 생성
+     */
+    private String generateUniqueGuestNickname() {
+        String[] names = {
+                "신비탐정", "용감수사관", "똑똑요원", "영리조사관",
+                "날쌘수사꾼", "예리추리꾼", "침착해결꾼",
+                "수사대장", "단서박사", "논리달인",
+                "사건추적", "퍼즐헌터", "단서마스터"
+        };
+
+        String name = names[(int)(Math.random() * names.length)];
+
+        // 00~99 랜덤 숫자 2자리
+        int randomNumber = (int)(Math.random() * 100);
+        String numberSuffix = String.format("%02d", randomNumber);
+
+        return name + numberSuffix;
     }
 
     /**
