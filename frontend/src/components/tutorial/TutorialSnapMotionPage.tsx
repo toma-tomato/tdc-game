@@ -5,6 +5,16 @@ import TutorialStep from "@/components/tutorial/TutorialStep";
 import { Button } from "../ui/button";
 import { Link } from "react-router-dom";
 
+import TDCImage from "@/assets/TDC_image_square.png";
+import TDCSenior from "@/assets/TDC_senior.png";
+import SelectImage from "@/assets/tutorial/02_select.png";
+import SelectCustomImage from "@/assets/tutorial/02_select_custom.png";
+import CaseOverviewImage from "@/assets/tutorial/03_case_overview.png";
+import QuestionImage from "@/assets/tutorial/04_question.png";
+import SubmitAnswerImage from "@/assets/tutorial/05_submit_answer.png";
+import RevealTruthImage from "@/assets/tutorial/06_reveal_truth.png";
+import RankingImage from "@/assets/tutorial/07_ranking.png";
+
 // 섹션 컨테이너(한 화면씩 스냅)
 export default function TutorialSnapMotionPage() {
   return (
@@ -37,12 +47,12 @@ export default function TutorialSnapMotionPage() {
             }
             medias={[
               {
-                src: "src/assets/TDC_image.svg",
+                src: TDCImage,
                 alt: "거북탐정",
                 objectFit: "cover",
               },
               {
-                src: "src/assets/TDC_senior.png",
+                src: TDCSenior,
                 alt: "시니어탐정",
               },
             ]}
@@ -81,12 +91,12 @@ export default function TutorialSnapMotionPage() {
             }
             medias={[
               {
-                src: "src/assets/tutorial/02_select.png",
+                src: SelectImage,
                 alt: "사건 선택",
                 objectFit: "contain",
               },
               {
-                src: "src/assets/tutorial/02_select_custom.png",
+                src: SelectCustomImage,
                 alt: "사건 파일 생성",
                 objectFit: "contain",
               },
@@ -120,7 +130,7 @@ export default function TutorialSnapMotionPage() {
             }
             medias={[
               {
-                src: "src/assets/tutorial/03_case_overview.png",
+                src: CaseOverviewImage,
                 alt: "사건 개요",
                 objectFit: "contain",
               },
@@ -168,7 +178,7 @@ export default function TutorialSnapMotionPage() {
             }
             medias={[
               {
-                src: "src/assets/tutorial/04_question.png",
+                src: QuestionImage,
                 alt: "질문하기",
                 objectFit: "contain",
               },
@@ -203,7 +213,7 @@ export default function TutorialSnapMotionPage() {
             }
             medias={[
               {
-                src: "src/assets/tutorial/05_submit_answer.png",
+                src: SubmitAnswerImage,
                 alt: "정답 제출",
                 objectFit: "contain",
               },
@@ -253,7 +263,7 @@ export default function TutorialSnapMotionPage() {
             }
             medias={[
               {
-                src: "src/assets/tutorial/06_reveal_truth.png",
+                src: RevealTruthImage,
                 alt: "정답공개",
                 objectFit: "cover",
               },
@@ -286,7 +296,7 @@ export default function TutorialSnapMotionPage() {
             }
             medias={[
               {
-                src: "src/assets/tutorial/07_ranking.png",
+                src: RankingImage,
                 alt: "랭킹",
                 objectFit: "cover",
               },
@@ -337,12 +347,12 @@ export default function TutorialSnapMotionPage() {
             }
             medias={[
               {
-                src: "src/assets/TDC_image.svg",
+                src: TDCImage,
                 alt: "거북탐정",
                 objectFit: "cover",
               },
               {
-                src: "src/assets/TDC_senior.png",
+                src: TDCSenior,
                 alt: "시니어탐정",
               },
             ]}
