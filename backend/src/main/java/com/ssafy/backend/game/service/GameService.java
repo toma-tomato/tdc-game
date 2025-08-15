@@ -586,6 +586,7 @@ public class GameService {
                 null, null, null, false, null);
 
             log.info("게임 중 출제자 이탈로 종료됨 players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
+
             // 게임 종료 event 발행
             eventPublisher.publishEvent(endResponseDto);
 
@@ -646,6 +647,7 @@ public class GameService {
         log.info("게임 종료 후 방 상태: roomId={}, hostId={}, players={}",
             roomId, room.getHostId(), room.getPlayers().keySet());
 
+        log.info("game.getPlayer()={}", game.getPlayers().keySet());
         // 게임에서 대기방으로 참가자 정보 복원
         if (game != null && !game.getPlayers().isEmpty()) {
             // 게임 참가자들을 room으로 복원 (게임 중 나간 참가자 제외)
@@ -657,10 +659,14 @@ public class GameService {
                 }
             }
         }
+        log.info("복원 후 방 상태: hostId={}, room.players={}", room.getHostId(), room.getPlayers().keySet());
+        log.info("복원 후 게임 상태: game.getPlayer()={}", game.getPlayers().keySet());
 
         // 방장이 없다면 새 방장 설정
         Long currentHostId = room.getHostId();
+        log.info("currentHostId={}", currentHostId);
         if (currentHostId == null || !room.getPlayers().containsKey(currentHostId)) {
+            log.info("방장이 없기 때문에 새로운 방장 설정");
             if (!room.getPlayers().isEmpty()) {
                 // 첫 번째 참가자를 새 방장으로 설정
                 Long newHostId = room.getPlayers().keySet().iterator().next();
@@ -671,6 +677,7 @@ public class GameService {
                 newHost.setReadyState(ReadyState.READY);
 
                 log.info("새 방장 설정: roomId={}, newHostId={}", roomId, newHostId);
+                log.info("새 방장 설정 후 값: hostId={}, room.players={}", room.getHostId(), room.getPlayers().values().stream().map(p -> p.getUserId() + "-> " + p.getRole()).toList());
 
                 // 새 방장 알림 전송
                 PlayerResponse newHostResponse = PlayerResponse.from(newHost);
@@ -699,8 +706,14 @@ public class GameService {
             }
         });
 
+        // 대기방으로 전환된 방 정보 브로드캐스트 (정답 포함)
+        RoomResponse roomResponse2 = RoomResponse.from(room, true);
+        log.info("players={}, size={}", roomResponse2.getPlayers().toString(), roomResponse2.getPlayers().size());
+        webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "END_GAME", roomResponse2);
+
         // 저장
         roomRepository.save(room);
+        log.info("플레이어 상태 변경 후: hostId={}, room.players={}", room.getHostId(), room.getPlayers().values().stream().map(p -> p.getUserId() + "-> " + p.getRole()).toList());
 
         // 대기방 복귀 알림 전송
         RoomResponse roomResponse = RoomResponse.from(room, false);
