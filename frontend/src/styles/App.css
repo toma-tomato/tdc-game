@@ -319,3 +319,6 @@ html, body {
   scroll-snap-align: start; /* 시작 부분에 딱 맞춤 */
   height: 100vh; /* 한 화면 */
 }
+
+.hide-scrollbar::-webkit-scrollbar { width: 0; height: 0; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
