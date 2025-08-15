@@ -3,6 +3,7 @@ package com.ssafy.backend.ranking.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.backend.ranking.dto.RankingItem;
+import com.ssafy.backend.ranking.dto.UserRankingResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -23,6 +24,8 @@ public class RankingCacheService {
 
     private static final String RANKING_ZSET_KEY = "problem_ranking_zset";
     private static final String RANKING_DETAILS_PREFIX = "problem_ranking_detail:";
+    private static final String RANKING_USER_ZSET_KEY = "user_ranking_zset";
+    private static final String USER_RANKING_DETAILS_PREFIX = "user_ranking_detail:";
 
     /**
      * Redis ZSET + String에 랭킹 저장
@@ -68,6 +71,32 @@ public class RankingCacheService {
 
         } catch (Exception e) {
             log.error("❌ Redis ZSET 캐시 실패", e);
+        }
+    }
+
+    public void cacheUserRanking(List<UserRankingResponse.UserRankingItem> ranking) {
+        // 상위 10명
+        if (ranking.size() > 10) ranking = ranking.subList(0, 10);
+        try {
+            for (UserRankingResponse.UserRankingItem item : ranking) {
+                String member = item.getNickname();
+                long games = item.getTotalGame() == null ? 0L : item.getTotalGame();
+
+                // ZSET에 닉네임, 점수 저장
+                redisTemplate.opsForZSet().add(RANKING_USER_ZSET_KEY, member, (double) games);
+
+                Map<String, Object> details = Map.of(
+                        "nickname", member,
+                        "totalGames", games
+                );
+                String detailKey = USER_RANKING_DETAILS_PREFIX + member;
+                String detailJson = objectMapper.writeValueAsString(details);
+                redisTemplate.opsForValue().set(detailKey, detailJson, Duration.ofMinutes(15));
+            }
+            redisTemplate.expire(RANKING_USER_ZSET_KEY, Duration.ofMinutes(15));
+            log.info("✅ Redis 유저 랭킹 캐시 완료: {}명 유저", ranking.size());
+        } catch (Exception e) {
+            log.error("❌ 유저 랭킹 캐시 실패", e);
         }
     }
 
@@ -128,6 +157,34 @@ public class RankingCacheService {
 
         } catch (Exception e) {
             log.error("❌ ZSET 랭킹 조회 실패", e);
+            return null;
+        }
+    }
+
+    public List<UserRankingResponse.UserRankingItem> getCachedUserRanking(int limit) {
+        try {
+            // Redis ZSET에서 점수가 높은 순서대로 랭킹을 가져옴
+            var tuples = redisTemplate.opsForZSet()
+                    .reverseRangeWithScores(RANKING_USER_ZSET_KEY, 0, Math.max(0, limit - 1));
+
+            if (tuples == null || tuples.isEmpty()) {
+                log.warn("⚠️ 유저 랭킹 캐시 미스");
+                return null;
+            }
+
+            List<UserRankingResponse.UserRankingItem> list = new ArrayList<>();
+            for (var t : tuples) {
+                if (t == null || t.getValue() == null || t.getScore() == null) continue;
+                String nickname = t.getValue().toString();
+                long games = t.getScore().longValue();
+                list.add(UserRankingResponse.UserRankingItem.builder()
+                        .nickname(nickname)
+                        .totalGame(games)
+                        .build());
+            }
+            return list;
+        } catch (Exception e) {
+            log.error("❌ 유저 랭킹 캐시 조회 실패", e);
             return null;
         }
     }
