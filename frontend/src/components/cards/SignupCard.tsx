@@ -146,14 +146,14 @@ const SignupCard = () => {
       // 회원가입 API 호출
       const response = await signup({ socialId, nickname });
 
-      // 🎯 회원가입 완료 (설계서의 user_registered)
+      // 회원가입 완료 추적
       track("user_registered", {
         login_method: "google",
         registration_source: "main_page", // 또는 상황에 따라 "room_join_attempt"
         timestamp: getKoreanTimestamp(),
       });
 
-      // 🎯 닉네임 설정 완료 (설계서의 user_nickname_set)
+      // 닉네임 설정 완료 추적
       track("user_nickname_set", {
         is_first_time: true,
         nickname_length: nickname.length,
@@ -161,7 +161,7 @@ const SignupCard = () => {
         timestamp: getKoreanTimestamp(),
       });
 
-      // 🎯 신규 사용자 첫 로그인 (설계서의 user_signed_in)
+      // 신규 사용자 첫 로그인
       track("user_signed_in", {
         login_method: "google",
         is_new_user: true,
@@ -183,8 +183,8 @@ const SignupCard = () => {
       // 임시 Google ID 제거
       sessionStorage.removeItem("tempGoogleId");
 
-      console.log("로비로 이동");
-      navigate("/lobby");
+      console.log("튜토리얼로 이동");
+      navigate("/tutorial");
     } catch (error) {
       track("user_signup_failed", {
         login_method: "google",
@@ -203,7 +203,7 @@ const SignupCard = () => {
   };
 
   const handleNicknameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // 🎯 13. 닉네임 설정 (설계서의 user_nickname_set)
+    // 닉네임 설정
     track("user_nickname_set", {
       is_first_time: true, // 신규 가입 시에는 true
       nickname_length: nickname.length,

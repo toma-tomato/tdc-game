@@ -327,8 +327,9 @@ export default function TutorialSnapMotionPage() {
                   </li>
                 </ul>
                 <Button
-                  className="font-semibold mt-4 mb-2 bg-point-500 hover:bg-point-600 text-white transition-colors"
+                  className="font-semibold mt-4 mb-2 bg-point-500 hover:bg-point-600 text-white transition-colors justify-items-center"
                   variant="default"
+                  size="lg"
                 >
                   <Link to="/lobby">수사하러 가기</Link>
                 </Button>
