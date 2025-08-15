@@ -152,18 +152,31 @@ public class AiProblemService {
             String response = gmsResponse.getChoices().get(0).getMessage().getContent().trim();
             log.info("AI 응답 원문: {}", response);
             
-            // "예", "아니오", "상관없음" 중 하나를 추출
-            String finalResponse;
-            if (response.contains("예")) {
-                finalResponse = "예";
-            } else if (response.contains("아니오")) {
-                finalResponse = "아니오";
-            } else {
-                finalResponse = "상관없음";
+            try {
+                // JSON 파싱 시도
+                JsonNode jsonNode = objectMapper.readTree(response);
+                String answer = jsonNode.get("answer").asText();
+                String comment = jsonNode.has("comment") ? jsonNode.get("comment").asText() : null;
+                
+                log.info("파싱된 응답 - answer: {}, comment: {}", answer, comment);
+                return new QuestionResponseDto(answer, comment);
+                
+            } catch (Exception e) {
+                log.warn("JSON 파싱 실패, 기존 방식으로 fallback: {}", e.getMessage());
+                
+                // 기존 방식으로 fallback
+                String finalResponse;
+                if (response.contains("예")) {
+                    finalResponse = "예";
+                } else if (response.contains("아니오")) {
+                    finalResponse = "아니오";
+                } else {
+                    finalResponse = "상관없음";
+                }
+                
+                log.info("최종 응답: {}", finalResponse);
+                return new QuestionResponseDto(finalResponse);
             }
-            
-            log.info("최종 응답: {}", finalResponse);
-            return new QuestionResponseDto(finalResponse);
             
         } catch (Exception e) {
             log.error("질문 처리 실패: {}", e.getMessage(), e);
@@ -193,12 +206,13 @@ public class AiProblemService {
             JsonNode jsonNode = objectMapper.readTree(content.trim());
             int score = jsonNode.get("score").asInt();
             boolean isCorrect = jsonNode.get("is_correct").asBoolean();
+            String comment = jsonNode.has("comment") ? jsonNode.get("comment").asText() : null;
             
             String message = isCorrect ? "맞습니다" : "틀렸습니다";
             
-            log.info("정답 체크 결과 - score: {}, isCorrect: {}, message: {}", score, isCorrect, message);
+            log.info("정답 체크 결과 - score: {}, isCorrect: {}, message: {}, comment: {}", score, isCorrect, message, comment);
             
-            return new AnswerCheckResponseDto(score, isCorrect, message);
+            return new AnswerCheckResponseDto(score, isCorrect, message, comment);
             
         } catch (Exception e) {
             log.error("정답 체크 실패: {}", e.getMessage(), e);
@@ -208,25 +222,29 @@ public class AiProblemService {
 
     private String createQuestionPrompt(String problem, String answer, String userQuestion) {
         return String.format(
-                "역할: 바다거북수프 게임의 출제자\n" +
+                "역할: 바다거북수프 게임의 친근한 AI 출제자\n" +
                 "문제: %s\n" +
                 "정답: %s\n\n" +
                 "사용자 질문: %s\n\n" +
-                "다음 중 하나로만 답변:\n" +
-                "- \"예\" (질문이 정답과 직접적으로 관련되고 맞는 경우)\n" +
-                "- \"아니오\" (질문이 틀렸거나 관련 없는 경우)\n" +
-                "- \"상관없음\" (정답과 무관한 질문인 경우)",
+                "1. 다음 중 하나로 답변: \"예\", \"아니오\", \"상관없음\"\n" +
+                "2. 사용자가 사고의 방향을 잡을 수 있도록 도움이 되는 힌트성 코멘트 추가\n" +
+                "3. 절대 정답을 직접 말하지 말고, 추리할 수 있는 방향성만 제시\n" +
+                "JSON 형식으로 응답:\n" +
+                "{\"answer\": \"예\", \"comment\": \"시간적 순서를 더 자세히 생각해보세요.\"}",
                 problem, answer, userQuestion
         );
     }
 
     private String createAnswerCheckPrompt(String correctAnswer, String userAnswer) {
         return String.format(
+                "역할: 바다거북수프 게임의 친근한 AI 출제자\n" +
                 "정답: %s\n" +
                 "사용자 답변: %s\n\n" +
-                "두 답변의 의미가 같은지 판단하고 유사도를 0-100으로 점수화하세요.\n" +
-                "80점 이상이면 정답으로 인정합니다.\n\n" +
-                "응답 형식: {\"score\": 85, \"is_correct\": true}",
+                "1. 두 답변의 의미가 같은지 판단하고 유사도를 0-100으로 점수화\n" +
+                "2. 80점 이상이면 정답으로 인정\n" +
+                "3. 결과에 따른 격려 또는 힌트성 코멘트 추가 (절대 정답을 직접 언급하지 말 것)\n" +
+                "JSON 형식으로 응답:\n" +
+                "{\"score\": 85, \"is_correct\": true, \"comment\": \"정말 잘 추리하셨어요! 거의 다 맞히신 것 같습니다.\"}",
                 correctAnswer, userAnswer
         );
     }
@@ -234,7 +252,8 @@ public class AiProblemService {
     private GmsApiRequestDto createQuestionGmsRequest(String prompt) {
         GmsApiRequestDto.Message systemMessage = new GmsApiRequestDto.Message("system",
                 "당신은 바다거북수프 게임의 출제자입니다. " +
-                "사용자의 질문에 대해 정확히 '예', '아니오', '상관없음' 중 하나로만 답변하세요.");
+                "사용자의 질문에 대해 정확히 '예', '아니오', '상관없음' 중 하나로만 답변하고, " +
+                "절대 정답을 직접 말하지 말고 추리 방향성만 힌트로 제공하세요.");
         GmsApiRequestDto.Message userMessage = new GmsApiRequestDto.Message("user", prompt);
 
         return new GmsApiRequestDto(model, List.of(systemMessage, userMessage), 50, 0.1);
@@ -243,7 +262,8 @@ public class AiProblemService {
     private GmsApiRequestDto createAnswerCheckGmsRequest(String prompt) {
         GmsApiRequestDto.Message systemMessage = new GmsApiRequestDto.Message("system",
                 "당신은 정답의 유사도를 판단하는 전문가입니다. " +
-                "두 답변의 의미적 유사도를 정확히 판단하고 JSON 형식으로 응답하세요.");
+                "두 답변의 의미적 유사도를 정확히 판단하고 JSON 형식으로 응답하세요. " +
+                "코멘트에서는 절대 정답을 직접 언급하지 말고 격려나 방향성 힌트만 제공하세요.");
         GmsApiRequestDto.Message userMessage = new GmsApiRequestDto.Message("user", prompt);
 
         return new GmsApiRequestDto(model, List.of(systemMessage, userMessage), 100, 0.1);
