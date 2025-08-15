@@ -1,6 +1,7 @@
 package com.ssafy.backend.ranking.scheduler;
 
 import com.ssafy.backend.ranking.dto.RankingItem;
+import com.ssafy.backend.ranking.dto.UserRankingResponse;
 import com.ssafy.backend.ranking.service.RankingCacheService;
 import com.ssafy.backend.ranking.service.RankingService;
 import lombok.RequiredArgsConstructor;
@@ -26,13 +27,16 @@ public class RankingScheduler {
         try {
             log.info("🔄 랭킹 캐시 갱신 시작...");
 
-            // 1. DB에서 랭킹 계산 (좋아요 COUNT 포함)
-            List<RankingItem> ranking = rankingService.calculateRankingFromDB();
+            // 문제 랭킹
+            List<RankingItem> problemRanking = rankingService.calculateRankingFromDB();
+            rankingCacheService.cacheRanking(problemRanking);
 
-            // 2. Redis에 캐시 저장
-            rankingCacheService.cacheRanking(ranking);
+            // 유저 랭킹 (총 게임 수 기준)
+            List<UserRankingResponse.UserRankingItem> userRanking = rankingService.calculateUserRankingFromDB();
+            rankingCacheService.cacheUserRanking(userRanking);
 
-            log.info("✅ 랭킹 캐시 갱신 완료: {}개 문제", ranking.size());
+            log.info("✅ 랭킹 캐시 갱신 완료: 문제 {}개, 유저 {}명",
+                    problemRanking.size(), userRanking.size());
 
         } catch (Exception e) {
             log.error("❌ 랭킹 캐시 갱신 실패", e);
