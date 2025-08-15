@@ -16,6 +16,7 @@ const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const ProfilePage = lazy(() => import("@/pages/profile"));
 const RankingPage = lazy(() => import("@/pages/ranking"));
 const TutorialPage = lazy(() => import("@/pages/tutorial"));
+const TodayPage = lazy(() =>  import("@/pages/today"));
 
 function Router() {
   const hydrated = useAuthStore((s) => s._hasHydrated);
@@ -36,6 +37,7 @@ function Router() {
     { path: "/users/:userId", element: <ProfilePage />, showHeader: true },
     { path: "/rankings", element: <RankingPage />, showHeader: true },
     { path: "/tutorial", element: <TutorialPage />, showHeader: true },
+    { path: "/today", element: <TodayPage />, showHeader: true },
   ];
 
   // 공개 라우트 정의 (index는 BaseLayout 적용 안함)

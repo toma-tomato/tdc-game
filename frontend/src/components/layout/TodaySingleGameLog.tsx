@@ -1,0 +1,35 @@
+import { Card, CardTitle, CardContent } from "@/components/ui/card";
+import QuestionList from "../chat/QuestionList";
+import AnswerList from "../chat/AnswerList";
+
+const TodaySingleGameLog = () => {
+  return (
+    <Card className="bg-white rounded-xl border border-white/10 h-[500px] px-6">
+      <CardTitle className="flex-1 min-h-0">
+        <div className="flex gap-4">
+          {/* 왼쪽 1/2: 질문 Record */}
+          <div className="w-1/2 px-4 flex flex-col h-full">
+            <div className="text-pc-title-sm font-semibold text-gray font-ownglyph">
+              질문 Record
+            </div>
+            <CardContent className="pt-4 px-0 flex-1 min-h-0">
+              <QuestionList />
+            </CardContent>
+          </div>
+
+          {/* 왼쪽 1/2: 답변 Record */}
+          <div className="w-1/2 px-4 flex flex-col h-full">
+            <div className="text-pc-title-sm font-semibold text-gray font-ownglyph">
+              답변 Record
+            </div>
+            <CardContent className="pt-4 px-0 flex-1 min-h-0">
+              <AnswerList />
+            </CardContent>
+          </div>
+        </div>
+      </CardTitle>
+    </Card>
+  );
+};
+
+export default TodaySingleGameLog;

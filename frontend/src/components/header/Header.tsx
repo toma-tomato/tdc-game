@@ -77,6 +77,18 @@ const Header = () => {
     navigate("/tutorial");
   };
 
+  const handleNavigateToToday = () => {
+    // 튜토리얼 페이지 접근 추적
+    track("page_viewed", {
+      page_name: "today",
+      previous_page: location.pathname.replace("/", "") || "main",
+      access_method: "header_navigation",
+      timestamp: getKoreanTimestamp(),
+    });
+
+    navigate("/today");
+  };
+
   return (
     <div className="relative flex items-center justify-between px-12 py-6 bg-primary">
       <div className="flex items-center">
@@ -109,8 +121,9 @@ const Header = () => {
         </button>
         <span>|</span>
         <button
-          onClick={() => setIsDialogOpen(true)}
-          // className={`${location.pathname === "/" ? "text-3xl" : ""}`}
+          // onClick={() => setIsDialogOpen(true)}
+          onClick={handleNavigateToToday}          
+          className={`${location.pathname === "/today" ? "text-3xl" : ""}`}
         >
           오늘의 사건 의뢰
         </button>
