@@ -90,6 +90,7 @@ public class ProblemEvaluateService {
      * - Redis에 좋아요 집계
      * - 동시에 ProblemLike 엔티티에도 저장
      */
+    @Transactional
     private void evaluateDbProblem(ProblemEvaluateRequestDto request, Long userId) {
         Long problemId = request.getProblemId();
         String likedUsersKey = DB_LIKED_USERS_PREFIX + problemId;
@@ -163,6 +164,7 @@ public class ProblemEvaluateService {
     /**
      * 메모리 문제의 좋아요 정보를 ProblemLike 엔티티에 저장
      */
+    @Transactional
     private void saveMemoryProblemLikes(String memoryProblemId, Long savedProblemId) {
         String likedUsersKey = MEMORY_LIKED_USERS_PREFIX + memoryProblemId;
 
