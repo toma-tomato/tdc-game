@@ -303,3 +303,32 @@
   background-color: #5a9934 !important;
   border-color: #5a9934 !important;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+.snap-container {
+  scroll-snap-type: y mandatory;
+  overflow-y: scroll;
+  height: 100vh;
+}
+
+.snap-section {
+  scroll-snap-align: start; /* 시작 부분에 딱 맞춤 */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* 튜토리얼 페이지에서 body 스크롤 막기 */
+.no-scroll {
+  overflow: hidden;
+  height: 100vh;
+}
