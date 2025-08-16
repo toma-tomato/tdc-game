@@ -15,8 +15,16 @@ public class AnswerCheckRequestDto {
     @NotBlank(message = "사용자 답변은 필수입니다.")
     private String userAnswer;
 
+    private String comment; // 선택적 코멘트
+
     public AnswerCheckRequestDto(Long problemId, String userAnswer) {
         this.problemId = problemId;
         this.userAnswer = userAnswer;
+    }
+
+    public AnswerCheckRequestDto(Long problemId, String userAnswer, String comment) {
+        this.problemId = problemId;
+        this.userAnswer = userAnswer;
+        this.comment = comment;
     }
 }

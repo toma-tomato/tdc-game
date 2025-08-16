@@ -38,3 +38,22 @@ export interface PlayAction {
   buttonLabel: React.ReactNode;
   onClick: () => void;
 }
+
+export interface TurnOrderItem {
+  userId: number;
+  nickname: string;
+}
+
+export interface CurrentTurn {
+  questionerId: number;
+  nickname?: string;
+}
+
+export interface ServerPlayer {
+  userId: number;
+  nickname: string;
+  role: "HOST" | "PARTICIPANT";
+  state: string;
+  readyState: string;
+  answerAttempts: number;
+}

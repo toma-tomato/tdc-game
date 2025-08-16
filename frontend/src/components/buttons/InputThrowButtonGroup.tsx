@@ -6,7 +6,7 @@ import type { PlayAction } from "@/types/game/game";
 import { sendAnswer, sendQuestion, sendTurnOver } from "@/websocket/sender";
 import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 
 interface InputThrowButtonGroupProps {
@@ -55,39 +55,18 @@ const InputThrowButtonGroup = ({
     );
   }, [remainingQuestions]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e as any).isComposing) return;
-
-      if (
-        e.key === "Enter" 
-      ) {
-        const active = document.activeElement as HTMLElement | null;
-        const tag = active?.tagName?.toLowerCase();
-
-        if (tag === "textarea" || tag === "input") {
-          const trimmed = contentInput.trim();
-
-          if (isMyTurn && !isWaitingForResponse && trimmed.length > 0) {
-            e.preventDefault();
-            handleQuestionSubmit();
-          }
-        }
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMyTurn, isWaitingForResponse, contentInput]);
-
   // 채팅 추가 시 Logic
-  const onAddHistory = (handlerAction: (contentInput: string) => void) => {
-    const content = contentInput.trim();
-    if (content !== "") {
-      setContentInput("");
-      handlerAction(content);
-    }
-  };
+  // 채팅 추가 시 Logic
+  const onAddHistory = useCallback(
+    (handlerAction: (contentInput: string) => void) => {
+      const content = contentInput.trim();
+      if (content !== "") {
+        setContentInput("");
+        handlerAction(content);
+      }
+    },
+    [setContentInput, contentInput]
+  );
 
   const canAct = isMyTurn && !isWaitingForResponse; // ✅ 내 턴에서만 질문/패스 허용
   const isContentEmpty = contentInput.trim().length === 0;
@@ -98,7 +77,7 @@ const InputThrowButtonGroup = ({
     });
   };
 
-  const handleQuestionSubmit = () => {
+  const handleQuestionSubmit = useCallback(() => {
     if (!canAct) {
       // ✅ 가드
       guardNotMyTurn();
@@ -126,7 +105,40 @@ const InputThrowButtonGroup = ({
     });
 
     setTurnStartTime(null);
-  };
+  }, [
+    canAct,
+    contentInput,
+    roomId,
+    gameHistory,
+    maxTurnTime,
+    myId,
+    addInteraction,
+    turnStartTime,
+    onAddHistory,
+  ]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+
+      if (e.key === "Enter") {
+        const active = document.activeElement as HTMLElement | null;
+        const tag = active?.tagName?.toLowerCase();
+
+        if (tag === "textarea" || tag === "input") {
+          const trimmed = contentInput.trim();
+
+          if (isMyTurn && !isWaitingForResponse && trimmed.length > 0) {
+            e.preventDefault();
+            handleQuestionSubmit();
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMyTurn, isWaitingForResponse, contentInput, handleQuestionSubmit]);
 
   const handleGuessSubmit = () => {
     if (remainingAnswerAttempts <= 0) {
@@ -224,20 +236,13 @@ const InputThrowButtonGroup = ({
         const isQuestionOrPass = index !== 2;
         const visuallyDisabled = isQuestionOrPass && !canAct;
         const isPass = index === 0; // 차례 넘기기
-        const isQuestion = index === 1;  // 질문하기
-        const isGuess = index === 2;  // 정답제출
+        const isQuestion = index === 1; // 질문하기
+        const isGuess = index === 2; // 정답제출
 
         const disabled =
           (isPass && !canAct) ||
           (isQuestion && (!canAct || isContentEmpty)) ||
-          (isGuess &&
-            (
-              isMyTurn || 
-              isContentEmpty ||
-              isWaitingForResponse ||   
-              remainingAnswerAttempts <= 0
-            )
-          );
+          (isGuess && (isContentEmpty || remainingAnswerAttempts <= 0));
 
         return (
           <Button
@@ -249,13 +254,12 @@ const InputThrowButtonGroup = ({
             className={[
               "flex-1 h-12 text-xl text-gray font-ownglyph font-semibold transition-all duration-200 border backdrop-blur-sm",
               buttonStyles[index],
-              visuallyDisabled ? "opacity-50 cursor-not-allowed" : "", 
+              visuallyDisabled ? "opacity-50 cursor-not-allowed" : "",
               isQuestion && isMyTurn ? "animate-bounce" : "",
             ].join(" ")}
           >
             {keys.buttonLabel}
           </Button>
-
         );
       })}
     </div>

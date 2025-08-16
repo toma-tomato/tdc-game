@@ -16,7 +16,7 @@ const useUserStore = create<UserStoreType>()((set) => ({
   setUserFromStorage: () =>
     set((state) => {
       try {
-        const jsonData = localStorage.getItem("auth-storage");
+        const jsonData = sessionStorage.getItem("auth-storage");
         if (!jsonData) return state;
 
         const userData = JSON.parse(jsonData).state.user;

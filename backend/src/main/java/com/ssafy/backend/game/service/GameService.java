@@ -1,5 +1,6 @@
 package com.ssafy.backend.game.service;
 
+import com.ssafy.backend.common.enums.SolveType;
 import com.ssafy.backend.entity.User;
 import com.ssafy.backend.entity.UserSolvedProblem;
 import com.ssafy.backend.game.dto.*;
@@ -13,6 +14,7 @@ import com.ssafy.backend.memory.type.ReadyState;
 import com.ssafy.backend.memory.type.RoomState;
 import com.ssafy.backend.repository.UserRepository;
 import com.ssafy.backend.repository.UserSolvedProblemRepository;
+import com.ssafy.backend.repository.ProblemInfoRepository;
 import com.ssafy.backend.room.dto.response.PlayerResponse;
 import com.ssafy.backend.room.dto.response.RoomListResponse;
 import com.ssafy.backend.room.dto.response.RoomResponse;
@@ -36,6 +38,7 @@ public class GameService {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final UserSolvedProblemRepository userSolvedProblemRepository;
+    private final ProblemInfoRepository problemInfoRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final WebSocketNotificationService webSocketNotificationService;
     private final RoomService roomService;
@@ -757,9 +760,13 @@ public class GameService {
                 .problemId(finalProblemId)
                 .isWinner(isWinner)
                 .solvedAt(now)
+                .solveType(SolveType.NORMAL)
                 .build();
 
             userSolvedProblemRepository.save(userSolvedProblem);
+            
+            // 각 사용자의 문제 플레이마다 playCount 증가
+            incrementProblemPlayCount(finalProblemId);
         });
 
         // User 통계 업데이트
@@ -791,6 +798,22 @@ public class GameService {
                 log.warn("통계 업데이트 실패 - 사용자를 찾을 수 없음: userId={}", userId);
             }
         });
+    }
+
+    /**
+     * 사용자별 문제 플레이 수 증가
+     */
+    private void incrementProblemPlayCount(Long problemId) {
+        try {
+            // DB에 저장된 문제인지 확인 후 playCount 증가
+            problemInfoRepository.findById(problemId).ifPresent(problemInfo -> {
+                problemInfo.incrementPlayCount();
+                problemInfoRepository.save(problemInfo);
+                log.debug("사용자 플레이 기록 - 문제 플레이 수 증가: problemId={}, playCount={}", problemId, problemInfo.getPlayCount());
+            });
+        } catch (Exception e) {
+            log.error("문제 플레이 수 증가 실패: problemId={}", problemId, e);
+        }
     }
 
 }

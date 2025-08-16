@@ -15,9 +15,16 @@ export const TurnIndicator = ({
 
   if (participants.length === 0) return null;
 
+  // UI 순서는 턴 번호 순서로 고정 (사람이 나가도 순서 유지)
+  const sortedParticipants = [...participants].sort((a, b) => {
+    const aTurnNumber = a.turnNumber || 999;
+    const bTurnNumber = b.turnNumber || 999;
+    return aTurnNumber - bTurnNumber;
+  });
+
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 max-w-full">
-      {participants.map((player, index) => (
+      {sortedParticipants.map((player, index) => (
         <div
           key={player.id}
           className={cn(
@@ -27,7 +34,9 @@ export const TurnIndicator = ({
               : "bg-gray-50 border-gray-200 text-gray-500"
           )}
         >
-          <span className="text-xs font-medium">{index + 1}</span>
+          <span className="text-xs font-medium">
+            {player.turnNumber || index + 1}
+          </span>
           <span className="text-sm font-medium max-w-[80px] truncate">
             {player.name}
           </span>

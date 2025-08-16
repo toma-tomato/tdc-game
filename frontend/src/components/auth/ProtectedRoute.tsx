@@ -14,12 +14,12 @@ export default function ProtectedRoute({
 }) {
   const { accessToken, clear } = useAuthStore();
 
-  // authStore에서 토큰 가져오기, 없으면 localStorage에서 fallback
+  // authStore에서 토큰 가져오기, 없으면 sessionStorage에서 fallback
   let token = accessToken;
-  
+
   if (!token) {
     try {
-      const authStorage = localStorage.getItem("auth-storage");
+      const authStorage = sessionStorage.getItem("auth-storage");
       if (authStorage) {
         const parsed = JSON.parse(authStorage);
         token = parsed.state?.accessToken;
@@ -29,15 +29,14 @@ export default function ProtectedRoute({
     }
   }
 
-
   if (!token) {
     return <Navigate to="/login" replace />;
   }
 
   try {
     // Bearer 접두사 제거 (있다면)
-    const cleanToken = token.startsWith('Bearer ') ? token.slice(7) : token;
-    
+    const cleanToken = token.startsWith("Bearer ") ? token.slice(7) : token;
+
     const decoded = jwtDecode<JwtPayload>(cleanToken);
 
     // exp가 존재하고 현재 시간이 만료 시간 이후면 만료 처리
