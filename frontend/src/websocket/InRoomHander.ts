@@ -147,19 +147,22 @@ export function onRoomSetting(response: WebsocketResponse) {
     case "ROOM_LEFT":
       {
         const roomId = useRoomStore.getState().roomId;
-        
+
         console.log("🚪 [ROOM_LEFT] 서버 수신 (방 퇴장 성공):", {
           roomId,
           timestamp: new Date().toISOString(),
-          payload
+          payload,
         });
-        
+
+        // Store 정리
         resetRoom();
         resetProblem();
-        leaveRoom(roomId);
 
         // localStorage에서도 방 정보 완전 삭제
         localStorage.removeItem("room-storage");
+        localStorage.removeItem("game-storage");
+
+        leaveRoom(roomId);
 
         // 서버 응답을 받았으므로 로비로 이동 (히스토리 대체)
         window.location.replace("/lobby");
@@ -267,7 +270,7 @@ export function onWaitingRoom(response: WebsocketResponse) {
       console.log("🚪 [PLAYER_LEAVING] 서버 수신 (참가자 퇴장):", {
         gameState,
         timestamp: new Date().toISOString(),
-        payload
+        payload,
       });
 
       if (typeof payload === "number") {
@@ -342,6 +345,10 @@ export function onWaitingRoom(response: WebsocketResponse) {
             resetRoom();
             resetProblem();
             clearGameData();
+
+            // localStorage에서도 방 정보 완전 삭제
+            localStorage.removeItem("room-storage");
+            localStorage.removeItem("game-storage");
 
             // 웹소켓 구독 정리
             leaveRoom(roomId);
@@ -445,6 +452,10 @@ export function onWaitingRoom(response: WebsocketResponse) {
               resetRoom();
               resetProblem();
               clearGameData();
+
+              // localStorage에서도 방 정보 완전 삭제
+              localStorage.removeItem("room-storage");
+              localStorage.removeItem("game-storage");
 
               // 웹소켓 구독 정리
               leaveRoom(roomId);
