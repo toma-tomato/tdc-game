@@ -4,7 +4,7 @@ import { ApiError } from "@/types/api/response";
 // AI 정답 제출 요청 타입
 export interface AnswerRequest {
   problemId: number;
-  useAnswer: string;
+  userAnswer: string;
 }
 
 // AI 정답 제출 응답 타입
@@ -40,16 +40,15 @@ export const answerCheck = async (
   try {
     // apiClient.post()는 헤더를 반환하지 않으므로 axios 인스턴스에 직접 접근
     const axiosInstance = (apiClient as any).instance;
-    const response: AnswerResponse = await axiosInstance.post(
-      "/auth/nickname",
-      request
-    );
+    const response = await axiosInstance.post("/ai/answer/check", request);
+    const payload: AnswerResponse = response.data;
+    console.log(payload);
 
     return {
-      userAnswer: request.useAnswer,
-      score: response.data.score,
-      isCorrect: response.data.isCorrect,
-      message: response.data.message,
+      userAnswer: request.userAnswer,
+      score: payload.data.score,
+      isCorrect: payload.data.isCorrect,
+      message: payload.data.message,
     };
   } catch (error: unknown) {
     console.error("❌ 정답 판정 중 오류 발생:", error);
