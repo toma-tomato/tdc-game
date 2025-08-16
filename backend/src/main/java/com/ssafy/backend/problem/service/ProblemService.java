@@ -57,6 +57,7 @@ public class ProblemService {
                 .content(dto.getContent())
                 .answer(dto.getAnswer())
                 .source(source)
+                .isToday(false)
                 .createdAt(LocalDateTime.now())
                 .build();
 
