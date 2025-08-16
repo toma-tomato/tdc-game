@@ -41,7 +41,7 @@ public class AuthService {
      * 닉네임 중복 확인
      */
     public void checkNickname(String nickname) {
-        if (userRepository.existsByNickname(nickname)) {
+        if (userRepository.existsByNicknameAndDeletedFalse(nickname)) {
             throw new ConflictException(ErrorCode.NICKNAME_CONFLICT);
         }
     }
@@ -51,15 +51,14 @@ public class AuthService {
      */
     @Transactional
     public User authenticateGuestUser(String guestId) {
-        // 기존 게스트 사용자 확인
+        // 기존 게스트 사용자 확인 (삭제된 것도 포함)
         Optional<User> existingUser = userRepository.findBySocialIdAndProvider(guestId, SocialProvider.guest);
 
         if (existingUser.isPresent()) {
             User user = existingUser.get();
 
-            // 만료된 게스트면 삭제 후 재생성
-            if (user.isExpired()) {
-                userRepository.delete(user);
+            // 만료되거나 삭제된 게스트면 새로운 게스트를 생성 (기존 게스트는 유지)
+            if (user.isExpired() || user.getDeleted()) {
                 return createNewGuestUser(guestId);
             }
 
@@ -117,7 +116,7 @@ public class AuthService {
         checkNickname(nickname);
 
         // 소셜 ID 중복 체크
-        if (userRepository.existsBySocialId(socialId)) {
+        if (userRepository.existsBySocialIdAndDeletedFalse(socialId)) {
             throw new ConflictException(ErrorCode.USER_CONFLICT);
         }
 
@@ -260,7 +259,7 @@ public class AuthService {
         }
 
         // 2. 구글 계정 중복 확인
-        if (userRepository.existsBySocialId(socialId)) {
+        if (userRepository.existsBySocialIdAndDeletedFalse(socialId)) {
             throw new BadRequestException(ErrorCode.USER_ALREADY_EXISTS);
         }
 

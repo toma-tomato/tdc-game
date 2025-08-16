@@ -15,12 +15,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // 게스트 정리용
     List<User> findByProviderAndExpiresAtBefore(SocialProvider provider, LocalDateTime dateTime);
-
-    boolean existsBySocialId(String socialId);
-
-    Optional<User> findByNickname(String nickname);
-
-    boolean existsByNickname(String nickname);
+    
+    boolean existsBySocialIdAndDeletedFalse(String socialId);
+    
+    boolean existsByNicknameAndDeletedFalse(String nickname);
 
     Optional<User> findByUserId(Long userId);
 
