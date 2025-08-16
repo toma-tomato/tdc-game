@@ -173,10 +173,10 @@ public class AiProblemService {
         Problem cached = aiProblemRedisService.getTodayProblem();
         if (cached != null) return cached;
 
-        // DB 조회
+        // DB 조회 -> AI & isToday & 오늘 생성
         LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
         LocalDateTime endOfDay = LocalDate.now().atTime(23, 59, 59);
-        Problem problem = problemRepository.findBySourceAndCreatorIdAndCreatedAtBetween(Source.AI, -1L, startOfDay, endOfDay)
+        Problem problem = problemRepository.findByIsTodayAndCreatedAtBetween(true, startOfDay, endOfDay)
             .orElseGet(this::generateAiTodayProblem); // 없으면 생성
 
         // Redis 캐싱
@@ -205,6 +205,7 @@ public class AiProblemService {
             .content(aiProblemResponseDto.getContent())
             .answer(aiProblemResponseDto.getAnswer())
             .source(Source.AI)
+            .isToday(true)
             .createdAt(LocalDateTime.now())
             .build();
 
