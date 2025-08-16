@@ -241,7 +241,10 @@ public class ProblemEvaluateService {
             problemLikeRepository.save(problemLike);
             
             // 2. ProblemInfo의 likes 수 증가
-            problemInfoRepository.incrementLikes(problemId);
+            problemInfoRepository.findById(problemId).ifPresent(problemInfo -> {
+                problemInfo.incrementLikes();
+                problemInfoRepository.save(problemInfo);
+            });
             
             log.debug("ProblemLike 저장 및 ProblemInfo likes 증가: userId={}, problemId={}", userId, problemId);
         } else {
