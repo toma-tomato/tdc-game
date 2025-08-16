@@ -74,6 +74,21 @@ export const isExpiredGuest = (user: User | null): boolean => {
   return user?.expired === true;
 };
 
+// 게스트 만료 임박 확인 헬퍼 함수 (2시간 전)
+export const isGuestExpiringSoon = (user: User | null): boolean => {
+  if (!isGuestUser(user) || !user?.expiresAt) return false;
+
+  const expiresAt = new Date(user.expiresAt);
+  const now = new Date();
+  const twoHoursInMs = 2 * 60 * 60 * 1000; // 2시간
+
+  // 만료 시간까지 2시간 이하 남았으면 true
+  return (
+    expiresAt.getTime() - now.getTime() <= twoHoursInMs &&
+    expiresAt.getTime() - now.getTime() > 0
+  );
+};
+
 // 구글 API 전역 타입 확장
 declare global {
   interface Window {

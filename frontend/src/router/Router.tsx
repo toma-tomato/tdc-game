@@ -23,6 +23,7 @@ function Router() {
   const hydrated = useAuthStore((s) => s._hasHydrated);
   const token = useAuthStore((s) => s.accessToken);
 
+
   useEffect(() => {
     if (hydrated && token) {
       useUserStore.getState().setUserFromStorage();
