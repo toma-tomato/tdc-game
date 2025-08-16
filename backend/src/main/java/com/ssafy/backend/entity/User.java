@@ -1,10 +1,20 @@
 package com.ssafy.backend.entity;
 
 import com.ssafy.backend.common.enums.SocialProvider;
-import jakarta.persistence.*;
-import lombok.*;
-
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "users")
@@ -43,6 +53,9 @@ public class User {
     @Column(name = "role", nullable = false)
     private String role;  // "USER", "ADMIN" 등
 
+    @Column(name = "today_ai_solved_count")
+    private Integer todayAiSolvedCount;
+
     @Column(name = "expires_at", nullable = true)
     private LocalDateTime expiresAt;
 
@@ -69,6 +82,7 @@ public class User {
         this.wins = 0;
         this.deleted = deleted;
         this.role = role;
+        this.todayAiSolvedCount = 0;
         this.expiresAt = expiresAt;
     }
     
@@ -116,5 +130,26 @@ public class User {
         }
 
         return LocalDateTime.now().isAfter(this.expiresAt);
+    }
+
+    /**
+     * Wins 업데이트
+     */
+    public void increaseWins() {
+        this.wins = (this.wins != null ? this.wins : 0) + 1;
+    }
+
+    /**
+     * totalGames 업데이트
+     */
+    public void increaseTotalGames() {
+        this.totalGames = (this.totalGames != null ? this.totalGames : 0) + 1;
+    }
+
+    /**
+     * today AI 사건 해결 수 업데이트
+     */
+    public void increaseTodayAiSolvedCount() {
+        this.todayAiSolvedCount = (this.todayAiSolvedCount != null ? this.todayAiSolvedCount : 0) + 1;
     }
 }

@@ -1,5 +1,6 @@
 package com.ssafy.backend.game.service;
 
+import com.ssafy.backend.common.enums.SolveType;
 import com.ssafy.backend.entity.User;
 import com.ssafy.backend.entity.UserSolvedProblem;
 import com.ssafy.backend.game.dto.*;
@@ -757,6 +758,7 @@ public class GameService {
                 .problemId(finalProblemId)
                 .isWinner(isWinner)
                 .solvedAt(now)
+                .solveType(SolveType.NORMAL)
                 .build();
 
             userSolvedProblemRepository.save(userSolvedProblem);

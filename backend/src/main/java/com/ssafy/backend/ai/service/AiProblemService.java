@@ -7,13 +7,36 @@ import com.ssafy.backend.ai.dto.request.AnswerCheckRequestDto;
 import com.ssafy.backend.ai.dto.request.GmsApiRequestDto;
 import com.ssafy.backend.ai.dto.request.QuestionRequestDto;
 import com.ssafy.backend.ai.dto.response.AiProblemResponseDto;
+import com.ssafy.backend.ai.dto.response.AiTodayProblemResponseDto;
 import com.ssafy.backend.ai.dto.response.AnswerCheckResponseDto;
 import com.ssafy.backend.ai.dto.response.GmsApiResponseDto;
 import com.ssafy.backend.ai.dto.response.QuestionResponseDto;
+import com.ssafy.backend.common.enums.SolveType;
+import com.ssafy.backend.common.enums.Source;
+import com.ssafy.backend.entity.Genre;
 import com.ssafy.backend.entity.Problem;
+import com.ssafy.backend.entity.ProblemGenre;
+import com.ssafy.backend.entity.ProblemInfo;
+import com.ssafy.backend.entity.User;
+import com.ssafy.backend.entity.UserCreatedProblem;
+import com.ssafy.backend.entity.UserSolvedProblem;
+import com.ssafy.backend.exception.ErrorCode;
+import com.ssafy.backend.exception.model.NotFoundException;
 import com.ssafy.backend.memory.type.Difficulty;
+import com.ssafy.backend.repository.GenreRepository;
+import com.ssafy.backend.repository.ProblemGenreRepository;
+import com.ssafy.backend.repository.ProblemInfoRepository;
 import com.ssafy.backend.repository.ProblemRepository;
+import com.ssafy.backend.repository.UserCreatedProblemRepository;
+import com.ssafy.backend.repository.UserRepository;
+import com.ssafy.backend.repository.UserSolvedProblemRepository;
+import jakarta.transaction.Transactional;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +51,13 @@ public class AiProblemService {
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
     private final ProblemRepository problemRepository;
+    private final AiProblemRedisService aiProblemRedisService;
+    private final GenreRepository genreRepository;
+    private final ProblemGenreRepository problemGenreRepository;
+    private final ProblemInfoRepository problemInfoRepository;
+    private final UserRepository userRepository;
+    private final UserCreatedProblemRepository userCreatedProblemRepository;
+    private final UserSolvedProblemRepository userSolvedProblemRepository;
 
     @Value("${gms.api.key}")
     private String apiKey;
@@ -134,7 +164,132 @@ public class AiProblemService {
         }
     }
 
-    public QuestionResponseDto processQuestion(QuestionRequestDto request) {
+    /**
+     * 오늘의 AI 바거슾 문제 조회 (캐싱 포함)
+     */
+    @Transactional
+    public Problem getTodayProblem() {
+        // Redis 먼저 조회
+        Problem cached = aiProblemRedisService.getTodayProblem();
+        if (cached != null) return cached;
+
+        // DB 조회
+        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        LocalDateTime endOfDay = LocalDate.now().atTime(23, 59, 59);
+        Problem problem = problemRepository.findBySourceAndCreatorIdAndCreatedAtBetween(Source.AI, -1L, startOfDay, endOfDay)
+            .orElseGet(this::generateAiTodayProblem); // 없으면 생성
+
+        // Redis 캐싱
+        aiProblemRedisService.cacheTodayProblem(problem);
+        return problem;
+    }
+
+    /**
+     * 오늘의 AI 바거슾 문제 생성 후 DB 저장
+     */
+    @Transactional
+    public Problem generateAiTodayProblem() {
+        // 랜덤 장르 하나 가져오기
+        Genre randomGenre = genreRepository.findRandomGenre()
+            .orElseThrow(() -> new IllegalStateException("생성 가능한 장르가 없습니다."));
+
+        // 문제 생성
+        AiProblemResponseDto aiProblemResponseDto = generateAiProblem(
+            new AiProblemRequestDto(Collections.singletonList(randomGenre.getName()))
+        );
+
+        // 문제 본문, 제목, 정답 등을 저장
+        Problem newProblem = Problem.builder()
+            .creatorId(-1L) // todo; 오늘의 AI 문제 구분을 위한 flag
+            .title(aiProblemResponseDto.getTitle())
+            .content(aiProblemResponseDto.getContent())
+            .answer(aiProblemResponseDto.getAnswer())
+            .source(Source.AI)
+            .createdAt(LocalDateTime.now())
+            .build();
+
+        Problem saved = problemRepository.save(newProblem);
+
+        // 난이도, 좋아요 수, 플레이 수 등 부가 정보 저장
+        ProblemInfo info = problemInfoRepository.save(ProblemInfo.builder()
+            .id(saved.getId())
+            .difficulty(Difficulty.NORMAL) // todo; AI 생성이므로 뭘로 두지?
+            .likes(0)
+            .playCount(0)
+            .successCount(0)
+            .successRate(0.0)
+            .build()
+        );
+        problemInfoRepository.save(info);
+
+        // 4. 유저-문제 생성 기록 저장
+        // AI가 어떤 문제를 생성했는지 기록
+        UserCreatedProblem createdProblem = UserCreatedProblem.builder()
+            .userId(-1L)
+            .problemId(saved.getId())
+            .createdAt(LocalDateTime.now())
+            .build();
+
+        userCreatedProblemRepository.save(createdProblem);
+
+        // 장르 매핑
+        ProblemGenre problemGenre = problemGenreRepository.save(ProblemGenre.builder()
+            .problemId(saved.getId())
+            .genreId(randomGenre.getId())
+            .build()
+        );
+
+        problemGenreRepository.save(problemGenre);
+
+        return saved;
+    }
+
+    /**
+     * AI 오늘의 바거슾 문제와 유저 히스토리 조회
+     */
+    @Transactional
+    public AiTodayProblemResponseDto getTodayAiProblemHistory(Long userId) {
+        // 오늘의 문제 조회
+        Problem problem = getTodayProblem();
+
+        // 유저 히스토리 조회
+        Map<String, Object> userStats = aiProblemRedisService.getUserStats(problem.getId(), userId);
+
+        // 유저 조회
+        User user = userRepository.findByUserId(userId).orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        // 문제 푼 기록 조회
+        Optional<UserSolvedProblem> userSolvedProblem = userSolvedProblemRepository.findByUserIdAndProblemId(userId, problem.getId());
+
+        // 정답 여부 초기화
+        boolean isWinner = false;
+
+        // 유저가 처음으로 문제를 플레이한 경우
+        if (userSolvedProblem.isEmpty()) {
+            // 유저의 총 게임 참여 횟수 증가
+            user.increaseTotalGames();
+
+            // 유저가 푼 문제에 추가
+            userSolvedProblemRepository.save(UserSolvedProblem.builder()
+                .userId(userId)
+                .problemId(problem.getId())
+                .isWinner(false)
+                .solvedAt(LocalDateTime.now())
+                .solveType(SolveType.TODAY)
+                .build());
+            log.info("오늘의 AI 문제 푼 시도 추가 완료");
+        }else { // 이미 시도했던 문제인 경우
+            // 정답 여부 가져오기 -> todo; redis로 넘기기
+            isWinner = userSolvedProblem.get().getIsWinner();
+        }
+
+        return AiTodayProblemResponseDto.from(problem, userStats, isWinner);
+    }
+
+    /**
+     * AI 오늘의 바거슾 질문 처리
+     */
+    public QuestionResponseDto processQuestion(QuestionRequestDto request, Long userId) {
         try {
             log.info("질문 처리 시작 - problemId: {}, userQuestion: {}", request.getProblemId(), request.getUserQuestion());
             
@@ -161,7 +316,10 @@ public class AiProblemService {
             } else {
                 finalResponse = "상관없음";
             }
-            
+
+            // Redis -> question history 추가
+            aiProblemRedisService.addQuestion(problem.getId(), userId, request.getUserQuestion(), finalResponse);
+
             log.info("최종 응답: {}", finalResponse);
             return new QuestionResponseDto(finalResponse);
             
@@ -171,7 +329,11 @@ public class AiProblemService {
         }
     }
 
-    public AnswerCheckResponseDto checkAnswer(AnswerCheckRequestDto request) {
+    /**
+     * AI 오늘의 바거슾 정답 시도 처리
+     */
+    @Transactional
+    public AnswerCheckResponseDto checkAnswer(AnswerCheckRequestDto request, Long userId) {
         try {
             log.info("정답 체크 시작 - problemId: {}, userAnswer: {}", request.getProblemId(), request.getUserAnswer());
             
@@ -197,7 +359,38 @@ public class AiProblemService {
             String message = isCorrect ? "맞습니다" : "틀렸습니다";
             
             log.info("정답 체크 결과 - score: {}, isCorrect: {}, message: {}", score, isCorrect, message);
-            
+
+            // Redis -> question history 추가
+            aiProblemRedisService.addGuess(problem.getId(), userId, request.getUserAnswer(), message, score, isCorrect);
+
+            // 맞은 경우 처리
+            if(isCorrect) {
+                // todo; Redis에서 questions_count, guess_count 가져옴
+//                Map<String, Object> userStats = aiProblemRedisService.getUserStats(problem.getId(), userId);
+//                int questionCount = (Integer) userStats.get("question_count");
+//                int guessCount = (Integer) userStats.get("guess_count");
+
+                // User 통계 update
+                User user = userRepository.findByUserId(userId).orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND));
+                if (user != null) {
+                    // 게임 통계 업데이트
+                    user.increaseTodayAiSolvedCount();
+                    user.increaseWins();
+
+                    userRepository.save(user);
+
+                    // 유저가 푼 문제를 맞은 문제로 변경
+                    UserSolvedProblem userSolvedProblem = userSolvedProblemRepository.findByUserIdAndProblemId(userId,
+                        problem.getId()).orElseThrow(() -> new NotFoundException(ErrorCode.RESOURCE_NOT_FOUND));
+                    userSolvedProblem.markAsWinner();
+                    userSolvedProblem.updateSolvedAt();
+
+                    log.debug("사용자 통계 업데이트: userId={}, totalGames={}, wins={}",
+                        userId, user.getTotalGames(), user.getWins());
+                } else {
+                    log.warn("통계 업데이트 실패 - 사용자를 찾을 수 없음: userId={}", userId);
+                }
+            }
             return new AnswerCheckResponseDto(score, isCorrect, message);
             
         } catch (Exception e) {
