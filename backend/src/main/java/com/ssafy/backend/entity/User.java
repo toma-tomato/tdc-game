@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "users")
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {
 
@@ -55,6 +56,7 @@ public class User {
      * @param createdAt 유저 계정 생성일.
      * @param deleted 유저 계정 삭제 여부. 계정이 삭제된 경우 `true`, 아니면 `false`.
      * @param role 유저 권한 종류. ADMIN 아니면 USER
+     * @param expiresAt 게스트유저 만료 여부.
      */
 
     @Builder

@@ -1,6 +1,7 @@
 package com.ssafy.backend.auth.controller;
 
 import com.ssafy.backend.auth.dto.LoginRequest;
+import com.ssafy.backend.auth.dto.MigrationRequest;
 import com.ssafy.backend.auth.dto.NicknameRequest;
 import com.ssafy.backend.auth.service.AuthService;
 import com.ssafy.backend.common.response.ApiResponse;
@@ -190,5 +191,22 @@ public class AuthController {
         response.addCookie(refreshCookie);
 
         return ApiResponse.success(HttpStatus.OK, "로그아웃되었습니다.");
+    }
+
+    @PostMapping("/migrate-guest")
+    public ResponseEntity<?> migrateGuestToMember(
+            @Valid @RequestBody MigrationRequest request,
+            HttpServletResponse response) {
+
+        User migratedUser = authService.migrateGuestToMember(
+                request.getGuestUserId(),
+                request.getSocialId(),
+                request.getNewNickname()
+        );
+
+        HttpHeaders headers = authService.generateAuthTokens(migratedUser, response);
+
+        return ApiResponse.success(HttpStatus.OK, headers,
+                "정회원 전환이 완료되었습니다.", migratedUser);
     }
 }

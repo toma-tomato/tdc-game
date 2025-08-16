@@ -5,7 +5,9 @@ import com.ssafy.backend.config.jwt.JWTUtil;
 import com.ssafy.backend.entity.Refresh;
 import com.ssafy.backend.entity.User;
 import com.ssafy.backend.exception.ErrorCode;
+import com.ssafy.backend.exception.model.BadRequestException;
 import com.ssafy.backend.exception.model.ConflictException;
+import com.ssafy.backend.exception.model.NotFoundException;
 import com.ssafy.backend.repository.RefreshRepository;
 import com.ssafy.backend.repository.UserRepository;
 import jakarta.servlet.http.Cookie;
@@ -242,5 +244,52 @@ public class AuthService {
     @Transactional
     public void logout(Long userId) {
         refreshRepository.deleteById(userId);
+    }
+
+    /**
+     * 게스트를 정회원으로 마이그레이션
+     */
+    @Transactional
+    public User migrateGuestToMember(Long guestUserId, String socialId, String newNickname) {
+        // 1. 게스트 사용자 확인
+        User guestUser = userRepository.findById(guestUserId)
+                .orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        if (!SocialProvider.guest.equals(guestUser.getProvider())) {
+            throw new BadRequestException(ErrorCode.INVALID_MIGRATION);
+        }
+
+        // 2. 구글 계정 중복 확인
+        if (userRepository.existsBySocialId(socialId)) {
+            throw new BadRequestException(ErrorCode.USER_ALREADY_EXISTS);
+        }
+
+        // 3. 닉네임 중복 확인
+        checkNickname(newNickname);
+
+        // 4. 게스트 → 구글 사용자로 전환
+        guestUser.setProvider(SocialProvider.google);
+        guestUser.setSocialId(socialId);
+        guestUser.setNickname(newNickname);
+        guestUser.setExpiresAt(null); // 만료일 제거 (정회원은 만료되지 않음)
+
+        log.info("게스트 마이그레이션 완료: userId={}, newNickname={}, socialId={}",
+                guestUserId, newNickname, socialId);
+
+        return userRepository.save(guestUser);
+    }
+
+    /**
+     * 게스트 사용자 조회 (마이그레이션용)
+     */
+    public User findGuestUserById(Long guestUserId) {
+        User user = userRepository.findById(guestUserId)
+                .orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        if (!SocialProvider.guest.equals(user.getProvider())) {
+            throw new BadRequestException(ErrorCode.INVALID_MIGRATION);
+        }
+
+        return user;
     }
 }
