@@ -55,14 +55,14 @@ public class AiTodayProblemResponseDto {
         private String comment;
     }
 
-    public static AiTodayProblemResponseDto from(Problem problem, Map<String, Object> userStats) {
+    public static AiTodayProblemResponseDto from(Problem problem, Map<String, Object> userStats, boolean isWinner) {
         if(userStats != null) {
             return AiTodayProblemResponseDto.builder()
                 .problem(ProblemDto.builder()
                     .problemId(problem.getId())
                     .title(problem.getTitle())
                     .content(problem.getContent())
-                    .answer(problem.getAnswer()) // todo; 맞았을 때만 보이도록 수정
+                    .answer(isWinner? problem.getAnswer() : null)
                     .createdAt(problem.getCreatedAt()).build())
                         .questionHistory((List<QuestionHistoryDto>) userStats.get("question_history"))
             .guessHistory((List<GuessHistoryDto>) userStats.get("guess_history"))
