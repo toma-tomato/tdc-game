@@ -8,7 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface ProblemInfoRepository extends JpaRepository<ProblemInfo, Long> {
     
-    @Modifying
+    @Modifying(clearAutomatically = true)
     @Query("UPDATE ProblemInfo p SET p.likes = p.likes + 1 WHERE p.id = :problemId")
     void incrementLikes(@Param("problemId") Long problemId);
 }

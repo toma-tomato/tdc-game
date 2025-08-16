@@ -95,18 +95,28 @@ public class ProblemEvaluateService {
         Long problemId = request.getProblemId();
         String likedUsersKey = DB_LIKED_USERS_PREFIX + problemId;
 
+        log.info("DB 문제 평가 시작: problemId={}, userId={}, isLike={}", problemId, userId, request.getIsLike());
+
         // 1. 중복 평가 방지
         if (Boolean.TRUE.equals(redisTemplate.opsForSet().isMember(likedUsersKey, userId))) {
             log.warn("이미 평가한 사용자입니다. problemId={}, userId={}", problemId, userId);
+            return;
         }
 
-        // 2. Redis에 좋아요 유저 추가
-        redisTemplate.opsForSet().add(likedUsersKey, userId);
+        // 2. 좋아요인 경우에만 처리
+        if (request.getIsLike()) {
+            // Redis에 좋아요 유저 추가
+            redisTemplate.opsForSet().add(likedUsersKey, userId);
 
-        // 3. ProblemLike 엔티티 저장
-        saveProblemLike(userId, problemId);
+            // 3. ProblemLike 엔티티 저장
+            log.info("saveProblemLike 호출 전: problemId={}, userId={}", problemId, userId);
+            saveProblemLike(userId, problemId);
+            log.info("saveProblemLike 호출 후: problemId={}, userId={}", problemId, userId);
 
-        log.info("DB 문제 좋아요 추가: problemId={}, userId={}", problemId, userId);
+            log.info("DB 문제 좋아요 추가 완료: problemId={}, userId={}", problemId, userId);
+        } else {
+            log.info("좋아요가 아닌 평가: problemId={}, userId={}", problemId, userId);
+        }
     }
 
     /**
