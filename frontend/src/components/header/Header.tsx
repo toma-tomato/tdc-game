@@ -122,7 +122,7 @@ const Header = () => {
         <span>|</span>
         <button
           // onClick={() => setIsDialogOpen(true)}
-          onClick={handleNavigateToToday}          
+          onClick={() => handleNavigateToToday}          
           className={`${location.pathname === "/today" ? "text-3xl" : ""}`}
         >
           오늘의 사건 의뢰
