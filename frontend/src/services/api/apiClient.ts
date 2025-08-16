@@ -93,11 +93,11 @@ class ApiClient {
             accessToken = state.accessToken;
           } catch (storeError) {
             console.warn(
-              "Failed to get token from store, trying localStorage:",
+              "Failed to get token from store, trying sessionStorage:",
               storeError
             );
-            // fallback: localStorage에서 직접 가져오기
-            const authStorage = localStorage.getItem("auth-storage");
+            // fallback: sessionStorage에서 직접 가져오기
+            const authStorage = sessionStorage.getItem("auth-storage");
             if (authStorage) {
               const parsed = JSON.parse(authStorage);
               accessToken = parsed.state?.accessToken;

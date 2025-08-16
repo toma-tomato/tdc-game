@@ -28,7 +28,7 @@ export function openConnect(): void {
   }
 
   // 인증 스토리지 선검증 (SockJS 생성 전에)
-  const storageString = localStorage.getItem("auth-storage");
+  const storageString = sessionStorage.getItem("auth-storage");
   if (!storageString) {
     addSystemMessage("인증 정보가 없습니다. WebSocket 연결을 중단합니다.");
     setConnectionStatus("idle");

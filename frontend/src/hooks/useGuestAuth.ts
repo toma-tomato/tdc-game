@@ -4,7 +4,7 @@ import { useAuthStore } from "@/stores/authStore";
 import useUserStore from "@/stores/userStore";
 import { login } from "@/services/api/auth/loginApi";
 import type { LoginRequest } from "@/types/auth";
-import { getOrCreateGuestId } from "@/utils";
+import { generateGuestId } from "@/utils/guestUtils";
 import { track } from "@amplitude/analytics-browser";
 import { getDeviceType } from "@/utils/deviceType";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
@@ -27,8 +27,12 @@ export function useGuestAuth() {
     try {
       setIsLoading(true);
 
-      // 1. 게스트 ID 생성 또는 기존 것 사용
-      const guestId = getOrCreateGuestId();
+      // 1. 게스트 ID 가져오기 또는 새로 생성
+      let guestId = sessionStorage.getItem("guestId");
+      if (!guestId) {
+        guestId = generateGuestId();
+        sessionStorage.setItem("guestId", guestId);
+      }
 
       console.log("게스트 로그인 시작:", { guestId });
 
@@ -60,7 +64,14 @@ export function useGuestAuth() {
       // userStore도 동기화
       setUserStore(response.user.userId, response.user.nickname);
 
-      // 4. 메인으로 이동
+      // 4. sessionStorage의 guestId를 실제 응답받은 socialId로 동기화
+      // (백엔드에서 새 게스트를 생성했을 수 있으므로)
+      if (response.user.socialId !== guestId) {
+        console.log(`게스트 ID 동기화: ${guestId} → ${response.user.socialId}`);
+        sessionStorage.setItem("guestId", response.user.socialId);
+      }
+
+      // 5. 메인으로 이동
       console.log("✅ 메인으로 이동");
       navigate("/");
     } catch (error) {

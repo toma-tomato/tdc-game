@@ -29,7 +29,7 @@ const Header = () => {
       timestamp: getKoreanTimestamp(),
     });
 
-    localStorage.removeItem("auth-storage");
+    sessionStorage.removeItem("auth-storage");
     setUser(0, "");
     navigate("/");
     window.location.reload();

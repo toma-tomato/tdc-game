@@ -135,6 +135,7 @@ const IndexPage = () => {
         title="🚧 비회원 모드"
         description="이 기능은 현재 준비 중입니다. 곧 만나보실 수 있어요! 🔧"
       />
+
     </div>
   );
 };
