@@ -51,8 +51,8 @@ public class AuthService {
      */
     @Transactional
     public User getOrCreateGuestUser(String guestId) {
-        // 기존 게스트 사용자 확인 (삭제되지 않은 것만)
-        Optional<User> existingUser = userRepository.findBySocialIdAndProviderAndDeletedFalse(guestId, SocialProvider.guest);
+        // 기존 게스트 사용자 확인 (삭제된 것도 포함)
+        Optional<User> existingUser = userRepository.findBySocialIdAndProvider(guestId, SocialProvider.guest);
 
         if (existingUser.isPresent()) {
             return existingUser.get();
