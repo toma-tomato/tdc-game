@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AnswerResultDto {
+    private int remainingQuestions; // 남은 질문 개수
     private QnA qnA;
     private Boolean hasRemainGuess; // 남은 정답 시도 여부
     private GuessDto nextGuessDto; // 가장 오래된 정답 시도

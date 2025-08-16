@@ -93,6 +93,9 @@ public class GameController {
             AnswerResultDto result = gameService.respondToQuestion(roomId, answerRequestDto, userId);
             log.info("답변 제출 성공");
 
+            // 전체 남은 질문 개수를 braodcast -> 사용자 UI는 바뀌면 안됨
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "REMAINING_QUESTIONS", result.getRemainingQuestions());
+
             // 답변 정보를 모든 사용자 채팅에 broadcast
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_QUESTION",
                     AnswerResponseDto.builder().qnA(result.getQnA()).nextGuessDto(result.getNextGuessDto()).build());
@@ -236,17 +239,44 @@ public class GameController {
         Long userId = null;
         try {
             userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
-            NextTurnDto result = gameService.passTurn(roomId, passTurnRequestDto, userId);
+            NextTurnResultDto result = gameService.passTurn(roomId, passTurnRequestDto, userId);
+            // 타임 아웃이고, 경고를 보내야하면
+            if (result.getIsWarn()) {
+                // 질문자에게 응답 없음 경고
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "PLAYER_WARNING",
+                        "한 번 더 응답을 하지 않으면 강퇴됩니다.");
+            }
             // 현재 유저에게 다음 턴 알림
             webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN",
                     result); // 남은 정답 시도
             // 다음 턴 유저에게 다음 턴 알림
-            webSocketNotificationService.sendToUser(result.getNextPlayerId(), "/queue/game", "NEXT_TURN",
+            webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN",
                     result);
 
             // 모두에게 턴 변경 알림
             webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN",
                     result); // 남은 정답 시도
+        } catch (Exception e) {
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
+        }
+    }
+
+    /**
+     * 방장 응답 없음
+     */
+    @Operation(description = "방장 응답 없음")
+    @MessageMapping("/games/{roomId}/host-timeout")
+    public void hostTimeout(@DestinationVariable Long roomId, SimpMessageHeaderAccessor headerAccessor) {
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            Boolean isWarn = gameService.handleHostTimeout(roomId, userId, nickname);
+            if (isWarn) {
+                // 방장에게 응답 없음 경고
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "HOST_WARNING",
+                        "30초 내로 응답을 하지 않으면 강퇴됩니다.");
+            }
         } catch (Exception e) {
             webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }

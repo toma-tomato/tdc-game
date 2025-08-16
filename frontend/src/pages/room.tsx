@@ -24,6 +24,7 @@ const RoomPage = () => {
 
   // 중복 전송 방지 가드 코드
   const joinedRef = useRef(false);
+  const leavingRef = useRef(false);
 
   const [hasTrackedPageView, setHasTrackedPageView] = useState(false);
 
@@ -75,14 +76,17 @@ const RoomPage = () => {
     if (!client || !client.connected || !roomId) return;
 
     joinRoom(roomId);
-    if (!joinedRef.current && !isHost) {
-      sendJoinRoom(roomId);
+    if (!joinedRef.current) {
+      if (!isHost) {
+        sendJoinRoom(roomId);
+      }
       joinedRef.current = true;
       setCurrentRoomId(roomId);
     }
 
     return () => {
-      if (joinedRef.current) {
+      if (joinedRef.current && !leavingRef.current) {
+        leavingRef.current = true;
         leaveRoom(roomId);
         sendLeaveRoom(roomId);
         setCurrentRoomId(null);
