@@ -1,7 +1,5 @@
 import RankingTemplate from "@/layouts/RankingTemplate";
 
-const RankingPage = () => {
-  return <RankingTemplate />;
-};
-
-export default RankingPage;
+export default function RankingPage() {
+  return <RankingTemplate initialTab="user" />;
+}
