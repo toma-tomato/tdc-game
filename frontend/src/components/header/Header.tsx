@@ -92,7 +92,7 @@ const Header = () => {
 
     // 구글 로그인을 통해 마이그레이션 모드로 진행
     sessionStorage.setItem("migrationMode", "true");
-    
+
     try {
       await handleGoogleLogin();
     } catch (error) {
@@ -134,7 +134,8 @@ const Header = () => {
         <span>|</span>
         <button
           onClick={() => setIsDialogOpen(true)}
-          // className={`${location.pathname === "/" ? "text-3xl" : ""}`}
+          // onClick={handleNavigateToToday}
+          className={`${location.pathname === "/today" ? "text-3xl" : ""}`}
         >
           오늘의 사건 의뢰
         </button>
@@ -176,8 +177,8 @@ const Header = () => {
             </button>
 
             {isGuestUser(user) ? (
-              <button 
-                onClick={handleMigration} 
+              <button
+                onClick={handleMigration}
                 disabled={isGoogleLoading}
                 className="text-gray disabled:text-gray-400"
               >
