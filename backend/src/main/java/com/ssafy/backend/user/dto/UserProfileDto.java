@@ -1,10 +1,10 @@
 package com.ssafy.backend.user.dto;
 
 import com.ssafy.backend.entity.User;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import java.time.LocalDateTime;
 
 /**
  * 사용자 프로필 조회 응답 DTO (공개 정보만)
@@ -29,6 +29,9 @@ public class UserProfileDto {
     /** 정답 맞춘 횟수 */
     private Integer wins;
 
+    /** 오늘의 AI 문제 맞춘 횟수 */
+    private Integer todayAiSolvedCount;
+
     /** 정답률 (백분율) */
     private Double winRate;
 
@@ -49,6 +52,7 @@ public class UserProfileDto {
                 user.getCreatedAt(),
                 user.getTotalGames() != null ? user.getTotalGames() : 0,
                 user.getWins() != null ? user.getWins() : 0,
+                user.getTodayAiSolvedCount() != null ? user.getTodayAiSolvedCount() : 0,
                 winRate
         );
     }

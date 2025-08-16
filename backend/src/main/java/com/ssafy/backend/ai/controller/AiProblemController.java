@@ -4,6 +4,7 @@ import com.ssafy.backend.ai.dto.request.AiProblemRequestDto;
 import com.ssafy.backend.ai.dto.request.AnswerCheckRequestDto;
 import com.ssafy.backend.ai.dto.request.QuestionRequestDto;
 import com.ssafy.backend.ai.dto.response.AiProblemResponseDto;
+import com.ssafy.backend.ai.dto.response.AiTodayProblemResponseDto;
 import com.ssafy.backend.ai.dto.response.AnswerCheckResponseDto;
 import com.ssafy.backend.ai.dto.response.QuestionResponseDto;
 import com.ssafy.backend.ai.service.AiProblemService;
@@ -49,11 +50,35 @@ public class AiProblemController {
         }
     }
 
+    /**
+     * AI 오늘의 바거슾 문제와 유저 히스토리 조회
+     */
+    @PostMapping("/problem/today")
+    public ResponseEntity<?> getTodayAiProblemHistory(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        try {
+            Long userId = userDetails.getUserId();
+            AiTodayProblemResponseDto response = aiProblemService.getTodayAiProblemHistory(userId);
+
+            return ApiResponse.success(
+                SuccessCode.AI_TODAY_PROBLEM_HISTORY_SUCCESS.getStatus(),
+                SuccessCode.AI_TODAY_PROBLEM_HISTORY_SUCCESS.getMessage(),
+                response
+            );
+        } catch (Exception e) {
+            log.error("AI 오늘의 문제 조회 중 오류 발생", e);
+            return ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * AI 오늘의 바거슾 질문 처리
+     */
     @PostMapping("/question")
     public ResponseEntity<?> processQuestion(@Valid @RequestBody QuestionRequestDto request,
                                            @AuthenticationPrincipal CustomUserDetails userDetails) {
         try {
-            QuestionResponseDto response = aiProblemService.processQuestion(request);
+            Long userId = userDetails.getUserId();
+            QuestionResponseDto response = aiProblemService.processQuestion(request, userId);
 
             return ApiResponse.success(
                     SuccessCode.AI_QUESTION_SUCCESS.getStatus(),
@@ -66,11 +91,15 @@ public class AiProblemController {
         }
     }
 
+    /**
+     * AI 오늘의 바거슾 정답 시도 처리
+     */
     @PostMapping("/answer/check")
     public ResponseEntity<?> checkAnswer(@Valid @RequestBody AnswerCheckRequestDto request,
                                        @AuthenticationPrincipal CustomUserDetails userDetails) {
         try {
-            AnswerCheckResponseDto response = aiProblemService.checkAnswer(request);
+            Long userId = userDetails.getUserId();
+            AnswerCheckResponseDto response = aiProblemService.checkAnswer(request, userId);
 
             return ApiResponse.success(
                     SuccessCode.AI_ANSWER_SUCCESS.getStatus(),
