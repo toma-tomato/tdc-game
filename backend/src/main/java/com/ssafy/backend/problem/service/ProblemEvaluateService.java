@@ -5,10 +5,12 @@ import com.ssafy.backend.memory.Problem;
 import com.ssafy.backend.problem.dto.Request.ProblemCreateDto;
 import com.ssafy.backend.problem.dto.Request.ProblemEvaluateRequestDto;
 import com.ssafy.backend.repository.ProblemLikeRepository;
+import com.ssafy.backend.repository.ProblemInfoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
@@ -21,6 +23,7 @@ public class ProblemEvaluateService {
     private final MemoryProblemService memoryProblemService;
     private final ProblemService problemService;
     private final ProblemLikeRepository problemLikeRepository;
+    private final ProblemInfoRepository problemInfoRepository;
 
     // Redis Key Prefix 설정
     private static final String MEMORY_LIKED_USERS_PREFIX = "memory:liked_users:"; // 메모리 문제 좋아요 유저 Set
@@ -87,22 +90,33 @@ public class ProblemEvaluateService {
      * - Redis에 좋아요 집계
      * - 동시에 ProblemLike 엔티티에도 저장
      */
+    @Transactional
     private void evaluateDbProblem(ProblemEvaluateRequestDto request, Long userId) {
         Long problemId = request.getProblemId();
         String likedUsersKey = DB_LIKED_USERS_PREFIX + problemId;
 
+        log.info("DB 문제 평가 시작: problemId={}, userId={}, isLike={}", problemId, userId, request.getIsLike());
+
         // 1. 중복 평가 방지
         if (Boolean.TRUE.equals(redisTemplate.opsForSet().isMember(likedUsersKey, userId))) {
             log.warn("이미 평가한 사용자입니다. problemId={}, userId={}", problemId, userId);
+            return;
         }
 
-        // 2. Redis에 좋아요 유저 추가
-        redisTemplate.opsForSet().add(likedUsersKey, userId);
+        // 2. 좋아요인 경우에만 처리
+        if (request.getIsLike()) {
+            // Redis에 좋아요 유저 추가
+            redisTemplate.opsForSet().add(likedUsersKey, userId);
 
-        // 3. ProblemLike 엔티티 저장
-        saveProblemLike(userId, problemId);
+            // 3. ProblemLike 엔티티 저장
+            log.info("saveProblemLike 호출 전: problemId={}, userId={}", problemId, userId);
+            saveProblemLike(userId, problemId);
+            log.info("saveProblemLike 호출 후: problemId={}, userId={}", problemId, userId);
 
-        log.info("DB 문제 좋아요 추가: problemId={}, userId={}", problemId, userId);
+            log.info("DB 문제 좋아요 추가 완료: problemId={}, userId={}", problemId, userId);
+        } else {
+            log.info("좋아요가 아닌 평가: problemId={}, userId={}", problemId, userId);
+        }
     }
 
     /**
@@ -160,6 +174,7 @@ public class ProblemEvaluateService {
     /**
      * 메모리 문제의 좋아요 정보를 ProblemLike 엔티티에 저장
      */
+    @Transactional
     private void saveMemoryProblemLikes(String memoryProblemId, Long savedProblemId) {
         String likedUsersKey = MEMORY_LIKED_USERS_PREFIX + memoryProblemId;
 
@@ -214,16 +229,24 @@ public class ProblemEvaluateService {
 
 
     /**
-     * ProblemLike 엔티티 저장
+     * ProblemLike 엔티티 저장 및 ProblemInfo likes 증가
      */
     public void saveProblemLike(Long userId, Long problemId) {
         if (!problemLikeRepository.existsByUserIdAndProblemId(userId, problemId)) {
+            // 1. ProblemLike 엔티티 저장
             ProblemLike problemLike = ProblemLike.builder()
                     .userId(userId)
                     .problemId(problemId)
                     .build();
             problemLikeRepository.save(problemLike);
-            log.debug("ProblemLike 저장: userId={}, problemId={}", userId, problemId);
+            
+            // 2. ProblemInfo의 likes 수 증가
+            problemInfoRepository.findById(problemId).ifPresent(problemInfo -> {
+                problemInfo.incrementLikes();
+                problemInfoRepository.save(problemInfo);
+            });
+            
+            log.debug("ProblemLike 저장 및 ProblemInfo likes 증가: userId={}, problemId={}", userId, problemId);
         } else {
             log.debug("ProblemLike 이미 존재: userId={}, problemId={}", userId, problemId);
         }

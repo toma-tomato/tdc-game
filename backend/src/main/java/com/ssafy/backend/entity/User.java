@@ -14,10 +14,12 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "users")
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {
 
@@ -54,6 +56,9 @@ public class User {
     @Column(name = "today_ai_solved_count")
     private Integer todayAiSolvedCount;
 
+    @Column(name = "expires_at", nullable = true)
+    private LocalDateTime expiresAt;
+
 
     /**
      * 새로운 User 인스턴스를 생성합니다.
@@ -64,10 +69,11 @@ public class User {
      * @param createdAt 유저 계정 생성일.
      * @param deleted 유저 계정 삭제 여부. 계정이 삭제된 경우 `true`, 아니면 `false`.
      * @param role 유저 권한 종류. ADMIN 아니면 USER
+     * @param expiresAt 게스트유저 만료 여부.
      */
 
     @Builder
-    public User(String socialId, SocialProvider provider, String nickname, LocalDateTime createdAt, Boolean deleted,  String role) {
+    public User(String socialId, SocialProvider provider, String nickname, LocalDateTime createdAt, Boolean deleted,  String role, LocalDateTime expiresAt) {
         this.socialId = socialId;
         this.provider = provider;
         this.nickname = nickname;
@@ -77,6 +83,7 @@ public class User {
         this.deleted = deleted;
         this.role = role;
         this.todayAiSolvedCount = 0;
+        this.expiresAt = expiresAt;
     }
     
     /**
@@ -99,6 +106,30 @@ public class User {
         if (isWinner) {
             this.wins = (this.wins != null ? this.wins : 0) + 1;
         }
+    }
+
+    /**
+     * 게스트 사용자 여부 확인
+     */
+    public boolean isGuest() {
+        return SocialProvider.guest.equals(this.provider);
+    }
+
+    /**
+     * 만료 여부 확인 (null 안전)
+     */
+    public boolean isExpired() {
+        // 게스트가 아니면 만료되지 않음
+        if (!isGuest()) {
+            return false;
+        }
+
+        // expiresAt이 null이면 만료되지 않음 (안전장치)
+        if (this.expiresAt == null) {
+            return false;
+        }
+
+        return LocalDateTime.now().isAfter(this.expiresAt);
     }
 
     /**
