@@ -231,7 +231,6 @@ public class ProblemEvaluateService {
     /**
      * ProblemLike 엔티티 저장 및 ProblemInfo likes 증가
      */
-    @Transactional
     public void saveProblemLike(Long userId, Long problemId) {
         if (!problemLikeRepository.existsByUserIdAndProblemId(userId, problemId)) {
             // 1. ProblemLike 엔티티 저장
