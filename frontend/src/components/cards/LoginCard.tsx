@@ -6,6 +6,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import GoogleLoginButton from "@/components/buttons/GoogleLoginButton";
+import { GuestLoginButton } from "@/components/buttons/GuestLoginButton";
 
 const LoginCard = () => {
   return (
@@ -18,8 +19,9 @@ const LoginCard = () => {
           게임을 시작하려면 로그인하세요.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex justify-center items-center">
+      <CardContent className="space-y-3">
         <GoogleLoginButton />
+        <GuestLoginButton />
       </CardContent>
     </Card>
   );
