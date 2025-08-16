@@ -1,6 +1,7 @@
 package com.ssafy.backend.auth.controller;
 
 import com.ssafy.backend.auth.dto.LoginRequest;
+import com.ssafy.backend.auth.dto.MigrationRequest;
 import com.ssafy.backend.auth.dto.NicknameRequest;
 import com.ssafy.backend.auth.service.AuthService;
 import com.ssafy.backend.common.response.ApiResponse;
@@ -30,6 +31,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
+
 @Slf4j
 @RestController
 @RequestMapping("/api/auth")
@@ -46,31 +49,42 @@ public class AuthController {
      */
     @PostMapping("/login")
     @Operation(
-            summary = "소셜 로그인",
-            description = "소셜 계정(구글)을 통해 로그인하고 JWT 토큰을 발급받습니다. 기존 사용자인 경우 즉시 로그인 처리됩니다."
+            summary = "소셜/게스트 로그인",
+            description = "소셜 계정(구글)또는 게스트로 로그인하고 JWT 토큰을 발급받습니다. 기존 사용자인 경우 즉시 로그인 처리됩니다."
     )
     @AuthApiResponses.LoginResponses
     public ResponseEntity<?> login(
             @Valid @RequestBody LoginRequest loginRequest,
             HttpServletResponse response) {
 
-        // 구글 로그인만 지원 확인
-        if (!"google".equals(loginRequest.getProvider())) {
+        // 구글 또는 게스트 로그인 지원
+        if (!Arrays.asList("google", "guest").contains(loginRequest.getProvider())) {
             return ApiResponse.error(ErrorCode.VALIDATION_FAILED);
         }
 
         try {
-            // Spring Security 인증 처리
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(loginRequest.getSocialId(), ""));
-            CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-            User user = customUserDetails.getUser();
+            User user;
+
+            if ("guest".equals(loginRequest.getProvider())) {
+                // 게스트 로그인 처리
+                user = authService.authenticateGuestUser(loginRequest.getSocialId());
+
+            } else {
+                // 기존 구글 로그인 처리, Spring Security 인증 처리
+                Authentication authentication = authenticationManager.authenticate(
+                        new UsernamePasswordAuthenticationToken(loginRequest.getSocialId(), ""));
+                CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+                user = customUserDetails.getUser();
+            }
 
             // 토큰 생성 및 쿠키 설정
             HttpHeaders headers = authService.generateAuthTokens(user, response);
 
             return ApiResponse.success(HttpStatus.OK, headers, "로그인이 성공적으로 처리되었습니다.", user);
         } catch (AuthenticationException e) {
+            if ("guest".equals(loginRequest.getProvider())) {
+                throw new BadRequestException(ErrorCode.GUEST_LOGIN_FAILED);
+            }
             throw new NotFoundException(ErrorCode.USER_NOT_FOUND);
         }
     }
@@ -177,5 +191,22 @@ public class AuthController {
         response.addCookie(refreshCookie);
 
         return ApiResponse.success(HttpStatus.OK, "로그아웃되었습니다.");
+    }
+
+    @PostMapping("/migrate-guest")
+    public ResponseEntity<?> migrateGuestToMember(
+            @Valid @RequestBody MigrationRequest request,
+            HttpServletResponse response) {
+
+        User migratedUser = authService.migrateGuestToMember(
+                request.getGuestUserId(),
+                request.getSocialId(),
+                request.getNewNickname()
+        );
+
+        HttpHeaders headers = authService.generateAuthTokens(migratedUser, response);
+
+        return ApiResponse.success(HttpStatus.OK, headers,
+                "정회원 전환이 완료되었습니다.", migratedUser);
     }
 }

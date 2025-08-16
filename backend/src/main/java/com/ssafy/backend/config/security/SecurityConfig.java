@@ -64,6 +64,7 @@ public class SecurityConfig {
                                 "/api/auth/logout",              // 로그아웃
                                 "/api/auth/nickname",        // 닉네임 설정(회원가입)
                                 "/api/users/check-nickname", // 닉네임 중복 확인
+                                "api/auth/migrate-guest",
                                 "/api/users/{userId}",      // 사용자 정보 조회
                                 "/api/rankings/**",
                                 "/ws/**",                    // WebSocket 연결 엔드포인트

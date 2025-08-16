@@ -108,6 +108,7 @@ public class JWTFilter extends OncePerRequestFilter {
                 "/api/auth/check-nickname",
                 "/api/auth/refresh",
                 "/api/auth/logout",
+                "/api/auth/migrate-guest",
                 // WebSocket 관련 경로들 추가
                 "/ws/**",
                 "/app/**",
