@@ -63,9 +63,9 @@ class ApiClient {
   private async refreshAccessToken(): Promise<string | null> {
     try {
       console.log("🔄 토큰 갱신 시도...");
-      
+
       const newToken = await refreshToken();
-      
+
       if (newToken) {
         console.log("✅ 새로운 토큰 받음:", newToken.substring(0, 20) + "...");
         return newToken;
@@ -73,7 +73,6 @@ class ApiClient {
         console.error("❌ 토큰 갱신 실패 - 토큰이 null입니다");
         throw new Error("No access token received");
       }
-
     } catch (error) {
       console.error("❌ 토큰 갱신 실패:", error);
       throw error;
@@ -156,14 +155,13 @@ class ApiClient {
             if (newToken) {
               originalRequest.headers.Authorization = `Bearer ${newToken}`;
             }
-            
+
             console.log("🔄 원래 요청 재시도");
             return this.instance(originalRequest);
-
           } catch (refreshError) {
             console.error("❌ 토큰 갱신 실패 - 로그아웃 처리");
             this.processQueue(refreshError, null);
-            
+
             // 토큰 갱신 실패 시 로그아웃 처리
             const { clear } = useAuthStore.getState();
             clear();
@@ -219,6 +217,13 @@ class ApiClient {
   async delete<T>(url: string): Promise<T> {
     const response = await this.instance.delete<ApiSuccessResponse<T>>(url);
     return response.data.data;
+  }
+
+  /**
+   * Axios 인스턴스에 직접 접근 (헤더 정보가 필요한 경우 사용)
+   */
+  getAxiosInstance(): AxiosInstance {
+    return this.instance;
   }
 }
 
