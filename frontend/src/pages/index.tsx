@@ -1,7 +1,6 @@
 import MainTemplate from "@/layouts/MainTemplate";
 import TDCImage from "@/assets/TDC_image.svg";
-import { Button } from "@/components/ui/button";
-import GoogleLoginButton from "@/components/buttons/GoogleLoginButton";
+import { GoogleLoginButton, GuestLoginButton } from "@/components/buttons";
 import ComingSoonDialog from "@/components/dialogs/ComingSoonDialog";
 import { useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
@@ -24,15 +23,6 @@ const IndexPage = () => {
       timestamp: getKoreanTimestamp(),
     });
   }, [isLoggedIn]);
-
-  const handleGuestStart = () => {
-    track("guest_mode_attempted", {
-      access_method: "main_page_button",
-      timestamp: getKoreanTimestamp(),
-    });
-    
-    setIsGuestDialogOpen(true);
-  };
 
   // 타이핑할 텍스트 (전체 환영 메시지)
   const welcomeText = `어서와요, ${
@@ -80,13 +70,7 @@ const IndexPage = () => {
             <div className="space-y-3 w-full max-w-xs">
               <GoogleLoginButton />
 
-              <Button
-                variant="outline"
-                onClick={handleGuestStart}
-                className="w-full border-gray text-gray hover:bg-gray/10"
-              >
-                비회원으로 시작하기
-              </Button>
+              <GuestLoginButton />
             </div>
           </div>
         </div>
