@@ -13,3 +13,18 @@ export interface User {
 export interface GamePlayer extends User {
   answerAttempts: number;
 }
+
+export interface UserRank {
+  nickname: string;
+  totalGame: number;
+  rank?: number;
+}
+
+export interface UserRankingResponse {
+  statusCode: number;
+  message: string;
+  data: {
+    ranking: UserRank[];
+    lastUpdated?: string;
+  };
+}
