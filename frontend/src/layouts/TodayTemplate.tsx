@@ -8,6 +8,7 @@ import {
 } from "@/services/api/today/todayProblemApi";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 function TodayTemplate() {
   const [questions, setQuestions] = useState<QuestionHistory[]>([]);
@@ -31,9 +32,8 @@ function TodayTemplate() {
         setProblem(data.problem);
         setQuestions(data.questionHistory ?? []);
         setAnswers(data.guessHistory ?? []);
-      } catch (e) {
-        // TODO: toast/error 처리
-        console.error(e);
+      } catch {
+        toast.error("문제 정보를 불러오는 데 실패하였습니다.");
       }
     })();
   }, []);

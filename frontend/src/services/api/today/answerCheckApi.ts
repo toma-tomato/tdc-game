@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { ApiError } from "@/types/api/response";
+import { toast } from "sonner";
 
 // AI 정답 제출 요청 타입
 export interface AnswerRequest {
@@ -43,6 +44,16 @@ export const answerCheck = async (
     const response = await axiosInstance.post("/ai/answer/check", request);
     const payload: AnswerResponse = response.data;
     console.log(payload);
+
+    if (payload.data.isCorrect) {
+      toast.success("정답입니다!", {
+        description: "사건의 진실을 밝혀냈어요!",
+      });
+    } else {
+      toast.error("아닙니다.", {
+        description: "숨겨진 사실이 더 있을 수도 있어요.",
+      });
+    }
 
     return {
       userAnswer: request.userAnswer,

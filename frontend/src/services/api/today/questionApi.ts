@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { ApiError } from "@/types/api/response";
+import { toast } from "sonner";
 
 // AI 질문 제출 요청 타입
 export interface QuestionRequest {
@@ -38,6 +39,26 @@ export const question = async (
     const axiosInstance = (apiClient as any).instance;
     const response = await axiosInstance.post("/ai/question", request);
     const payload: QuestionResponse = response.data;
+
+    switch (payload.data.response) {
+      case "예":
+        toast.info("맞습니다.", {
+          description: "또 다른 질문으로 단서를 더 찾아보세요!",
+        });
+        break;
+
+      case "아니오":
+        toast.info("아닙니다.", {
+          description: "'아니다'는 또 다른 단서가 될 수도 있습니다.",
+        });
+        break;
+
+      case "상관없음":
+        toast.info("상관 없습니다.", {
+          description: "다른 방법으로 단서를 찾아보세요."
+        })
+        break;
+    }
 
     return {
       userQuestion: request.userQuestion,
