@@ -207,9 +207,9 @@ export function onRoom(response: WebsocketResponse) {
           resetProblem();
           clearGameData();
 
-          // local Storage 데이터 정리
-          localStorage.removeItem("room-storage");
-          localStorage.removeItem("game-storage");
+          // session Storage 데이터 정리
+          sessionStorage.removeItem("room-storage");
+          sessionStorage.removeItem("game-storage");
 
           // 웹소켓 구독 정리
           leaveRoom(roomId);
@@ -746,9 +746,9 @@ export function onPersonalGame(response: WebsocketResponse) {
         resetProblem();
         clearGameData();
 
-        // local Storage 정리
-        localStorage.removeItem("room-storage");
-        localStorage.removeItem("game-storage");
+        // session Storage 정리
+        sessionStorage.removeItem("room-storage");
+        sessionStorage.removeItem("game-storage");
 
         // 웹소켓 구독 정리
         leaveRoom(roomId);

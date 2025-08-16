@@ -26,16 +26,19 @@ const useRoomStore = create<RoomStoreType>()(
       hostTimeout: false,
       setTimerWarning: (warning: boolean) =>
         set(() => ({ timerWarning: warning })),
-      setHostTimeout: (timeout: boolean) => set(() => ({ hostTimeout: timeout })),
+      setHostTimeout: (timeout: boolean) =>
+        set(() => ({ hostTimeout: timeout })),
 
       // 방 입장
       setRoom: (roomData) => {
         const problemStore = useProblemStore.getState();
-        const hasProblem = !!problemStore.problemId && problemStore.problemId.trim() !== "";
+        const hasProblem =
+          !!problemStore.problemId && problemStore.problemId.trim() !== "";
 
         track("room_joined", {
           // room_age_minutes: 0, 실제 방 생성 시간으로 교체하면 주석 해제하기
-          player_position: roomData.participants?.length || roomData.players?.length || 0,
+          player_position:
+            roomData.participants?.length || roomData.players?.length || 0,
           room_has_problem: hasProblem,
           room_id: roomData.roomId,
           max_players: roomData.maxPlayers,
@@ -70,7 +73,6 @@ const useRoomStore = create<RoomStoreType>()(
           nextChatlogId: 0,
           roomEntryTime: null,
         })),
-        
 
       // 다른 플레이어 입장
       joinPlayer: (newPlayer, currentPlayers) =>
@@ -124,27 +126,27 @@ const useRoomStore = create<RoomStoreType>()(
         })),
 
       // 채팅 내역 추가
-    addChatting: (username, content, timestamp, type, status) =>
-      set((state) => {
-        const last = state.chattings[state.chattings.length - 1];
-        if (last && last.user === username && last.content === content) {
-          return state; // 직전과 동일 문구면 무시
-        }
+      addChatting: (username, content, timestamp, type, status) =>
+        set((state) => {
+          const last = state.chattings[state.chattings.length - 1];
+          if (last && last.user === username && last.content === content) {
+            return state; // 직전과 동일 문구면 무시
+          }
 
-        const newChatLog: ChatLog = {
-          id: state.nextChatlogId,
-          user: username,
-          content,
-          timestamp,
-          type,
-          status,
-        };
+          const newChatLog: ChatLog = {
+            id: state.nextChatlogId,
+            user: username,
+            content,
+            timestamp,
+            type,
+            status,
+          };
 
-        return {
-          chattings: [...state.chattings, newChatLog], 
-          nextChatlogId: state.nextChatlogId + 1,
-        };
-      }),      
+          return {
+            chattings: [...state.chattings, newChatLog],
+            nextChatlogId: state.nextChatlogId + 1,
+          };
+        }),
 
       // 채팅 내역 초기화
       clearChattings: () =>
@@ -207,7 +209,7 @@ const useRoomStore = create<RoomStoreType>()(
       },
     }),
     {
-      name: "room-storage", // localStorage key
+      name: "room-storage", // sessionStorage key
       partialize: (state) => ({
         // 저장할 필드만 선택
         roomId: state.roomId,
