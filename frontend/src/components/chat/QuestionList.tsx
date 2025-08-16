@@ -1,8 +1,8 @@
 import { CircleCheck, CircleMinus, CircleX } from "lucide-react";
 import { ScrollArea } from "../ui/scroll-area";
 import { useEffect, useRef } from "react";
-import type { QuestionHistory } from "@/services/api/today/todayProblemApi";
 import { Alert, AlertTitle } from "../ui/alert";
+import type { QuestionHistory } from "@/services/api/today/questionApi";
 
 interface QuestionListProps {
   questions: QuestionHistory[];

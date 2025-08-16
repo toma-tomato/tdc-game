@@ -3,16 +3,19 @@ import { ApiError } from "@/types/api/response";
 import type { QuestionHistory } from "./questionApi";
 import type { AnswerHistory } from "./answerCheckApi";
 
+// 오늘의 문제 타입
+export interface TodayProblem {
+  problemId: string;
+  title: string;
+  content: string;
+  answer: string | null;
+  genres: string[];
+  createdAt: string;
+}
+
 // Today 문제 응답 타입
 export interface TodayProblemResponse {
-  problem: {
-    problemId: number;
-    title: string;
-    content: string;
-    answer: string | null;
-    genres: string[];
-    createdAt: string;
-  };
+  problem: TodayProblem;
   questionHistory: QuestionHistory[];
   guessHistory: AnswerHistory[];
   questionCount: number;
