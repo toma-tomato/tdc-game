@@ -45,9 +45,9 @@ export const answerCheck = async (
     const payload: AnswerResponse = response.data;
     console.log(payload);
 
-    if (payload.data.isCorrect) {
+    if (payload.data.score >= 80) {
       toast.success("정답입니다!", {
-        description: "사건의 진실을 밝혀냈어요!",
+        description: "사건의 진실에 가까워졌습니다!",
       });
     } else {
       toast.error("아닙니다.", {

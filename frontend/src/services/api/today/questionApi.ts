@@ -40,23 +40,24 @@ export const question = async (
     const response = await axiosInstance.post("/ai/question", request);
     const payload: QuestionResponse = response.data;
 
+    console.log(payload);
     switch (payload.data.response) {
       case "예":
         toast.info("맞습니다.", {
-          description: "또 다른 질문으로 단서를 더 찾아보세요!",
+          description: payload.data.comment,
         });
         break;
 
       case "아니오":
         toast.info("아닙니다.", {
-          description: "'아니다'는 또 다른 단서가 될 수도 있습니다.",
+          description: payload.data.comment,
         });
         break;
 
       case "상관없음":
         toast.info("상관 없습니다.", {
-          description: "다른 방법으로 단서를 찾아보세요."
-        })
+          description: payload.data.comment,
+        });
         break;
     }
 
