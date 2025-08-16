@@ -29,8 +29,8 @@ function TodayTemplate() {
       try {
         const data = await todayProblem();
         setProblem(data.problem);
-        setQuestions(data.questionHistory);
-        setAnswers(data.guessHistory);
+        setQuestions(data.questionHistory ?? []);
+        setAnswers(data.guessHistory ?? []);
       } catch (e) {
         // TODO: toast/error 처리
         console.error(e);
