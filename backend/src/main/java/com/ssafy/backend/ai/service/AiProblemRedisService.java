@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -24,20 +25,19 @@ public class AiProblemRedisService {
     private final ObjectMapper objectMapper;
 
     private static final long TTL_SECONDS = 86400; // 24시간
-    private static final String USER_PROBLEM_PREFIX = "today_problem:"; // 유저별 정보 저장
-    private static final String TODAY_PROBLEM_KEY_PREFIX = "ai_today_problem:"; // 오늘의 문제 저장
+    private static final String TODAY_PROBLEM_KEY = "ai_today_problem"; // 오늘 문제
+    private static final String USER_HISTORY_PREFIX = "ai_user_history:"; // 유저별 기록
 
-
-    private String getKey(Long problemId, Long userId) {
-        return USER_PROBLEM_PREFIX + problemId + ":user:" + userId;
+    private String getUserHistoryKey(Long problemId, Long userId) {
+        return USER_HISTORY_PREFIX + problemId + ":user:" + userId;
     }
 
     private String getTodayProblemKey(LocalDate date) {
-        return TODAY_PROBLEM_KEY_PREFIX + date.toString(); // AI 오늘의 바거슾 문제 저장 ai_today_problem:2025-08-16
+        return TODAY_PROBLEM_KEY + ":" + date;
     }
 
     /**
-     * 오늘의 AI 바거슾 캐싱
+     * 오늘의 AI 문제 캐싱
      */
     public void cacheTodayProblem(Problem problem) {
         LocalDateTime now = LocalDateTime.now();
@@ -48,7 +48,7 @@ public class AiProblemRedisService {
     }
 
     /**
-     * 오늘의 AI 바거슾 조회
+     * 오늘의 AI 문제 조회
      */
     public Problem getTodayProblem() {
         return (Problem) redisTemplate.opsForValue().get(getTodayProblemKey(LocalDate.now()));
@@ -119,7 +119,7 @@ public class AiProblemRedisService {
      */
     public Map<String, Object> getUserStats(Long problemId, Long userId) {
         try {
-            String key = getKey(problemId, userId);
+            String key = getUserHistoryKey(problemId, userId);
             Object obj = redisTemplate.opsForValue().get(key);
             if (obj == null) return null;
             return objectMapper.readValue(obj.toString(), new TypeReference<>() {});
@@ -131,14 +131,39 @@ public class AiProblemRedisService {
 
     /**
      * 사용자 세션 삭제
-     * - 문제을 맞았을 때
-     * - DB 문제 통계를 변화시킨 후 삭제
      */
     public void deleteUserSession(Long problemId, Long userId) {
         try {
-            redisTemplate.delete(getKey(problemId, userId));
+            redisTemplate.delete(getUserHistoryKey(problemId, userId));
         } catch (Exception e) {
             log.error("사용자 세션 삭제 실패: problemId={}, userId={}", problemId, userId, e);
+        }
+    }
+
+    /**
+     * 오늘 문제 + 유저 히스토리 전체 삭제
+     * - 스케줄러에서 "내일 문제 생성 직전" 호출
+     */
+    public void evictYesterdayProblemCache() {
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        String yesterdayKey = getTodayProblemKey(yesterday);
+        Problem yesterdayProblem = (Problem) redisTemplate.opsForValue().get(yesterdayKey);
+
+        if (yesterdayProblem != null) {
+            Long problemId = yesterdayProblem.getId();
+
+            // 유저 히스토리 삭제
+            Set<String> userHistoryKeys = redisTemplate.keys(USER_HISTORY_PREFIX + problemId + ":user:*");
+            if (!userHistoryKeys.isEmpty()) {
+                redisTemplate.delete(userHistoryKeys);
+                log.info("어제 문제 유저 히스토리 삭제 완료. ProblemId: {}", problemId);
+            }
+
+            // 어제 문제 캐시 삭제
+            redisTemplate.delete(yesterdayKey);
+            log.info("어제 문제 캐시 삭제 완료. Key: {}", yesterdayKey);
+        } else {
+            log.info("어제 문제 캐시가 존재하지 않습니다. Key: {}", yesterdayKey);
         }
     }
 
@@ -150,7 +175,7 @@ public class AiProblemRedisService {
     private void modifyHistory(Long problemId, Long userId, String type, Map<String, Object> entry) {
         try {
             // key로 조회
-            String key = getKey(problemId, userId);
+            String key = getUserHistoryKey(problemId, userId);
             Map<String, Object> data = getOrInitData(key);
 
             // 질문 또는 정답 시도 카운트 증가
@@ -192,13 +217,11 @@ public class AiProblemRedisService {
         // 오늘 문제 키 TTL 조회
         String todayProblemKey = getTodayProblemKey(LocalDate.now());
         long ttl = redisTemplate.getExpire(todayProblemKey);
-//        log.info("todayProblem TTL={}", ttl);
 
         // 문제 TTL이 남아있다면 그대로 적용, 없으면 기본값 하루
         if (ttl <= 0) {
             ttl = TTL_SECONDS; // 24시간
         }
-//        log.info("적용 후 TTL={}", ttl);
         redisTemplate.opsForValue().set(key, json, Duration.ofSeconds(ttl));
     }
 }
