@@ -50,6 +50,7 @@ public class UserController {
                                     "createdAt": "2024-01-15T10:30:00",
                                     "totalGames": 25,
                                     "wins": 18,
+                                    "todayAiSolvedCount": 1,
                                     "winRate": 72.0
                                   }
                                 }

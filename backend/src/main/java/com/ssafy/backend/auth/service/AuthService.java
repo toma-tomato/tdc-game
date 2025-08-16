@@ -5,13 +5,16 @@ import com.ssafy.backend.config.jwt.JWTUtil;
 import com.ssafy.backend.entity.Refresh;
 import com.ssafy.backend.entity.User;
 import com.ssafy.backend.exception.ErrorCode;
+import com.ssafy.backend.exception.model.BadRequestException;
 import com.ssafy.backend.exception.model.ConflictException;
+import com.ssafy.backend.exception.model.NotFoundException;
 import com.ssafy.backend.repository.RefreshRepository;
 import com.ssafy.backend.repository.UserRepository;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +26,7 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final JWTUtil jwtUtil;
@@ -37,9 +41,64 @@ public class AuthService {
      * 닉네임 중복 확인
      */
     public void checkNickname(String nickname) {
-        if (userRepository.existsByNickname(nickname)) {
+        if (userRepository.existsByNicknameAndDeletedFalse(nickname)) {
             throw new ConflictException(ErrorCode.NICKNAME_CONFLICT);
         }
+    }
+
+    /**
+     * 게스트 사용자 조회 또는 생성
+     */
+    @Transactional
+    public User getOrCreateGuestUser(String guestId) {
+        // 기존 게스트 사용자 확인 (삭제된 것도 포함)
+        Optional<User> existingUser = userRepository.findBySocialIdAndProvider(guestId, SocialProvider.guest);
+
+        if (existingUser.isPresent()) {
+            return existingUser.get();
+        }
+
+        // 신규 게스트 사용자 생성
+        return createNewGuestUser(guestId);
+    }
+
+    /**
+     * 새로운 게스트 사용자 생성
+     */
+    private User createNewGuestUser(String guestId) {
+        String nickname = generateUniqueGuestNickname();
+
+        User guestUser = User.builder()
+                .socialId(guestId)
+                .provider(SocialProvider.guest)
+                .nickname(nickname)
+                .createdAt(LocalDateTime.now())
+                .deleted(false)
+                .role("USER")
+                .expiresAt(LocalDateTime.now().plusHours(24)) // 24시간 후 만료
+                .build();
+
+        return userRepository.save(guestUser);
+    }
+
+    /**
+     * 숫자 2자리로 구분하는 게스트 닉네임 생성
+     */
+    private String generateUniqueGuestNickname() {
+        String[] names = {
+                "신비탐정", "용감수사관", "똑똑요원", "영리조사관",
+                "날쌘수사꾼", "예리추리꾼", "침착해결꾼",
+                "수사대장", "단서박사", "논리달인",
+                "사건추적", "퍼즐헌터", "단서마스터"
+        };
+
+        String name = names[(int)(Math.random() * names.length)];
+
+        // 00~99 랜덤 숫자 2자리
+        int randomNumber = (int)(Math.random() * 100);
+        String numberSuffix = String.format("%02d", randomNumber);
+
+        return name + numberSuffix;
     }
 
     /**
@@ -50,14 +109,14 @@ public class AuthService {
         checkNickname(nickname);
 
         // 소셜 ID 중복 체크
-        if (userRepository.existsBySocialId(socialId)) {
+        if (userRepository.existsBySocialIdAndDeletedFalse(socialId)) {
             throw new ConflictException(ErrorCode.USER_CONFLICT);
         }
 
         // User 생성시 Builder 패턴 사용
         User user = User.builder()
                 .socialId(socialId)
-                .provider(SocialProvider.GOOGLE)
+                .provider(SocialProvider.google)
                 .nickname(nickname)
                 .createdAt(LocalDateTime.now())
                 .deleted(false)
@@ -177,5 +236,52 @@ public class AuthService {
     @Transactional
     public void logout(Long userId) {
         refreshRepository.deleteById(userId);
+    }
+
+    /**
+     * 게스트를 정회원으로 마이그레이션
+     */
+    @Transactional
+    public User migrateGuestToMember(Long guestUserId, String socialId, String newNickname) {
+        // 1. 게스트 사용자 확인
+        User guestUser = userRepository.findById(guestUserId)
+                .orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        if (!SocialProvider.guest.equals(guestUser.getProvider())) {
+            throw new BadRequestException(ErrorCode.INVALID_MIGRATION);
+        }
+
+        // 2. 구글 계정 중복 확인
+        if (userRepository.existsBySocialIdAndDeletedFalse(socialId)) {
+            throw new BadRequestException(ErrorCode.USER_ALREADY_EXISTS);
+        }
+
+        // 3. 닉네임 중복 확인
+        checkNickname(newNickname);
+
+        // 4. 게스트 → 구글 사용자로 전환
+        guestUser.setProvider(SocialProvider.google);
+        guestUser.setSocialId(socialId);
+        guestUser.setNickname(newNickname);
+        guestUser.setExpiresAt(null); // 만료일 제거 (정회원은 만료되지 않음)
+
+        log.info("게스트 마이그레이션 완료: userId={}, newNickname={}, socialId={}",
+                guestUserId, newNickname, socialId);
+
+        return userRepository.save(guestUser);
+    }
+
+    /**
+     * 게스트 사용자 조회 (마이그레이션용)
+     */
+    public User findGuestUserById(Long guestUserId) {
+        User user = userRepository.findById(guestUserId)
+                .orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        if (!SocialProvider.guest.equals(user.getProvider())) {
+            throw new BadRequestException(ErrorCode.INVALID_MIGRATION);
+        }
+
+        return user;
     }
 }

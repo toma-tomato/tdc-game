@@ -31,4 +31,12 @@ public class ProblemInfo {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Difficulty difficulty;
+    
+    public void incrementLikes() {
+        this.likes = this.likes + 1;
+    }
+    
+    public void incrementPlayCount() {
+        this.playCount = this.playCount + 1;
+    }
 }
