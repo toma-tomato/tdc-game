@@ -67,7 +67,7 @@ public class AuthController {
 
             if ("guest".equals(loginRequest.getProvider())) {
                 // 게스트 로그인 처리
-                user = authService.authenticateGuestUser(loginRequest.getSocialId());
+                user = authService.getOrCreateGuestUser(loginRequest.getSocialId());
 
             } else {
                 // 기존 구글 로그인 처리, Spring Security 인증 처리
