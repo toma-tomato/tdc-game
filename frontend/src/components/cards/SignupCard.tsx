@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { signup } from "@/services/api/auth/signupApi";
+import { migrateGuestToMember } from "@/services/api/auth/migrationApi";
 import { checkNicknameDuplicate } from "@/services/api/auth/nicknameApi";
 import { useAuthStore } from "@/stores/authStore";
 import useUserStore from "@/stores/userStore";
 import { validateNickname } from "@/utils";
+import { clearGuestData } from "@/utils/guestUtils";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { track } from "@amplitude/analytics-browser";
 import { getDeviceType } from "@/utils/deviceType";
@@ -22,7 +24,9 @@ const SignupCard = () => {
   const [error, setError] = useState<string | null>(null);
 
   const navigate = useNavigate();
-  const { setUser, setAccessToken } = useAuthStore();
+  const [searchParams] = useSearchParams();
+  const isMigration = searchParams.get("migration") === "true";
+  const { user, setUser, setAccessToken } = useAuthStore();
   const { setUser: setUserStore } = useUserStore();
 
   const handleCheckDuplicate = async () => {
@@ -86,7 +90,9 @@ const SignupCard = () => {
   };
 
   const handleSignup = async () => {
-    track("user_signup_attempted", {
+    const eventPrefix = isMigration ? "guest_migration" : "user_signup";
+    
+    track(`${eventPrefix}_attempted`, {
       login_method: "google",
       nickname_length: nickname.length,
       timestamp: getKoreanTimestamp(),
@@ -95,7 +101,7 @@ const SignupCard = () => {
     const validation = validateNickname(nickname);
 
     if (!validation.isValid) {
-      track("user_signup_failed", {
+      track(`${eventPrefix}_failed`, {
         login_method: "google",
         error_reason: "nickname_validation_failed",
         timestamp: getKoreanTimestamp(),
@@ -105,7 +111,7 @@ const SignupCard = () => {
     }
 
     if (isAvailable === null) {
-      track("user_signup_failed", {
+      track(`${eventPrefix}_failed`, {
         login_method: "google",
         error_reason: "nickname_not_checked",
         timestamp: getKoreanTimestamp(),
@@ -115,7 +121,7 @@ const SignupCard = () => {
     }
 
     if (!isAvailable) {
-      track("user_signup_failed", {
+      track(`${eventPrefix}_failed`, {
         login_method: "google",
         error_reason: "nickname_unavailable",
         timestamp: getKoreanTimestamp(),
@@ -132,7 +138,7 @@ const SignupCard = () => {
       const socialId = sessionStorage.getItem("tempGoogleId");
 
       if (!socialId) {
-        track("user_signup_failed", {
+        track(`${eventPrefix}_failed`, {
           login_method: "google",
           error_reason: "missing_social_id",
           timestamp: getKoreanTimestamp(),
@@ -141,35 +147,60 @@ const SignupCard = () => {
         return;
       }
 
-      console.log("회원가입 시작:", { socialId, nickname });
+      let response;
 
-      // 회원가입 API 호출
-      const response = await signup({ socialId, nickname });
+      if (isMigration) {
+        // 마이그레이션 모드
+        if (!user) {
+          setError("게스트 사용자 정보를 찾을 수 없습니다.");
+          return;
+        }
 
-      // 회원가입 완료 추적
-      track("user_registered", {
-        login_method: "google",
-        registration_source: "main_page", // 또는 상황에 따라 "room_join_attempt"
-        timestamp: getKoreanTimestamp(),
-      });
+        console.log("마이그레이션 시작:", { guestUserId: user.userId, socialId, nickname });
+        
+        response = await migrateGuestToMember({
+          guestUserId: user.userId,
+          socialId,
+          newNickname: nickname,
+        });
+
+        track("guest_migration_completed", {
+          migration_method: "google",
+          timestamp: getKoreanTimestamp(),
+        });
+
+        console.log("마이그레이션 성공:", response);
+      } else {
+        // 일반 회원가입 모드
+        console.log("회원가입 시작:", { socialId, nickname });
+
+        response = await signup({ socialId, nickname });
+
+        // 회원가입 완료 추적
+        track("user_registered", {
+          login_method: "google",
+          registration_source: "main_page",
+          timestamp: getKoreanTimestamp(),
+        });
+
+        // 신규 사용자 첫 로그인
+        track("user_signed_in", {
+          login_method: "google",
+          is_new_user: true,
+          device_type: getDeviceType(),
+          timestamp: getKoreanTimestamp(),
+        });
+
+        console.log("회원가입 성공:", response);
+      }
 
       // 닉네임 설정 완료 추적
       track("user_nickname_set", {
-        is_first_time: true,
+        is_first_time: !isMigration,
         nickname_length: nickname.length,
-        change_reason: "initial_setup",
+        change_reason: isMigration ? "migration" : "initial_setup",
         timestamp: getKoreanTimestamp(),
       });
-
-      // 신규 사용자 첫 로그인
-      track("user_signed_in", {
-        login_method: "google",
-        is_new_user: true,
-        device_type: getDeviceType(),
-        timestamp: getKoreanTimestamp(),
-      });
-
-      console.log("회원가입 성공:", response);
 
       // 사용자 정보 저장
       setUser(response.user);
@@ -183,19 +214,31 @@ const SignupCard = () => {
       // 임시 Google ID 제거
       sessionStorage.removeItem("tempGoogleId");
 
-      console.log("튜토리얼로 이동");
-      navigate("/tutorial");
+      // 마이그레이션인 경우 게스트 데이터도 정리
+      if (isMigration) {
+        clearGuestData();
+        console.log("게스트 데이터 정리 완료");
+      }
+
+      // 이동 경로 결정
+      if (isMigration) {
+        console.log("메인으로 이동");
+        navigate("/");
+      } else {
+        console.log("튜토리얼로 이동");
+        navigate("/tutorial");
+      }
     } catch (error) {
-      track("user_signup_failed", {
+      track(`${eventPrefix}_failed`, {
         login_method: "google",
         error_reason: error instanceof Error ? error.message : 'api_error',
         timestamp: getKoreanTimestamp(),
       });
-      console.error("회원가입 중 오류:", error);
+      console.error(`${isMigration ? '마이그레이션' : '회원가입'} 중 오류:`, error);
       const errorMessage =
         error instanceof Error
           ? error.message
-          : "회원가입 중 오류가 발생했습니다.";
+          : `${isMigration ? '마이그레이션' : '회원가입'} 중 오류가 발생했습니다.`;
       setError(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -224,8 +267,13 @@ const SignupCard = () => {
     <div className="w-full max-w-md bg-white rounded-lg shadow-lg p-8 border-2 border-border">
       <CardHeader className="text-center">
         <CardTitle className="text-3xl md:text-4xl font-bold text-point-500 mb-2 font-ownglyph">
-          회원가입
+          {isMigration ? "정회원 되기" : "회원가입"}
         </CardTitle>
+        {isMigration && (
+          <p className="text-sm text-gray-600 mt-2">
+            게스트로 플레이한 데이터를 그대로 활용해서 정회원이 되어보세요!
+          </p>
+        )}
       </CardHeader>
 
       <div className="space-y-6">
@@ -292,7 +340,10 @@ const SignupCard = () => {
           disabled={isSubmitting || isAvailable !== true}
           className="w-full text-lg font-bold py-6 bg-point-200/30 hover:bg-point-200 text-point-700 transition-colors"
         >
-          {isSubmitting ? "가입중..." : "회원가입 완료"}
+          {isSubmitting 
+            ? (isMigration ? "정회원 전환 중..." : "가입중...") 
+            : (isMigration ? "정회원 되기" : "회원가입 완료")
+          }
         </Button>
 
         <div className="text-center space-y-4">
