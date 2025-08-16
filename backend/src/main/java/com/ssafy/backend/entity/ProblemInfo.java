@@ -35,4 +35,8 @@ public class ProblemInfo {
     public void incrementLikes() {
         this.likes = this.likes + 1;
     }
+    
+    public void incrementPlayCount() {
+        this.playCount = this.playCount + 1;
+    }
 }
