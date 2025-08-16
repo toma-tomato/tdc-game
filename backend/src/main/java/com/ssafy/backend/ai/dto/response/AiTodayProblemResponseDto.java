@@ -62,7 +62,7 @@ public class AiTodayProblemResponseDto {
                     .problemId(problem.getId())
                     .title(problem.getTitle())
                     .content(problem.getContent())
-                    .answer(problem.getAnswer())
+                    .answer(problem.getAnswer()) // todo; 맞았을 때만 보이도록 수정
                     .createdAt(problem.getCreatedAt()).build())
                         .questionHistory((List<QuestionHistoryDto>) userStats.get("question_history"))
             .guessHistory((List<GuessHistoryDto>) userStats.get("guess_history"))
@@ -75,7 +75,7 @@ public class AiTodayProblemResponseDto {
                 .problemId(problem.getId())
                 .title(problem.getTitle())
                 .content(problem.getContent())
-                .answer(problem.getAnswer())
+                .answer(null)
                 .createdAt(problem.getCreatedAt()).build())
             .build();
     }

@@ -25,13 +25,15 @@ public class AiProblemRedisService {
 
     private static final long TTL_SECONDS = 86400; // 24시간
     private static final String USER_PROBLEM_PREFIX = "today_problem:"; // 유저별 정보 저장
+    private static final String TODAY_PROBLEM_KEY_PREFIX = "ai_today_problem:"; // 오늘의 문제 저장
+
 
     private String getKey(Long problemId, Long userId) {
         return USER_PROBLEM_PREFIX + problemId + ":user:" + userId;
     }
 
     private String getTodayProblemKey(LocalDate date) {
-        return "ai_today_problem:" + date.toString(); // AI 오늘의 바거슾 문제 저장
+        return TODAY_PROBLEM_KEY_PREFIX + date.toString(); // AI 오늘의 바거슾 문제 저장 ai_today_problem:2025-08-16
     }
 
     /**
@@ -115,7 +117,7 @@ public class AiProblemRedisService {
             List<Map<String, Object>> history = (List<Map<String, Object>>) data.get(historyKey);
             history.add(entry);
 
-            // Redis 저장
+            // Redis 저장 -> 문제 TTL에 맞춤
             saveData(key, data);
             log.info("{} history 추가 완료: problemId={}, userId={}", type.equals("question") ? "질문" : "정답 시도", problemId, userId);
 
@@ -140,6 +142,17 @@ public class AiProblemRedisService {
 
     private void saveData(String key, Map<String, Object> data) throws Exception {
         String json = objectMapper.writeValueAsString(data);
-        redisTemplate.opsForValue().set(key, json, Duration.ofSeconds(TTL_SECONDS));
+
+        // 오늘 문제 키 TTL 조회
+        String todayProblemKey = getTodayProblemKey(LocalDate.now());
+        long ttl = redisTemplate.getExpire(todayProblemKey);
+//        log.info("todayProblem TTL={}", ttl);
+
+        // 문제 TTL이 남아있다면 그대로 적용, 없으면 기본값 하루
+        if (ttl <= 0) {
+            ttl = TTL_SECONDS; // 24시간
+        }
+//        log.info("적용 후 TTL={}", ttl);
+        redisTemplate.opsForValue().set(key, json, Duration.ofSeconds(ttl));
     }
 }
