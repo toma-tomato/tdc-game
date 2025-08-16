@@ -7,11 +7,16 @@ import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import TDC_logo from "@/assets/TDC_logo.svg";
 import TDC_image from "@/assets/TDC_image.svg";
 import ComingSoonDialog from "../dialogs/ComingSoonDialog";
+import { useAuthStore } from "@/stores/authStore";
+import { isGuestUser } from "@/types/auth";
+import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 
 const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { userId, userName, setUserFromStorage, setUser } = useUserStore();
+  const { user } = useAuthStore();
+  const { isLoading: isGoogleLoading, handleGoogleLogin } = useGoogleAuth();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -77,16 +82,23 @@ const Header = () => {
     navigate("/tutorial");
   };
 
-  const handleNavigateToToday = () => {
-    // 튜토리얼 페이지 접근 추적
-    track("page_viewed", {
-      page_name: "today",
-      previous_page: location.pathname.replace("/", "") || "main",
-      access_method: "header_navigation",
+  const handleMigration = async () => {
+    // 정회원 되기 버튼 클릭 추적
+    track("guest_migration_requested", {
+      from_page: location.pathname.replace("/", "") || "main",
+      source: "header_button",
       timestamp: getKoreanTimestamp(),
     });
 
-    navigate("/today");
+    // 구글 로그인을 통해 마이그레이션 모드로 진행
+    sessionStorage.setItem("migrationMode", "true");
+
+    try {
+      await handleGoogleLogin();
+    } catch (error) {
+      // 에러 발생 시 플래그 제거
+      sessionStorage.removeItem("migrationMode");
+    }
   };
 
   return (
@@ -122,7 +134,7 @@ const Header = () => {
         <span>|</span>
         <button
           onClick={() => setIsDialogOpen(true)}
-          // onClick={handleNavigateToToday}          
+          // onClick={handleNavigateToToday}
           className={`${location.pathname === "/today" ? "text-3xl" : ""}`}
         >
           오늘의 사건 의뢰
@@ -164,9 +176,19 @@ const Header = () => {
               </div>
             </button>
 
-            <button onClick={handleLogout} className="text-gray">
-              로그아웃
-            </button>
+            {isGuestUser(user) ? (
+              <button
+                onClick={handleMigration}
+                disabled={isGoogleLoading}
+                className="text-gray disabled:text-gray-400"
+              >
+                {isGoogleLoading ? "연동 중..." : "정회원 되기"}
+              </button>
+            ) : (
+              <button onClick={handleLogout} className="text-gray">
+                로그아웃
+              </button>
+            )}
           </>
         ) : (
           <button onClick={() => navigate("/signup")} className="text-gray">
