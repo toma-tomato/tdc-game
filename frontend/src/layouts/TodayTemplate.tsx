@@ -8,11 +8,15 @@ import {
 } from "@/services/api/today/todayProblemApi";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { EyeOff, Search } from "lucide-react";
+import { toast } from "sonner";
 
 function TodayTemplate() {
   const [questions, setQuestions] = useState<QuestionHistory[]>([]);
   const [answers, setAnswers] = useState<AnswerHistory[]>([]);
   const [problem, setProblem] = useState<TodayProblem | null>(null);
+  const [showAnswer, setShowAnswer] = useState(false);
 
   // Question 추가
   const onAddQuestion = (newItem: QuestionHistory) => {
@@ -29,11 +33,10 @@ function TodayTemplate() {
       try {
         const data = await todayProblem();
         setProblem(data.problem);
-        setQuestions(data.questionHistory);
-        setAnswers(data.guessHistory);
-      } catch (e) {
-        // TODO: toast/error 처리
-        console.error(e);
+        setQuestions(data.questionHistory ?? []);
+        setAnswers(data.guessHistory ?? []);
+      } catch {
+        toast.error("문제 정보를 불러오는 데 실패하였습니다.");
       }
     })();
   }, []);
@@ -50,6 +53,48 @@ function TodayTemplate() {
             {problem?.content ?? ""}
           </p>
         </ScrollArea>
+
+        {problem?.answer && (
+          <div className="h-[100px] my-4">
+            {showAnswer ? (
+              <div className="rounded-lg border border-white/10 h-full relative overflow-hidden p-4">
+                <div className="flex justify-between items-start mb-2 relative z-10">
+                  <h4 className="text-pc-body-lg font-medium text-gray font-ownglyph">
+                    정답
+                  </h4>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowAnswer(false)}
+                    className="p-2 h-8 w-8 hover:bg-white/20 rounded-full text-gray hover:text-point-300 transition-all duration-200 border border-white/20 hover:border-white/30"
+                  >
+                    <EyeOff className="w-4 h-4" />
+                  </Button>
+                </div>
+                <ScrollArea
+                  className="h-[calc(100%-32px)] pr-2 relative z-10"
+                  type="always"
+                >
+                  <p className="text-pc-body-md text-gray leading-relaxed whitespace-pre-wrap break-words">
+                    {problem.answer}
+                  </p>
+                </ScrollArea>
+              </div>
+            ) : (
+              <div className="bg-white/5 backdrop-blur-sm rounded-lg p-4 border border-white/10 h-full flex items-center justify-center relative overflow-hidden">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAnswer(true)}
+                  className="flex items-center gap-2 bg-white/20 backdrop-blur-sm border border-white/30 text-gray hover:bg-white/30 hover:text-point-300 transition-all duration-200 px-6 py-3 rounded-xl relative z-10 shadow-lg hover:shadow-xl font-ownglyph text-pc-body-lg"
+                >
+                  <Search className="w-5 h-5" />
+                  정답 보기
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="gap-4">

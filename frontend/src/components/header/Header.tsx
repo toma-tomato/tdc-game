@@ -82,6 +82,18 @@ const Header = () => {
     navigate("/tutorial");
   };
 
+    const handleNavigateToToday = () => {
+    // 오늘의 바거슾 페이지 접근 추적
+    track("page_viewed", {
+      page_name: "today",
+      previous_page: location.pathname.replace("/", "") || "main",
+      access_method: "header_navigation",
+      timestamp: getKoreanTimestamp(),
+    });
+
+    navigate("/today");
+  };
+
   const handleMigration = async () => {
     // 정회원 되기 버튼 클릭 추적
     track("guest_migration_requested", {
@@ -133,8 +145,8 @@ const Header = () => {
         </button>
         <span>|</span>
         <button
-          onClick={() => setIsDialogOpen(true)}
-          // onClick={handleNavigateToToday}
+          // onClick={() => setIsDialogOpen(true)}
+          onClick={handleNavigateToToday}          
           className={`${location.pathname === "/today" ? "text-3xl" : ""}`}
         >
           오늘의 사건 의뢰

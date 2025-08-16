@@ -19,18 +19,27 @@ const TodaySingleGameLog = ({
         <div className="flex gap-4">
           {/* 왼쪽 1/2: 질문 Record */}
           <div className="w-1/2 px-4 flex flex-col h-full">
-            <div className="text-pc-title-sm font-semibold text-gray font-ownglyph">
-              질문 Record
+            <div className="flex items-center justify-between">
+              <span className="text-pc-title-sm font-semibold text-gray font-ownglyph">
+                질문 Record
+              </span>
+              <span className="text-pc-title-xs font-semibold text-gray font-ownglyph">
+                {questions.length} 개
+              </span>
             </div>
             <CardContent className="pt-4 px-0 flex-1 min-h-0">
               <QuestionList questions={questions} />
             </CardContent>
           </div>
-
           {/* 왼쪽 1/2: 답변 Record */}
           <div className="w-1/2 px-4 flex flex-col h-full">
-            <div className="text-pc-title-sm font-semibold text-gray font-ownglyph">
-              답변 Record
+            <div className="flex items-center justify-between">
+              <div className="text-pc-title-sm font-semibold text-gray font-ownglyph">
+                답변 Record
+              </div>
+              <span className="text-pc-title-xs font-semibold text-gray font-ownglyph">
+                {answers.length} 개
+              </span>
             </div>
             <CardContent className="pt-4 px-0 flex-1 min-h-0">
               <AnswerList answers={answers} />

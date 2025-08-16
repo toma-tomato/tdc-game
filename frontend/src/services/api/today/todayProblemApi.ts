@@ -16,8 +16,8 @@ export interface TodayProblem {
 // Today 문제 응답 타입
 export interface TodayProblemResponse {
   problem: TodayProblem;
-  questionHistory: QuestionHistory[];
-  guessHistory: AnswerHistory[];
+  questionHistory: QuestionHistory[] | null;
+  guessHistory: AnswerHistory[] | null;
   questionCount: number;
   guessCount: number;
 }
@@ -32,9 +32,10 @@ export const todayProblem = async (): Promise<TodayProblemResponse> => {
   try {
     // apiClient.post()는 헤더를 반환하지 않으므로 axios 인스턴스에 직접 접근
     const axiosInstance = (apiClient as any).instance;
-    const response = await axiosInstance.get("/api/ai/problem/today");
+    const response = await axiosInstance.get("/ai/problem/today");
+    const payload: TodayProblemResponse = response.data.data;
 
-    return response;
+    return payload;
   } catch (error: unknown) {
     console.error("❌ 오늘의 문제를 불러오는 데 실패하였습니다.", error);
     throw error as ApiError;
