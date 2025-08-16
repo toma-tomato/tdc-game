@@ -13,6 +13,7 @@ import type {
 import { track } from "@amplitude/analytics-browser";
 import { getDeviceType } from "@/utils/deviceType";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import { clearGuestData } from "@/utils/guestUtils";
 
 export function useGoogleAuth() {
   const navigate = useNavigate();
@@ -190,7 +191,11 @@ export function useGoogleAuth() {
       // userStore도 동기화
       setUserStore(response.user.userId, response.user.nickname);
 
-      // 5. 성공 시 메인으로 이동 이동
+      // 5. 게스트 데이터 정리 (기존 정회원이 게스트로 로그인했다가 다시 로그인하는 경우)
+      clearGuestData();
+      console.log("게스트 데이터 정리 완료");
+
+      // 6. 성공 시 메인으로 이동 이동
       console.log("✅ 메인으로 이동");
       navigate("/");
     } catch (error: Error | unknown) {
@@ -199,15 +204,25 @@ export function useGoogleAuth() {
       // 404는 신규 사용자
       if (error instanceof ApiError && error.statusCode === 404) {        
         // 신규 사용자 감지 이벤트
+        const isMigrationMode = sessionStorage.getItem("migrationMode") === "true";
+        
         track("new_user_detected", {
           login_method: "google",
           redirect_to: "signup",
+          is_migration: isMigrationMode,
           timestamp: getKoreanTimestamp(),
         });
         
         console.log("신규 사용자 - 회원가입 페이지로 이동");
         sessionStorage.setItem("tempGoogleId", userInfo!.id);
-        navigate("/signup");
+        
+        // 마이그레이션 모드일 때는 migration=true 파라미터 추가
+        if (isMigrationMode) {
+          sessionStorage.removeItem("migrationMode"); // 사용 후 제거
+          navigate("/signup?migration=true");
+        } else {
+          navigate("/signup");
+        }
         return;
       }
 
