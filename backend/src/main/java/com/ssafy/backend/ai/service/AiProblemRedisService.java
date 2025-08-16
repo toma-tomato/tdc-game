@@ -62,10 +62,56 @@ public class AiProblemRedisService {
     }
 
     /**
+     * 질문과 코멘트 함께 추가
+     */
+    public void addQuestion(Long problemId, Long userId, String question, String answer, String comment) {
+        Map<String, Object> entry = new HashMap<>();
+        entry.put("userQuestion", question);
+        entry.put("response", answer);
+        if (comment != null && !comment.trim().isEmpty()) {
+            entry.put("comment", comment);
+        }
+        modifyHistory(problemId, userId, "question", entry);
+    }
+
+    /**
      * 정답 시도 추가
      */
     public void addGuess(Long problemId, Long userId, String guess, String message, int score, boolean isCorrect) {
         modifyHistory(problemId, userId, "guess", Map.of("userAnswer", guess, "score", score, "isCorrect", isCorrect, "message", message));
+    }
+
+    /**
+     * 정답 시도와 코멘트 함께 추가
+     */
+    public void addGuess(Long problemId, Long userId, String guess, String message, int score, boolean isCorrect, String comment) {
+        Map<String, Object> entry = new HashMap<>();
+        entry.put("userAnswer", guess);
+        entry.put("score", score);
+        entry.put("isCorrect", isCorrect);
+        entry.put("message", message);
+        if (comment != null && !comment.trim().isEmpty()) {
+            entry.put("comment", comment);
+        }
+        modifyHistory(problemId, userId, "guess", entry);
+    }
+
+    /**
+     * 정답 시도와 사용자/AI 코멘트 함께 추가
+     */
+    public void addGuessWithAiComment(Long problemId, Long userId, String guess, String message, int score, boolean isCorrect, String userComment, String aiComment) {
+        Map<String, Object> entry = new HashMap<>();
+        entry.put("userAnswer", guess);
+        entry.put("score", score);
+        entry.put("isCorrect", isCorrect);
+        entry.put("message", message);
+        if (userComment != null && !userComment.trim().isEmpty()) {
+            entry.put("userComment", userComment);
+        }
+        if (aiComment != null && !aiComment.trim().isEmpty()) {
+            entry.put("comment", aiComment);
+        }
+        modifyHistory(problemId, userId, "guess", entry);
     }
 
     /**

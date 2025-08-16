@@ -308,21 +308,40 @@ public class AiProblemService {
             String response = gmsResponse.getChoices().get(0).getMessage().getContent().trim();
             log.info("AI 응답 원문: {}", response);
             
-            // "예", "아니오", "상관없음" 중 하나를 추출
+            // JSON 응답 파싱
             String finalResponse;
-            if (response.contains("예")) {
-                finalResponse = "예";
-            } else if (response.contains("아니오")) {
-                finalResponse = "아니오";
-            } else {
-                finalResponse = "상관없음";
+            String aiComment;
+            try {
+                // JSON 부분만 추출 (```json ``` 제거)
+                String jsonContent = response;
+                if (response.contains("```json")) {
+                    jsonContent = response.substring(response.indexOf("```json") + 7, response.lastIndexOf("```"));
+                } else if (response.contains("```")) {
+                    jsonContent = response.substring(response.indexOf("```") + 3, response.lastIndexOf("```"));
+                }
+                
+                JsonNode jsonNode = objectMapper.readTree(jsonContent.trim());
+                finalResponse = jsonNode.get("answer").asText();
+                aiComment = jsonNode.has("comment") ? jsonNode.get("comment").asText() : null;
+                
+            } catch (Exception e) {
+                log.warn("JSON 파싱 실패, 기존 방식으로 처리: {}", e.getMessage());
+                // 기존 방식으로 fallback
+                if (response.contains("예")) {
+                    finalResponse = "예";
+                } else if (response.contains("아니오")) {
+                    finalResponse = "아니오";
+                } else {
+                    finalResponse = "상관없음";
+                }
+                aiComment = null;
             }
 
-            // Redis -> question history 추가
-            aiProblemRedisService.addQuestion(problem.getId(), userId, request.getUserQuestion(), finalResponse);
+            // Redis -> question history 추가 (AI comment 포함)
+            aiProblemRedisService.addQuestion(problem.getId(), userId, request.getUserQuestion(), finalResponse, aiComment);
 
-            log.info("최종 응답: {}", finalResponse);
-            return new QuestionResponseDto(finalResponse);
+            log.info("최종 응답: {}, AI 코멘트: {}", finalResponse, aiComment);
+            return new QuestionResponseDto(finalResponse, aiComment);
             
         } catch (Exception e) {
             log.error("질문 처리 실패: {}", e.getMessage(), e);
@@ -356,13 +375,14 @@ public class AiProblemService {
             JsonNode jsonNode = objectMapper.readTree(content.trim());
             int score = jsonNode.get("score").asInt();
             boolean isCorrect = jsonNode.get("is_correct").asBoolean();
+            String aiComment = jsonNode.has("comment") ? jsonNode.get("comment").asText() : null;
             
             String message = isCorrect ? "맞습니다" : "틀렸습니다";
             
-            log.info("정답 체크 결과 - score: {}, isCorrect: {}, message: {}", score, isCorrect, message);
+            log.info("정답 체크 결과 - score: {}, isCorrect: {}, message: {}, comment: {}", score, isCorrect, message, aiComment);
 
-            // Redis -> question history 추가
-            aiProblemRedisService.addGuess(problem.getId(), userId, request.getUserAnswer(), message, score, isCorrect);
+            // Redis -> guess history 추가 (AI comment 포함)
+            aiProblemRedisService.addGuessWithAiComment(problem.getId(), userId, request.getUserAnswer(), message, score, isCorrect, request.getComment(), aiComment);
 
             // 맞은 경우 처리
             if(isCorrect) {
@@ -392,7 +412,7 @@ public class AiProblemService {
                     log.warn("통계 업데이트 실패 - 사용자를 찾을 수 없음: userId={}", userId);
                 }
             }
-            return new AnswerCheckResponseDto(score, isCorrect, message);
+            return new AnswerCheckResponseDto(score, isCorrect, message, aiComment);
             
         } catch (Exception e) {
             log.error("정답 체크 실패: {}", e.getMessage(), e);
@@ -406,10 +426,14 @@ public class AiProblemService {
                 "문제: %s\n" +
                 "정답: %s\n\n" +
                 "사용자 질문: %s\n\n" +
-                "다음 중 하나로만 답변:\n" +
-                "- \"예\" (질문이 정답과 직접적으로 관련되고 맞는 경우)\n" +
-                "- \"아니오\" (질문이 틀렸거나 관련 없는 경우)\n" +
-                "- \"상관없음\" (정답과 무관한 질문인 경우)",
+                "다음과 같이 응답해주세요:\n" +
+                "1. 답변: \"예\", \"아니오\", \"상관없음\" 중 하나\n" +
+                "   - \"예\" (질문이 정답과 직접적으로 관련되고 맞는 경우)\n" +
+                "   - \"아니오\" (질문이 틀렸거나 관련 없는 경우)\n" +
+                "   - \"상관없음\" (정답과 무관한 질문인 경우)\n" +
+                "2. 간단한 코멘트: 직접적인 정답을 알려주지 말고 사용자 질문에 관련된 정답에 대한 힌트를 한 문장으로\n\n" +
+                "JSON 형식으로 응답:\n" +
+                "{\"answer\": \"예/아니오/상관없음\", \"comment\": \"힌트나 설명\"}",
                 problem, answer, userQuestion
         );
     }
@@ -420,7 +444,12 @@ public class AiProblemService {
                 "사용자 답변: %s\n\n" +
                 "두 답변의 의미가 같은지 판단하고 유사도를 0-100으로 점수화하세요.\n" +
                 "80점 이상이면 정답으로 인정합니다.\n\n" +
-                "응답 형식: {\"score\": 85, \"is_correct\": true}",
+                "다음과 같이 응답해주세요:\n" +
+                "1. 점수: 0-100 유사도 점수\n" +
+                "2. 정답 여부: 80점 이상이면 true\n" +
+                "3. 간단한 코멘트: 직접적인 정답을 알려주지 말고 사용자 답변에 관련된 정답에 대한 힌트를 한 문장으로\n\n" +
+                "JSON 형식으로 응답:\n" +
+                "{\"score\": 85, \"is_correct\": true, \"comment\": \"피드백 내용\"}",
                 correctAnswer, userAnswer
         );
     }
