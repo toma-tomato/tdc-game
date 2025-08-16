@@ -15,6 +15,7 @@ const SignupPage = lazy(() => import("@/pages/signup"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const ProfilePage = lazy(() => import("@/pages/profile"));
 const RankingPage = lazy(() => import("@/pages/ranking"));
+const UserRankingPage = lazy(() => import("@/pages/userRanking"));
 const TutorialPage = lazy(() => import("@/pages/tutorial"));
 
 function Router() {
@@ -35,6 +36,7 @@ function Router() {
     { path: "/profile", element: <ProfilePage />, showHeader: true },
     { path: "/users/:userId", element: <ProfilePage />, showHeader: true },
     { path: "/rankings", element: <RankingPage />, showHeader: true },
+    { path: "/rankings/users", element: <UserRankingPage />, showHeader: true },
     { path: "/tutorial", element: <TutorialPage />, showHeader: true },
   ];
 
