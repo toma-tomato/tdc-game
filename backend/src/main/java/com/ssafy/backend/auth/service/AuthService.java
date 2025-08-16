@@ -47,22 +47,15 @@ public class AuthService {
     }
 
     /**
-     * 게스트 사용자 인증 처리
+     * 게스트 사용자 조회 또는 생성
      */
     @Transactional
-    public User authenticateGuestUser(String guestId) {
-        // 기존 게스트 사용자 확인 (삭제된 것도 포함)
-        Optional<User> existingUser = userRepository.findBySocialIdAndProvider(guestId, SocialProvider.guest);
+    public User getOrCreateGuestUser(String guestId) {
+        // 기존 게스트 사용자 확인 (삭제되지 않은 것만)
+        Optional<User> existingUser = userRepository.findBySocialIdAndProviderAndDeletedFalse(guestId, SocialProvider.guest);
 
         if (existingUser.isPresent()) {
-            User user = existingUser.get();
-
-            // 만료되거나 삭제된 게스트면 새로운 게스트를 생성 (기존 게스트는 유지)
-            if (user.isExpired() || user.getDeleted()) {
-                return createNewGuestUser(guestId);
-            }
-
-            return user;
+            return existingUser.get();
         }
 
         // 신규 게스트 사용자 생성
