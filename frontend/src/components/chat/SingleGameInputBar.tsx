@@ -52,9 +52,9 @@ const SingleGameInputBar = ({
     if (!content || isSubmitting) return;
 
     try {
+      console.log(content);
       setIsSubmitting(true);
-      // NOTE: 서버 스펙 확인 필요: useAnswer vs userAnswer/answer
-      const data = await answerCheck({ problemId, useAnswer: content });
+      const data = await answerCheck({ problemId, userAnswer: content });
       onAddAnswer(data);
       resetInput();
     } catch (e) {

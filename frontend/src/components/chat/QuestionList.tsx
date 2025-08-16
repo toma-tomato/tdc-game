@@ -5,11 +5,12 @@ import { Alert, AlertTitle } from "../ui/alert";
 import type { QuestionHistory } from "@/services/api/today/questionApi";
 
 interface QuestionListProps {
-  questions: QuestionHistory[];
+  questions: QuestionHistory[] | null;
 }
 
 // questions를 Props로 받기
 const QuestionList = ({ questions }: QuestionListProps) => {
+  const list = questions ?? [];
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -17,7 +18,7 @@ const QuestionList = ({ questions }: QuestionListProps) => {
     if (scrollRef.current) {
       scrollRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [questions]);
+  }, [list]);
 
   const messageStyle = (msg: QuestionHistory) => {
     switch (msg.response) {
@@ -42,14 +43,25 @@ const QuestionList = ({ questions }: QuestionListProps) => {
   return (
     <ScrollArea className="h-full w-full h-[280px] rounded-md scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 overflow-y-auto">
       <div className="flex flex-col gap-4 min-h-0">
-        {questions.map((question) => (
-          <Alert className={`p-4 ${messageStyle(question)?.className}`}>
-            {messageStyle(question)?.icon}
-            <AlertTitle className="text-base leading-relaxed line-clamp-none whitespace-pre-wrap break-words min-w-0 [overflow-wrap:anywhere] [word-break:break-word] col-start-2">
-              {question.userQuestion}
+        {list.length === 0 ? (
+          <Alert className="p-4 bg-gray-50 border-gray-200">
+            <AlertTitle className="text-sm text-gray-500">
+              아직 등록된 질문이 없습니다.
             </AlertTitle>
           </Alert>
-        ))}
+        ) : (
+          list.map((keys, index) => (
+            <Alert
+              key={index}
+              className={`p-4 ${messageStyle(keys).className}`}
+            >
+              {messageStyle(keys).icon}
+              <AlertTitle className="text-base leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                {keys.userQuestion}
+              </AlertTitle>
+            </Alert>
+          ))
+        )}
         <div ref={scrollRef} />
       </div>
     </ScrollArea>
