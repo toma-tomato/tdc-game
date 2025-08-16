@@ -12,8 +12,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findBySocialId(String socialId);
 
     Optional<User> findBySocialIdAndProvider(String socialId, SocialProvider provider);
-    
-    Optional<User> findBySocialIdAndProviderAndDeletedFalse(String socialId, SocialProvider provider);
 
     // 게스트 정리용
     List<User> findByProviderAndExpiresAtBefore(SocialProvider provider, LocalDateTime dateTime);
