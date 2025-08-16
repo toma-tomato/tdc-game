@@ -46,12 +46,23 @@ const AnswerList = ({ answers }: AnswerListProps) => {
           list.map((keys, index) => (
             <Alert
               key={index}
-              className={`p-4 ${messageStyle(keys).className}`}
+              className={`p-4 flex flex-col gap-2 ${
+                messageStyle(keys).className
+              }`}
             >
-              {messageStyle(keys).icon}
-              <AlertTitle className="text-base leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                {keys.userAnswer}
-              </AlertTitle>
+              {/* 내용 영역 */}
+              <div className="flex items-start gap-2">
+                {messageStyle(keys).icon}
+                <AlertTitle className="text-base leading-relaxed line-clamp-3 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                  {keys.userAnswer}
+                </AlertTitle>
+              </div>
+              {/* 점수 영역 */}
+              <div className="self-end">
+                <span className="text-sm text-gray-600 font-medium">
+                  유사도 {keys.score}%
+                </span>
+              </div>
             </Alert>
           ))
         )}
