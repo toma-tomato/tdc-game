@@ -33,10 +33,11 @@ public class GuestCleanupService {
 
         log.info("만료 대상 게스트 사용자 {}명 발견", expiredGuests.size());
 
-        // 간단한 반복문으로 삭제
+        // 간단한 반복문으로 is_deleted 필드 수정
         expiredGuests.forEach(guest -> {
             try {
-                userRepository.delete(guest);
+                guest.setDeleted(true);
+                userRepository.save(guest);
                 log.info("게스트 사용자 정리 완료: userId={}, nickname={}",
                         guest.getUserId(), guest.getNickname());
             } catch (Exception e) {
