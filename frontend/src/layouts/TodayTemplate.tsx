@@ -1,8 +1,12 @@
 import SingleGameInputBar from "@/components/chat/SingleGameInputBar";
 import TodaySingleGameLog from "@/components/layout/TodaySingleGameLog";
 import { ScrollArea } from "@radix-ui/react-scroll-area";
+import { useState } from "react";
 
 function TodayTemplate() {
+  const [questions, setQuestions] = useState([]);
+  const [answers, setAnswers] = useState([]);
+
   return (
     <div className="max-w-[960px] gap-4 mx-auto">
       <div className="h-[248px] flex flex-col justify-center relative z-10">
@@ -25,8 +29,8 @@ function TodayTemplate() {
       </div>
 
       <div className="gap-4">
-        <SingleGameInputBar />
-        <TodaySingleGameLog />
+        <SingleGameInputBar setQuestions={setQuestions} setAnswers={setAnswers} />
+        <TodaySingleGameLog questions={questions} answers={answers} />
       </div>
     </div>
   );
