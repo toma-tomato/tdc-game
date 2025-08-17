@@ -158,9 +158,9 @@ export function onRoomSetting(response: WebsocketResponse) {
         resetRoom();
         resetProblem();
 
-        // localStorage에서도 방 정보 완전 삭제
-        localStorage.removeItem("room-storage");
-        localStorage.removeItem("game-storage");
+        // sessionStorage에서도 방 정보 완전 삭제
+        sessionStorage.removeItem("room-storage");
+        sessionStorage.removeItem("game-storage");
 
         leaveRoom(roomId);
 
@@ -346,9 +346,9 @@ export function onWaitingRoom(response: WebsocketResponse) {
             resetProblem();
             clearGameData();
 
-            // localStorage에서도 방 정보 완전 삭제
-            localStorage.removeItem("room-storage");
-            localStorage.removeItem("game-storage");
+            // sessionStorage에서도 방 정보 완전 삭제
+            sessionStorage.removeItem("room-storage");
+            sessionStorage.removeItem("game-storage");
 
             // 웹소켓 구독 정리
             leaveRoom(roomId);
@@ -453,9 +453,9 @@ export function onWaitingRoom(response: WebsocketResponse) {
               resetProblem();
               clearGameData();
 
-              // localStorage에서도 방 정보 완전 삭제
-              localStorage.removeItem("room-storage");
-              localStorage.removeItem("game-storage");
+              // sessionStorage에서도 방 정보 완전 삭제
+              sessionStorage.removeItem("room-storage");
+              sessionStorage.removeItem("game-storage");
 
               // 웹소켓 구독 정리
               leaveRoom(roomId);

@@ -42,20 +42,20 @@ function TodayTemplate() {
   }, []);
 
   return (
-    <div className="max-w-[960px] gap-4 mx-auto">
-      <div className="h-[248px] flex flex-col justify-center relative z-10">
+    <div className="max-w-[960px] mx-auto">
+      <div className="flex flex-col justify-center relative z-10">
         <h3 className="text-pc-title-md font-semibold text-gray mb-2 text-center font-ownglyph">
           {problem?.title ?? ""}
         </h3>
 
-        <ScrollArea className="bg-white/5 rounded-lg p-2 border border-white/10 max-w-[600px] mx-auto relative overflow-hidden h-[120px] text-pc-body-sm">
+        <ScrollArea className="bg-white/5 rounded-lg p-2 border border-white/10 max-w-[600px] mx-auto relative overflow-hidden h-[100px] text-pc-body-sm">
           <p className="text-base text-pc-body-md text-gray-800 text-center leading-relaxed whitespace-pre-wrap break-words relative z-10 tracking-wide">
             {problem?.content ?? ""}
           </p>
         </ScrollArea>
 
         {problem?.answer && (
-          <div className="h-[100px] my-4">
+          <div className="h-[100px]">
             {showAnswer ? (
               <div className="rounded-lg border border-white/10 h-full relative overflow-hidden p-4">
                 <div className="flex justify-between items-start mb-2 relative z-10">

@@ -5,7 +5,7 @@ import { AnswerStatus } from "@/types/game/game";
 function publishWS(destination: string, body?: object) {
   const stompClient = useWebsocketStore.getState().client;
 
-  const storageString = localStorage.getItem("auth-storage");
+  const storageString = sessionStorage.getItem("auth-storage");
   if (!storageString) {
     console.warn("저장된 정보가 없습니다.");
     return;
@@ -51,7 +51,7 @@ export function sendLeaveRoom(roomId: number) {
   console.log("🚪 [LEAVE_ROOM] 서버 발신:", {
     destination: "/app/room/leave",
     data: sendData,
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
   publishWS("/app/room/leave", sendData);
 }
@@ -109,7 +109,11 @@ export function sendGameStart(roomId: number) {
 
 // 질문 발신 WS
 export function sendQuestion(roomId: number, content: string) {
-  console.log("질문 전송:", { roomId, content, destination: `/app/games/${roomId}/question` });
+  console.log("질문 전송:", {
+    roomId,
+    content,
+    destination: `/app/games/${roomId}/question`,
+  });
   publishWS(`/app/games/${roomId}/question`, { question: content });
 }
 
@@ -152,14 +156,17 @@ export function sendHostTimeout(roomId: number) {
 }
 
 // 턴 넘기기 발신 WS
-export function sendTurnOver(roomId: number, passTurnReason: "TIMEOUT" | "MANUAL") {
+export function sendTurnOver(
+  roomId: number,
+  passTurnReason: "TIMEOUT" | "MANUAL"
+) {
   const sendData = { passTurnReason };
   console.log("🔄 [TURN_OVER] 서버 발신:", {
     destination: `/app/games/${roomId}/pass-turn`,
     data: sendData,
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
-  
+
   // 서버로 메시지 전송하고 NEXT_TURN 이벤트 응답 대기
   publishWS(`/app/games/${roomId}/pass-turn`, sendData);
 }
