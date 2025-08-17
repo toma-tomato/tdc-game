@@ -176,12 +176,12 @@ public class AiProblemService {
         // DB 조회 -> AI & isToday & 오늘 생성
         LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
         LocalDateTime endOfDay = LocalDate.now().atTime(23, 59, 59);
-        Problem problem = problemRepository.findByIsTodayAndCreatedAtBetween(true, startOfDay, endOfDay)
-            .orElseGet(this::generateAiTodayProblem); // 없으면 생성
+        Optional<Problem> todayProblem = problemRepository.findByIsTodayAndCreatedAtBetween(true, startOfDay, endOfDay);
 
-        // Redis 캐싱
-        aiProblemRedisService.cacheTodayProblem(problem);
-        return problem;
+        // 오늘 문제가 있으면 반환, 없으면 어제의 '오늘의 문제'를 찾아서 반환
+        return todayProblem
+            .or(problemRepository::findTopByIsTodayTrueOrderByCreatedAtDesc)
+            .orElseThrow(() -> new NotFoundException(ErrorCode.AI_PROBLEM_NOT_FOUND)); // 둘 다 없으면 예외
     }
 
     /**
@@ -212,16 +212,15 @@ public class AiProblemService {
         Problem saved = problemRepository.save(newProblem);
 
         // 난이도, 좋아요 수, 플레이 수 등 부가 정보 저장
-        ProblemInfo info = problemInfoRepository.save(ProblemInfo.builder()
+        problemInfoRepository.save(ProblemInfo.builder()
             .id(saved.getId())
-            .difficulty(Difficulty.NORMAL) // todo; AI 생성이므로 뭘로 두지?
+            .difficulty(Difficulty.NORMAL)
             .likes(0)
             .playCount(0)
             .successCount(0)
             .successRate(0.0)
             .build()
         );
-        problemInfoRepository.save(info);
 
         // 4. 유저-문제 생성 기록 저장
         // AI가 어떤 문제를 생성했는지 기록
@@ -234,13 +233,11 @@ public class AiProblemService {
         userCreatedProblemRepository.save(createdProblem);
 
         // 장르 매핑
-        ProblemGenre problemGenre = problemGenreRepository.save(ProblemGenre.builder()
+        problemGenreRepository.save(ProblemGenre.builder()
             .problemId(saved.getId())
             .genreId(randomGenre.getId())
             .build()
         );
-
-        problemGenreRepository.save(problemGenre);
 
         return saved;
     }
