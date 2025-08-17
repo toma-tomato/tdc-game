@@ -42,7 +42,7 @@ const QuestionList = ({ questions }: QuestionListProps) => {
 
   return (
     <ScrollArea className="h-full w-full h-[280px] rounded-md scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 overflow-y-auto">
-      <div className="flex flex-col gap-4 min-h-0">
+      <div className="flex flex-col gap-4 min-h-0 mr-2">
         {list.length === 0 ? (
           <Alert className="p-4 bg-gray-50 border-gray-200">
             <AlertTitle className="text-sm text-gray-500">
@@ -53,12 +53,21 @@ const QuestionList = ({ questions }: QuestionListProps) => {
           list.map((keys, index) => (
             <Alert
               key={index}
-              className={`p-4 ${messageStyle(keys).className}`}
+              className={`p-4 flex flex-col gap-2 ${
+                messageStyle(keys).className
+              }`}
             >
-              {messageStyle(keys).icon}
-              <AlertTitle className="text-base leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                {keys.userQuestion}
-              </AlertTitle>
+              <div className="flex items-start gap-2">
+                {messageStyle(keys).icon}
+                <AlertTitle className="text-base leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                  {keys.userQuestion}
+                </AlertTitle>
+              </div>
+              <div>
+                <span className="text-sm text-gray-600 font-medium">
+                  {keys.comment}
+                </span>
+              </div>
             </Alert>
           ))
         )}
