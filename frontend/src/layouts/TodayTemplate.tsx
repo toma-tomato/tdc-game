@@ -7,10 +7,13 @@ import {
   type TodayProblem,
 } from "@/services/api/today/todayProblemApi";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EyeOff, Search } from "lucide-react";
 import { toast } from "sonner";
+import { track } from "@amplitude/analytics-browser";
+import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import useUserStore from "@/stores/userStore";
 
 function TodayTemplate() {
   const [questions, setQuestions] = useState<QuestionHistory[]>([]);
@@ -18,14 +21,36 @@ function TodayTemplate() {
   const [problem, setProblem] = useState<TodayProblem | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
 
+  const userId = useUserStore((s) => s.userId);
+
   // Question 추가
   const onAddQuestion = (newItem: QuestionHistory) => {
     setQuestions((prev) => [...prev, newItem]);
+
+    // AI 오늘의 바거슾 Question 시도 추적
+    track("ai_today_question", {
+      userId,
+      problemId: problem?.problemId,
+      attemptIndex: questions.length, // 시도 횟수
+      contentLength: newItem.userQuestion.length, // 질문 길이 평가
+      isRelevant: newItem.response !== "상관없음", // 질문 연관성 평가
+      timestamp: getKoreanTimestamp(),
+    });
   };
 
   // Answer 추가
   const onAddAnswer = (newItem: AnswerHistory) => {
     setAnswers((prev) => [...prev, newItem]);
+
+    // AI 오늘의 바거슾 Answer 시도 추적
+    track("ai_today_answer", {
+      userId,
+      problemId: problem?.problemId,
+      attemptIndex: answers.length, // 시도 횟수
+      isCorrect: newItem.isCorrect, // 정답 비율 평가
+      score: newItem.score, // 유사도 점수 평가
+      timestamp: getKoreanTimestamp(),
+    });
   };
 
   useEffect(() => {
@@ -35,6 +60,14 @@ function TodayTemplate() {
         setProblem(data.problem);
         setQuestions(data.questionHistory ?? []);
         setAnswers(data.guessHistory ?? []);
+
+        // 페이지 조회 추적
+        track("today_ai_problem_viewed", {
+          problemId: problem?.problemId,
+          useId,
+          view_source: "direct_access",
+          timestamp: getKoreanTimestamp(),
+        });
       } catch {
         toast.error("문제 정보를 불러오는 데 실패하였습니다.");
       }

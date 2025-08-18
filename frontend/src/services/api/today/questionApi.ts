@@ -22,6 +22,7 @@ export interface QuestionResponse {
 export interface QuestionHistory {
   userQuestion: string;
   response: "예" | "아니오" | "상관없음";
+  comment: string;
 }
 
 /**
@@ -64,6 +65,7 @@ export const question = async (
     return {
       userQuestion: request.userQuestion,
       response: payload.data.response,
+      comment: payload.data.comment,
     };
   } catch (error: unknown) {
     console.error("❌ 질문 답변 중 오류 발생:", error);
