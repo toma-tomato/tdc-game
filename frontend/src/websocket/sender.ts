@@ -170,3 +170,23 @@ export function sendTurnOver(
   // 서버로 메시지 전송하고 NEXT_TURN 이벤트 응답 대기
   publishWS(`/app/games/${roomId}/pass-turn`, sendData);
 }
+
+// AI 방장 질문 발신 WS
+export function sendAiQuestion(problemId: string, userQuestion: string) {
+  console.log("AI 질문 전송:", {
+    problemId,
+    userQuestion,
+    destination: "/app/ai/question",
+  });
+  publishWS("/app/ai/question", { problemId, userQuestion });
+}
+
+// AI 방장 정답 체크 발신 WS  
+export function sendAiAnswerCheck(problemId: string, userAnswer: string) {
+  console.log("AI 정답 체크 전송:", {
+    problemId,
+    userAnswer,
+    destination: "/app/ai/answer/check",
+  });
+  publishWS("/app/ai/answer/check", { problemId, userAnswer });
+}

@@ -19,6 +19,7 @@ import com.ssafy.backend.repository.ProblemRepositoryCustom;
 import com.ssafy.backend.room.dto.request.RoomCreateRequest;
 import com.ssafy.backend.room.dto.request.RoomListRequest;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
+import com.ssafy.backend.ai.service.AiRoomService;
 
 import java.util.Collections;
 import java.util.List;
@@ -38,6 +39,7 @@ public class RoomService {
     private final MemoryProblemService memoryProblemService;
     private final ProblemRepositoryCustom problemRepositoryCustom;
     private final ApplicationEventPublisher eventPublisher;
+    private final AiRoomService aiRoomService;
 
     // 방 생성
     public Room createRoom(int maxPlayers, int timeLimit, Long userId, String nickname, RoomCreateRequest.ProblemInfo problemInfo) {
@@ -152,6 +154,25 @@ public class RoomService {
             return LeaveRoomResult.hostChanged(room, newHost, userId);
         } else {
             // 일반 참가자가 나간 경우
+            
+            // AI 방에서 AI를 제외한 모든 유저가 나간 경우 게임 상태 해제
+            if (aiRoomService.isAiRoom(roomId) && room.getState() == RoomState.PLAYING) {
+                // AI 호스트만 남았는지 확인
+                boolean onlyAiLeft = room.getPlayers().size() == 1 && 
+                                   room.getPlayers().containsKey(room.getHostId());
+                
+                if (onlyAiLeft) {
+                    // 게임 상태를 대기 상태로 변경
+                    room.setState(RoomState.WAITING);
+                    room.setCurrentGame(null);
+                    
+                    // 문제 리뉴얼
+                    aiRoomService.updateRoomProblemAfterGame(roomId);
+                    
+                    log.info("AI 방에서 모든 유저가 나감. 게임 상태 해제: roomId={}", roomId);
+                }
+            }
+            
             roomRepository.save(room);
             return LeaveRoomResult.participantLeft(room, userId);
         }
@@ -406,10 +427,19 @@ public class RoomService {
                     room.getCurrentPlayerCount() >= 2 &&
                     room.getSelectedProblem() != null;
 
-            // 게임 시작이 가능하다면 방장에게 게임 시작 타이머 설정 이벤트 발행
-            if(canStartGame) { // 게임 시작 가능 -> 게임 시작 타이머 설정
-                eventPublisher.publishEvent(new AllReadyTimerEvent(roomId, room.getHostId()));
-            }else { // 게임 시작 불가능 -> 타이머 삭제
+            // 게임 시작이 가능하다면 타이머 설정
+            if(canStartGame) {
+                // AI 방인 경우 즉시 시작 (10초 후), 일반 방인 경우 기존 로직
+                if (aiRoomService.isAiRoom(roomId)) {
+                    // AI 방에서 모두 레디 시 알림 메시지 전송
+                    webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "GAME_AUTO_START_NOTICE", 
+                        "모두 레디가 되었습니다! 10초 후 게임이 시작됩니다.");
+                    
+                    eventPublisher.publishEvent(new AllReadyTimerEvent(roomId, room.getHostId(), true)); // AI 방 플래그 추가
+                } else {
+                    eventPublisher.publishEvent(new AllReadyTimerEvent(roomId, room.getHostId()));
+                }
+            } else { // 게임 시작 불가능 -> 타이머 삭제
                 eventPublisher.publishEvent(new CancelRoomTimerEvent(roomId));
             }
 

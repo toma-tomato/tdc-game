@@ -296,53 +296,61 @@ public class AiProblemService {
             
             log.info("문제 조회 완료 - title: {}, content: {}", problem.getTitle(), problem.getContent());
             
-            String prompt = createQuestionPrompt(problem.getContent(), problem.getAnswer(), request.getUserQuestion());
-            log.debug("생성된 프롬프트: {}", prompt);
-            
-            GmsApiRequestDto gmsRequest = createQuestionGmsRequest(prompt);
-            GmsApiResponseDto gmsResponse = callGmsApi(gmsRequest);
-            
-            String response = gmsResponse.getChoices().get(0).getMessage().getContent().trim();
-            log.info("AI 응답 원문: {}", response);
-            
-            // JSON 응답 파싱
-            String finalResponse;
-            String aiComment;
             try {
-                // JSON 부분만 추출 (```json ``` 제거)
-                String jsonContent = response;
-                if (response.contains("```json")) {
-                    jsonContent = response.substring(response.indexOf("```json") + 7, response.lastIndexOf("```"));
-                } else if (response.contains("```")) {
-                    jsonContent = response.substring(response.indexOf("```") + 3, response.lastIndexOf("```"));
-                }
+                String prompt = createQuestionPrompt(problem.getContent(), problem.getAnswer(), request.getUserQuestion());
+                log.debug("생성된 프롬프트: {}", prompt);
                 
-                JsonNode jsonNode = objectMapper.readTree(jsonContent.trim());
-                finalResponse = jsonNode.get("answer").asText();
-                aiComment = jsonNode.has("comment") ? jsonNode.get("comment").asText() : null;
+                GmsApiRequestDto gmsRequest = createQuestionGmsRequest(prompt);
+                GmsApiResponseDto gmsResponse = callGmsApi(gmsRequest);
                 
-            } catch (Exception e) {
-                log.warn("JSON 파싱 실패, 기존 방식으로 처리: {}", e.getMessage());
-                // 기존 방식으로 fallback
-                if (response.contains("예")) {
-                    finalResponse = "예";
-                } else if (response.contains("아니오")) {
-                    finalResponse = "아니오";
-                } else {
-                    finalResponse = "상관없음";
+                String response = gmsResponse.getChoices().get(0).getMessage().getContent().trim();
+                log.info("AI 응답 원문: {}", response);
+                
+                // JSON 응답 파싱
+                String finalResponse;
+                String aiComment;
+                try {
+                    // JSON 부분만 추출 (```json ``` 제거)
+                    String jsonContent = response;
+                    if (response.contains("```json")) {
+                        jsonContent = response.substring(response.indexOf("```json") + 7, response.lastIndexOf("```"));
+                    } else if (response.contains("```")) {
+                        jsonContent = response.substring(response.indexOf("```") + 3, response.lastIndexOf("```"));
+                    }
+                    
+                    JsonNode jsonNode = objectMapper.readTree(jsonContent.trim());
+                    finalResponse = jsonNode.get("answer").asText();
+                    aiComment = jsonNode.has("comment") ? jsonNode.get("comment").asText() : null;
+                    
+                } catch (Exception e) {
+                    log.warn("JSON 파싱 실패, 기존 방식으로 처리: {}", e.getMessage());
+                    // 기존 방식으로 fallback
+                    if (response.contains("예")) {
+                        finalResponse = "예";
+                    } else if (response.contains("아니오")) {
+                        finalResponse = "아니오";
+                    } else {
+                        finalResponse = "상관없음";
+                    }
+                    aiComment = null;
                 }
-                aiComment = null;
+
+                // Redis -> question history 추가 (AI comment 포함)
+                aiProblemRedisService.addQuestion(problem.getId(), userId, request.getUserQuestion(), finalResponse, aiComment);
+
+                log.info("최종 응답: {}, AI 코멘트: {}", finalResponse, aiComment);
+                return new QuestionResponseDto(finalResponse, aiComment);
+                
+            } catch (org.springframework.web.reactive.function.client.WebClientResponseException e) {
+                // AI 서비스 연결 실패 시 대체 응답
+                log.warn("AI 서비스 연결 실패 ({}), 대체 응답 제공", e.getStatusCode());
+                return getFallbackQuestionResponse(request.getUserQuestion(), problem.getAnswer());
             }
-
-            // Redis -> question history 추가 (AI comment 포함)
-            aiProblemRedisService.addQuestion(problem.getId(), userId, request.getUserQuestion(), finalResponse, aiComment);
-
-            log.info("최종 응답: {}, AI 코멘트: {}", finalResponse, aiComment);
-            return new QuestionResponseDto(finalResponse, aiComment);
             
         } catch (Exception e) {
             log.error("질문 처리 실패: {}", e.getMessage(), e);
-            throw new RuntimeException("질문 처리 중 오류가 발생했습니다.");
+            // 최종 대체 응답
+            return new QuestionResponseDto("상관없음", null);
         }
     }
 
@@ -359,76 +367,101 @@ public class AiProblemService {
 
             log.info("정답 조회 완료 - answer: {}", problem.getAnswer());
             
-            String prompt = createAnswerCheckPrompt(problem.getAnswer(), request.getUserAnswer());
-            log.debug("생성된 프롬프트: {}", prompt);
-            
-            GmsApiRequestDto gmsRequest = createAnswerCheckGmsRequest(prompt);
-            GmsApiResponseDto gmsResponse = callGmsApi(gmsRequest);
-            
-            String content = gmsResponse.getChoices().get(0).getMessage().getContent();
-            log.info("AI 응답 원문: {}", content);
-            
-            // JSON 파싱
-            JsonNode jsonNode = objectMapper.readTree(content.trim());
-            int score = jsonNode.get("score").asInt();
-            boolean isCorrect = jsonNode.get("is_correct").asBoolean();
-            String aiComment = jsonNode.has("comment") ? jsonNode.get("comment").asText() : null;
-            
-            String message = isCorrect ? "맞습니다" : "틀렸습니다";
-            
-            log.info("정답 체크 결과 - score: {}, isCorrect: {}, message: {}, comment: {}", score, isCorrect, message, aiComment);
+            try {
+                String prompt = createAnswerCheckPrompt(problem.getAnswer(), request.getUserAnswer());
+                log.debug("생성된 프롬프트: {}", prompt);
+                
+                GmsApiRequestDto gmsRequest = createAnswerCheckGmsRequest(prompt);
+                GmsApiResponseDto gmsResponse = callGmsApi(gmsRequest);
+                
+                String content = gmsResponse.getChoices().get(0).getMessage().getContent();
+                log.info("AI 응답 원문: {}", content);
+                
+                // JSON 파싱
+                JsonNode jsonNode = objectMapper.readTree(content.trim());
+                int score = jsonNode.get("score").asInt();
+                boolean isCorrect = jsonNode.get("is_correct").asBoolean();
+                String aiComment = jsonNode.has("comment") ? jsonNode.get("comment").asText() : null;
+                
+                String message = isCorrect ? "맞습니다" : "틀렸습니다";
+                
+                log.info("정답 체크 결과 - score: {}, isCorrect: {}, message: {}, comment: {}", score, isCorrect, message, aiComment);
 
-            // Redis -> guess history 추가 (AI comment 포함)
-            aiProblemRedisService.addGuessWithAiComment(problem.getId(), userId, request.getUserAnswer(), message, score, isCorrect, request.getComment(), aiComment);
+                // Redis -> guess history 추가 (AI comment 포함)
+                aiProblemRedisService.addGuessWithAiComment(problem.getId(), userId, request.getUserAnswer(), message, score, isCorrect, request.getComment(), aiComment);
 
-            // 맞은 경우 처리
-            if(isCorrect) {
-                // todo; Redis에서 questions_count, guess_count 가져옴
-//                Map<String, Object> userStats = aiProblemRedisService.getUserStats(problem.getId(), userId);
-//                int questionCount = (Integer) userStats.get("question_count");
-//                int guessCount = (Integer) userStats.get("guess_count");
+                // 맞은 경우 처리
+                if(isCorrect) {
+                    // User 통계 update
+                    User user = userRepository.findByUserId(userId).orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND));
+                    if (user != null) {
+                        // 게임 통계 업데이트
+                        user.increaseTodayAiSolvedCount();
+                        user.increaseWins();
 
-                // User 통계 update
-                User user = userRepository.findByUserId(userId).orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND));
-                if (user != null) {
-                    // 게임 통계 업데이트
-                    user.increaseTodayAiSolvedCount();
-                    user.increaseWins();
+                        userRepository.save(user);
 
-                    userRepository.save(user);
-
-                    // 유저가 푼 문제를 맞은 문제로 변경
-                    UserSolvedProblem userSolvedProblem = userSolvedProblemRepository.findByUserIdAndProblemId(userId,
-                        problem.getId()).orElseThrow(() -> new NotFoundException(ErrorCode.RESOURCE_NOT_FOUND));
-                    userSolvedProblem.markAsWinner();
-                    userSolvedProblem.updateSolvedAt();
-
-                    log.debug("사용자 통계 업데이트: userId={}, totalGames={}, wins={}",
-                        userId, user.getTotalGames(), user.getWins());
-                } else {
-                    log.warn("통계 업데이트 실패 - 사용자를 찾을 수 없음: userId={}", userId);
+                        // 유저가 푼 문제를 맞은 문제로 변경 (중복 처리)
+                        try {
+                            Optional<UserSolvedProblem> userSolvedProblemOpt = 
+                                userSolvedProblemRepository.findByUserIdAndProblemId(userId, problem.getId());
+                            
+                            if (userSolvedProblemOpt.isPresent()) {
+                                UserSolvedProblem userSolvedProblem = userSolvedProblemOpt.get();
+                                userSolvedProblem.markAsWinner();
+                                userSolvedProblem.updateSolvedAt();
+                                userSolvedProblemRepository.save(userSolvedProblem);
+                                
+                                log.debug("사용자 통계 업데이트: userId={}, totalGames={}, wins={}",
+                                    userId, user.getTotalGames(), user.getWins());
+                            } else {
+                                log.warn("UserSolvedProblem을 찾을 수 없음: userId={}, problemId={}", userId, problem.getId());
+                            }
+                        } catch (org.springframework.dao.IncorrectResultSizeDataAccessException e) {
+                            log.warn("UserSolvedProblem 중복 레코드 발견: userId={}, problemId={}, 업데이트를 건너뜁니다.", 
+                                userId, problem.getId());
+                            // 중복 레코드 문제로 인해 업데이트를 건너뜀
+                        }
+                    } else {
+                        log.warn("통계 업데이트 실패 - 사용자를 찾을 수 없음: userId={}", userId);
+                    }
                 }
+                return new AnswerCheckResponseDto(score, isCorrect, message, aiComment);
+                
+            } catch (org.springframework.web.reactive.function.client.WebClientResponseException e) {
+                // AI 서비스 연결 실패 시 대체 응답
+                log.warn("AI 서비스 연결 실패 ({}), 대체 응답 제공", e.getStatusCode());
+                return getFallbackAnswerCheckResponse(request.getUserAnswer(), problem.getAnswer());
             }
-            return new AnswerCheckResponseDto(score, isCorrect, message, aiComment);
             
         } catch (Exception e) {
             log.error("정답 체크 실패: {}", e.getMessage(), e);
-            throw new RuntimeException("정답 체크 중 오류가 발생했습니다.");
+            // 최종 대체 응답
+            return new AnswerCheckResponseDto(0, false, "틀렸습니다!", null);
         }
     }
 
     private String createQuestionPrompt(String problem, String answer, String userQuestion) {
         return String.format(
-                "역할: 바다거북수프 게임의 출제자\n" +
+                "역할: 바다거북수프 게임의 숙련된 출제자\n" +
                 "문제: %s\n" +
                 "정답: %s\n\n" +
                 "사용자 질문: %s\n\n" +
-                "다음과 같이 응답해주세요:\n" +
-                "1. 답변: \"예\", \"아니오\", \"상관없음\" 중 하나\n" +
-                "   - \"예\" (질문이 정답과 직접적으로 관련되고 맞는 경우)\n" +
-                "   - \"아니오\" (질문이 틀렸거나 관련 없는 경우)\n" +
-                "   - \"상관없음\" (정답과 무관한 질문인 경우)\n" +
-                "2. 간단한 코멘트: 직접적인 정답을 알려주지 말고 사용자 질문에 관련된 정답에 대한 힌트를 한 문장으로\n\n" +
+                "중요한 판단 기준:\n" +
+                "- 사용자 질문이 정답 내용에 포함되거나 정답으로 이어지는 올바른 추론이면 \"예\"\n" +
+                "- 사용자 질문이 정답과 반대되거나 잘못된 추론이면 \"아니오\"\n" +
+                "- 정답과 전혀 관련 없는 질문만 \"상관없음\" (이 경우는 매우 드물어야 함)\n\n" +
+                "답변 지침:\n" +
+                "1. \"상관없음\"은 정말 정답과 아무 관련이 없을 때만 사용하세요\n" +
+                "2. 조금이라도 관련이 있다면 \"예\" 또는 \"아니오\"로 답하세요\n" +
+                "3. 애매한 경우에는 \"상관없음\" 대신 \"아니오\"를 선택하세요\n\n" +
+                "힌트 작성 규칙:\n" +
+                "- 절대 정답이나 핵심 단서를 직접 언급하지 마세요\n" +
+                "- 질문의 방향이 맞는지 틀린지만 간접적으로 표현하세요\n" +
+                "- 예: '그 방향으로 생각해보세요', '다른 관점에서 접근해보세요', '좀 더 구체적으로 생각해보세요'\n\n" +
+                "응답 형식:\n" +
+                "1. 답변: \"예\", \"아니오\", \"상관없음\" 중 하나 (상관없음은 최후의 선택)\n" +
+                "2. 코멘트: 정답을 절대 언급하지 않는 간접적인 힌트만\n\n" +
                 "JSON 형식으로 응답:\n" +
                 "{\"answer\": \"예/아니오/상관없음\", \"comment\": \"힌트나 설명\"}",
                 problem, answer, userQuestion
@@ -439,14 +472,21 @@ public class AiProblemService {
         return String.format(
                 "정답: %s\n" +
                 "사용자 답변: %s\n\n" +
-                "두 답변의 의미가 같은지 판단하고 유사도를 0-100으로 점수화하세요.\n" +
-                "80점 이상이면 정답으로 인정합니다.\n\n" +
-                "다음과 같이 응답해주세요:\n" +
-                "1. 점수: 0-100 유사도 점수\n" +
-                "2. 정답 여부: 80점 이상이면 true\n" +
-                "3. 간단한 코멘트: 직접적인 정답을 알려주지 말고 사용자 답변에 관련된 정답에 대한 힌트를 한 문장으로\n\n" +
+                "두 답변의 의미적 유사도를 정확히 판단하여 0-100점으로 점수화하세요.\n" +
+                "중요: 80점 이상이면 정답으로 인정하고 is_correct를 true로 설정하세요.\n\n" +
+                "채점 기준:\n" +
+                "- 핵심 의미가 완전히 일치: 90-100점\n" +
+                "- 핵심 의미가 거의 일치하지만 표현이 다름: 80-89점\n" +
+                "- 부분적으로 맞지만 핵심이 빠짐: 60-79점\n" +
+                "- 방향은 맞지만 구체성 부족: 40-59점\n" +
+                "- 관련은 있지만 틀림: 20-39점\n" +
+                "- 완전히 틀림: 0-19점\n\n" +
+                "피드백 작성 규칙:\n" +
+                "- 정답이 맞은 경우: 축하 메시지만 (정답 내용 언급 금지)\n" +
+                "- 정답이 틀린 경우: 방향성에 대한 간접적 힌트만 (구체적 정답 언급 금지)\n" +
+                "- 예: '아쉽지만 조금 더 구체적으로 생각해보세요', '방향은 맞습니다!'\n\n" +
                 "JSON 형식으로 응답:\n" +
-                "{\"score\": 85, \"is_correct\": true, \"comment\": \"피드백 내용\"}",
+                "{\"score\": 85, \"is_correct\": true, \"comment\": \"간접적 피드백\"}",
                 correctAnswer, userAnswer
         );
     }
@@ -467,5 +507,88 @@ public class AiProblemService {
         GmsApiRequestDto.Message userMessage = new GmsApiRequestDto.Message("user", prompt);
 
         return new GmsApiRequestDto(model, List.of(systemMessage, userMessage), 100, 0.1);
+    }
+
+    /**
+     * AI 서비스 연결 실패 시 질문 대체 응답
+     */
+    private QuestionResponseDto getFallbackQuestionResponse(String userQuestion, String correctAnswer) {
+        // 간단한 키워드 기반 대체 로직
+        String question = userQuestion.toLowerCase();
+        String answer = correctAnswer.toLowerCase();
+        
+        // 기본적인 키워드 매칭
+        if (question.contains("누구") || question.contains("사람") || question.contains("남자") || question.contains("여자")) {
+            if (answer.contains("남자") || answer.contains("여자") || answer.contains("사람") || answer.contains("아이")) {
+                return new QuestionResponseDto("예", "인물과 관련된 질문입니다.");
+            } else {
+                return new QuestionResponseDto("아니오", "인물과 관련이 없습니다.");
+            }
+        }
+        
+        if (question.contains("언제") || question.contains("시간") || question.contains("날짜")) {
+            if (answer.contains("밤") || answer.contains("낮") || answer.contains("시간") || answer.contains("날")) {
+                return new QuestionResponseDto("예", "시간과 관련이 있습니다.");
+            } else {
+                return new QuestionResponseDto("아니오", "시간과는 관련이 없습니다.");
+            }
+        }
+        
+        if (question.contains("어디") || question.contains("장소") || question.contains("곳")) {
+            if (answer.contains("집") || answer.contains("방") || answer.contains("건물") || answer.contains("밖")) {
+                return new QuestionResponseDto("예", "장소와 관련이 있습니다.");
+            } else {
+                return new QuestionResponseDto("아니오", "장소와는 관련이 없습니다.");
+            }
+        }
+        
+        // 기본 응답
+        return new QuestionResponseDto("상관없음", null);
+    }
+
+    /**
+     * AI 서비스 연결 실패 시 정답 체크 대체 응답
+     */
+    private AnswerCheckResponseDto getFallbackAnswerCheckResponse(String userAnswer, String correctAnswer) {
+        // 문자열 유사도 기반 간단한 정답 체크
+        String user = userAnswer.toLowerCase().trim();
+        String correct = correctAnswer.toLowerCase().trim();
+        
+        // 완전 일치
+        if (user.equals(correct)) {
+            return new AnswerCheckResponseDto(100, true, "정답입니다!", "정확히 맞추셨습니다!");
+        }
+        
+        // 포함 관계 확인
+        if (correct.contains(user) || user.contains(correct)) {
+            if (user.length() > correct.length() * 0.7) {
+                return new AnswerCheckResponseDto(85, true, "정답입니다!", "핵심 내용을 맞추셨습니다!");
+            } else {
+                return new AnswerCheckResponseDto(60, false, "아쉽습니다!", "방향은 맞지만 좀 더 구체적으로 설명해보세요.");
+            }
+        }
+        
+        // 키워드 기반 부분 점수
+        String[] userWords = user.split("\\s+");
+        String[] correctWords = correct.split("\\s+");
+        
+        int matchCount = 0;
+        for (String userWord : userWords) {
+            for (String correctWord : correctWords) {
+                if (userWord.equals(correctWord) && userWord.length() > 1) {
+                    matchCount++;
+                    break;
+                }
+            }
+        }
+        
+        if (matchCount > 0) {
+            int score = Math.min(50, matchCount * 20);
+            return new AnswerCheckResponseDto(score, false, "아쉽습니다!", 
+                "일부 내용은 맞지만 더 정확한 답변이 필요합니다.");
+        }
+        
+        // 기본 오답 응답
+        return new AnswerCheckResponseDto(0, false, "틀렸습니다!", null);
     }
 }

@@ -40,6 +40,9 @@ public class RoomRepository {
     // 방 정보 저장
     public Room save(Room room) {
         rooms.put(room.getRoomId(), room);
+        log.info("방 저장됨: ID={}, 호스트={}, 플레이어수={}/{}, 시간={}분", 
+                room.getRoomId(), room.getHostId(), room.getCurrentPlayerCount(), 
+                room.getMaxPlayers(), room.getTimeLimit());
         return room;
     }
 
@@ -80,7 +83,7 @@ public class RoomRepository {
     }
 
     public List<Room> findAllSorted() {
-        return rooms.values().stream()
+        List<Room> allRooms = rooms.values().stream()
                 .sorted((r1, r2) -> {
                     // 상태별 정렬 후 방 번호 정렬
                     int stateCompare = r1.getState().compareTo(r2.getState());
@@ -88,6 +91,13 @@ public class RoomRepository {
                     return r1.getRoomId().compareTo(r2.getRoomId());
                 })
                 .collect(Collectors.toList());
+        
+        log.info("전체 방 조회: 총 {}개", allRooms.size());
+        allRooms.forEach(room -> log.info("  방 ID={}, 호스트={}, 상태={}, 플레이어={}/{}", 
+                room.getRoomId(), room.getHostId(), room.getState(), 
+                room.getCurrentPlayerCount(), room.getMaxPlayers()));
+        
+        return allRooms;
     }
 
     public List<Room> findByState(RoomState state) {

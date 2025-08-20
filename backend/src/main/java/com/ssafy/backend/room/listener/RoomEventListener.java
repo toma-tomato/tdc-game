@@ -10,6 +10,7 @@ import com.ssafy.backend.room.dto.response.RoomResponse;
 import com.ssafy.backend.room.service.RoomService;
 import com.ssafy.backend.room.service.RoomTimerService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
+import com.ssafy.backend.game.service.GameService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -22,10 +23,27 @@ public class RoomEventListener {
     private final RoomTimerService roomTimerService;
     private final WebSocketNotificationService webSocketNotificationService;
     private final RoomService roomService;
+    private final GameService gameService;
 
-    // 모두 준비 완료 -> 방장에게 4분 30초, 5분 타이머 설정
+    // 모두 준비 완료 -> 방장에게 타이머 설정 (AI 방은 10초, 일반 방은 3분)
     @EventListener
     public void handleAllReady(AllReadyTimerEvent event) {
+        
+        // AI 방인 경우 즉시 게임 시작 (10초 후)
+        if (event.isAiRoom()) {
+            Runnable startGameAction = () -> {
+                log.info("AI 방 {}: 10초 경과 후 자동으로 게임을 시작합니다.", event.getRoomId());
+                
+                try {
+                    gameService.startGame(event.getRoomId(), event.getHostId());
+                } catch (Exception e) {
+                    log.error("AI 방 {} 자동 게임 시작 실패: {}", event.getRoomId(), e.getMessage());
+                }
+            };
+            
+            roomTimerService.startAiRoomQuickTimer(event.getRoomId(), startGameAction);
+            return;
+        }
         // 1. 30초 남았을 때(4분 30초 경과) 실행할 로직
         Runnable warningAction = () -> {
             log.info("방 {}: 게임 시작까지 30초 남았습니다. 방장이 게임을 시작해야 합니다.", event.getRoomId());

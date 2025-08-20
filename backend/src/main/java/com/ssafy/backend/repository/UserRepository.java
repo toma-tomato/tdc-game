@@ -23,5 +23,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUserId(Long userId);
 
     List<User> findTop10ByOrderByTotalGamesDesc();
+    
+    boolean existsBySocialIdAndProvider(String socialId, SocialProvider provider);
+    
+    List<User> findAllByProvider(SocialProvider provider);
 
 }

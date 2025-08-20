@@ -53,6 +53,26 @@ public class RoomTimerService {
     }
 
     /**
+     * AI 방을 위한 즉시 게임 시작 타이머 (10초 후 시작)
+     *
+     * @param roomId    방 ID
+     * @param onStart   10초 후 실행될 게임 시작 로직
+     */
+    public void startAiRoomQuickTimer(Long roomId, Runnable onStart) {
+        // 이미 해당 방에 타이머가 실행 중이면 취소하고 새로 설정
+        cancelRoomTimer(roomId);
+
+        Instant now = Instant.now();
+        Instant startInstant = now.plus(Duration.ofSeconds(10));
+        
+        ScheduledFuture<?> startTask = taskScheduler.schedule(onStart, startInstant);
+        
+        // 타이머 정보 저장 (경고는 null로 설정)
+        RoomTimerInfo timerInfo = new RoomTimerInfo(null, startTask);
+        roomTimers.put(roomId, timerInfo);
+    }
+
+    /**
      * 방장이 게임을 시작했거나 방이 해체될 때, 설정된 모든 타이머(경고, 타임아웃)를 취소합니다.
      *
      * @param roomId 방 ID

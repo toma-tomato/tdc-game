@@ -8,6 +8,7 @@ import { type User } from "@/types/user";
 import { leaveRoom } from "./subscription";
 import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
+import { toast } from "sonner";
 
 const getRoomList = useLobbyStore.getState().getRoomList;
 const { resetProblem, joinAsHost, joinAsPlayer } = useProblemStore.getState();
@@ -527,6 +528,33 @@ export function onWaitingRoom(response: WebsocketResponse) {
         problemType: problem.source, // 추후 AI 추가 예정
       });
       addChatting("system", `문제가 변경되었습니다.`, new Date().toISOString());
+      break;
+    }
+
+    // AI 방장 방에서 모두 레디 시 게임 자동 시작 알림
+    case "GAME_AUTO_START_NOTICE": {
+      toast.success(payload, {
+        description: "잠시 후 게임이 시작됩니다.",
+        duration: 8000,
+      });
+      break;
+    }
+
+    // AI 방장 방에서 문제 변경 예고 알림
+    case "PROBLEM_CHANGE_NOTICE": {
+      toast.info(payload, {
+        description: "새로운 문제로 변경 예정입니다.",
+        duration: 12000,
+      });
+      break;
+    }
+
+    // AI 방장 방에서 문제 변경 완료 알림
+    case "PROBLEM_CHANGED": {
+      toast.success(payload, {
+        description: "대기방으로 이동하여 새로운 문제를 확인하세요.",
+        duration: 5000,
+      });
       break;
     }
 

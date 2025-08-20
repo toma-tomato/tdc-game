@@ -6,6 +6,7 @@ import { type WebsocketResponse, type ServerPlayer } from "@/types/game/game";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
 import { track } from "@amplitude/analytics-browser";
 import { leaveRoom, joinLobby } from "./subscription";
+import { sendAiAnswerCheck } from "./sender";
 
 const { addChatting, updateRoomStatus, setRoom, leavePlayer } =
   useRoomStore.getState();
@@ -454,6 +455,13 @@ export function onChat(response: WebsocketResponse) {
       break;
     }
 
+    // 남은 질문 횟수 업데이트 (AI 방에서 사용)
+    case "REMAINING_QUESTIONS": {
+      console.log("남은 질문 횟수 업데이트:", payload);
+      useGameStore.getState().updateRemainingQuestions(payload);
+      break;
+    }
+
     // 질문 답변 수신
     case "RESPOND_QUESTION": {
       const { qnA = {}, nextGuessDto = {} } = payload;
@@ -647,11 +655,41 @@ export function onPersonalGame(response: WebsocketResponse) {
       );
       break;
 
-    // 추리한 정답 수신 (방장) - 브로드캐스트에서 처리하도록 비활성화
-    case "GUESS_SEND":
-      // 브로드캐스트에서 처리하므로 개인 메시지에서는 처리하지 않음
-      // addInteraction("GUESS", payload.senderId, payload.guess);
+    // 추리한 정답 수신 (방장)
+    case "GUESS_SEND": {
+      // AI 방장인 경우 자동으로 정답 체크 수행
+      const roomPlayers = useRoomStore.getState().players;
+      const hostId = useRoomStore.getState().hostId;
+      const myId = useUserStore.getState().userId;
+      const problemId = useProblemStore.getState().problemId;
+      
+      const hostPlayer = roomPlayers.find(p => p.id === hostId);
+      const isAiHost = hostPlayer?.name?.startsWith("AI탐정") || false;
+      const isIAmHost = myId === hostId;
+      
+      console.log("🔥 GUESS_SEND 수신:", { 
+        isAiHost, 
+        isIAmHost, 
+        hostId, 
+        myId, 
+        problemId,
+        payload: payload 
+      });
+      
+      // AI 방장이고 정답이 있으면 자동 처리 (방장이 아니어도 처리)
+      if (isAiHost && problemId && payload.message) {
+        console.log("🔥 AI 방장 자동 정답 체크 시작:", {
+          problemId,
+          userAnswer: payload.message,
+        });
+        
+        // AI 정답 체크 호출
+        setTimeout(() => {
+          sendAiAnswerCheck(problemId, payload.message);
+        }, 1000); // 1초 후 처리하여 게임 플로우 안정성 확보
+      }
       break;
+    }
 
     // 질문 이후 가장 오래된 정답 시도 수신 (방장)
     case "RESPOND_QUESTION": {
@@ -764,6 +802,37 @@ export function onPersonalGame(response: WebsocketResponse) {
         timestamp: getKoreanTimestamp(),
       });
 
+      break;
+    }
+
+    // AI 질문 응답 처리
+    case "AI_QUESTION_RESPONSE": {
+      const aiResponse = payload;
+      console.log("🔥 AI 질문 응답 받음:", aiResponse.response);
+      
+      // AI 응답에 대한 처리는 백엔드에서 자동으로 게임 로직 처리됨
+      console.log("AI 자동 응답 처리 완료:", aiResponse.response);
+      break;
+    }
+
+    // AI 정답 체크 응답 처리
+    case "AI_ANSWER_CHECK_RESPONSE": {
+      const checkResult = payload;
+      console.log("🔥 AI 정답 체크 결과 받음:", checkResult.correct);
+      
+      // 정답/오답에 따른 UI 피드백
+      import("sonner").then(({ toast }) => {
+        if (checkResult.correct) {
+          console.log("🎉 AI 정답 확인!");
+          toast.success("정답입니다! 🎉");
+        } else {
+          console.log("❌ AI 오답 확인!");
+          toast.error("틀렸습니다!");
+        }
+      });
+      
+      // 실제 게임 상태 업데이트는 백엔드에서 자동으로 처리됨
+      console.log("AI 자동 정답 판정 처리 완료");
       break;
     }
 

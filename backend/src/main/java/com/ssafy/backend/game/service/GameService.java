@@ -20,6 +20,8 @@ import com.ssafy.backend.room.dto.response.RoomListResponse;
 import com.ssafy.backend.room.dto.response.RoomResponse;
 import com.ssafy.backend.room.service.RoomService;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
+import com.ssafy.backend.ai.service.AiProblemService;
+import com.ssafy.backend.ai.service.AiRoomService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +30,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,6 +47,11 @@ public class GameService {
     private final ApplicationEventPublisher eventPublisher;
     private final WebSocketNotificationService webSocketNotificationService;
     private final RoomService roomService;
+    private final AiProblemService aiProblemService;
+    private final AiRoomService aiRoomService;
+    
+    // 지연된 문제 교체를 위한 스케줄러
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
 
     /**
      * 게임 시작
@@ -220,6 +230,8 @@ public class GameService {
             || answerRequestDto.getAnswerStatus() == null) {
             throw new RuntimeException("질문이 유효하지 않습니다.");
         }
+        
+        // AI 방인 경우는 GameController에서 이미 AI 처리 완료했으므로 일반 로직만 실행
 
         // todo; 중복 유효성 검사
 
@@ -354,6 +366,11 @@ public class GameService {
         if (!answerAttempt.getGuess().equals(judgeRequestDto.getGuess()) || !answerAttempt.getUserId()
             .equals(judgeRequestDto.getSenderId())) {
             throw new RuntimeException("잘못된 정답 시도 입니다.");
+        }
+        
+        // AI 방인 경우 AI 처리
+        if (aiRoomService.isAiRoom(roomId)) {
+            return handleAiGuessResponse(room, game, judgeRequestDto, answerAttempt);
         }
 
         // 답변 처리 로직
@@ -814,6 +831,266 @@ public class GameService {
         } catch (Exception e) {
             log.error("문제 플레이 수 증가 실패: problemId={}", problemId, e);
         }
+    }
+    
+    /**
+     * AI 방장의 질문 응답 처리
+     */
+    private AnswerResultDto handleAiQuestionResponse(Room room, Game game, AnswerRequestDto answerRequestDto, Long userId) {
+        try {
+            // 실제 방의 문제 ID 가져오기
+            Long problemId = Long.valueOf(room.getSelectedProblem().getProblemId());
+            
+            // AI 질문 처리를 위한 요청 생성
+            com.ssafy.backend.ai.dto.request.QuestionRequestDto aiQuestionRequest = 
+                new com.ssafy.backend.ai.dto.request.QuestionRequestDto(problemId, answerRequestDto.getQuestion());
+            
+            com.ssafy.backend.ai.dto.response.QuestionResponseDto aiResponse = 
+                aiProblemService.processQuestion(aiQuestionRequest, userId);
+            
+            // AI 응답을 AnswerStatus로 변환
+            AnswerStatus aiAnswerStatus;
+            switch (aiResponse.getResponse()) {
+                case "예":
+                    aiAnswerStatus = AnswerStatus.CORRECT;
+                    break;
+                case "아니오":
+                    aiAnswerStatus = AnswerStatus.INCORRECT;
+                    break;
+                default:
+                    aiAnswerStatus = AnswerStatus.IRRELEVANT;
+                    break;
+            }
+            
+            // QnA 생성 및 저장
+            QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), 
+                             answerRequestDto.getQuestion(), aiAnswerStatus);
+            game.addQnA(qna);
+            
+            // AI 코멘트가 있으면 채팅에 전송
+            if (aiResponse.getComment() != null && !aiResponse.getComment().trim().isEmpty()) {
+                sendAiCommentToChat(room.getRoomId(), aiResponse.getComment());
+            }
+            
+            // 질문 횟수 차감
+            game.minusRemainingQuestions();
+            
+            // 정답 시도 큐 확인
+            Optional<AnswerAttempt> nextGuessDto = game.peekOptionalAnswer();
+            
+            // 남은 정답 시도 없으면 -> 다음 차례 요청
+            if (nextGuessDto.isEmpty()) {
+                game.advanceTurn();
+                Long nextQuestionerId = game.getCurrentQuestionerId();
+                
+                return AnswerResultDto.builder()
+                    .remainingQuestions(game.getRemainingQuestions())
+                    .hasRemainGuess(false)
+                    .qnA(qna)
+                    .nextTurnDto(NextTurnDto.builder()
+                        .nextPlayerId(nextQuestionerId)
+                        .nextPlayerNickname(game.getPlayers().get(nextQuestionerId).getNickname()).build())
+                    .nextGuessDto(AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build())
+                    .build();
+            }
+            
+            // 응답 생성
+            return AnswerResultDto.builder()
+                .remainingQuestions(game.getRemainingQuestions())
+                .hasRemainGuess(true)
+                .qnA(qna)
+                .nextGuessDto(AnswerResultDto.GuessDto.builder()
+                    .senderId(nextGuessDto.get().getUserId())
+                    .guess(nextGuessDto.get().getGuess())
+                    .build())
+                .build();
+                
+        } catch (Exception e) {
+            log.error("AI 질문 처리 중 오류 발생: {}", e.getMessage(), e);
+            // 기본 응답 반환
+            QnA qna = new QnA(HistoryType.QUESTION, answerRequestDto.getQuestionerId(), 
+                             answerRequestDto.getQuestion(), AnswerStatus.IRRELEVANT);
+            game.addQnA(qna);
+            game.minusRemainingQuestions();
+            
+            return AnswerResultDto.builder()
+                .remainingQuestions(game.getRemainingQuestions())
+                .hasRemainGuess(false)
+                .qnA(qna)
+                .nextTurnDto(null)
+                .nextGuessDto(AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build())
+                .build();
+        }
+    }
+    
+    /**
+     * AI 방장의 정답 체크 처리
+     */
+    private JudgeResultDto handleAiGuessResponse(Room room, Game game, JudgeRequestDto judgeRequestDto, AnswerAttempt answerAttempt) {
+        try {
+            // 실제 방의 문제 ID 가져오기
+            Long problemId = Long.valueOf(room.getSelectedProblem().getProblemId());
+            
+            // AI 정답 체크를 위한 요청 생성
+            com.ssafy.backend.ai.dto.request.AnswerCheckRequestDto aiAnswerRequest = 
+                new com.ssafy.backend.ai.dto.request.AnswerCheckRequestDto(problemId, judgeRequestDto.getGuess(), "");
+            
+            com.ssafy.backend.ai.dto.response.AnswerCheckResponseDto aiResponse = 
+                aiProblemService.checkAnswer(aiAnswerRequest, judgeRequestDto.getSenderId());
+            
+            // AI 응답을 AnswerStatus로 변환
+            AnswerStatus aiAnswerStatus = aiResponse.isCorrect() ? AnswerStatus.CORRECT : AnswerStatus.INCORRECT;
+            
+            // 정답 시도 제거
+            game.popAnswer();
+            
+            // QnA 생성 및 저장
+            QnA qna = new QnA(HistoryType.GUESS, judgeRequestDto.getSenderId(), judgeRequestDto.getGuess(), aiAnswerStatus);
+            game.addQnA(qna);
+            
+            // AI 정답 체크 코멘트는 응답에 포함되어 프론트엔드로 전달됨 (채팅 전송 안함)
+            
+            // 정답 시도 횟수 차감
+            game.decrementRemainingGuess(1);
+            
+            // 게임 종료 조건 확인 (정답이거나 정답 시도 횟수 소진)
+            if (aiAnswerStatus == AnswerStatus.CORRECT || game.getRemainingGuess() <= 0) {
+                String winnerNickname = null;
+                
+                if (judgeRequestDto.getSenderId() != null &&
+                    game.getPlayers().containsKey(judgeRequestDto.getSenderId())) {
+                    winnerNickname = game.getPlayers().get(judgeRequestDto.getSenderId()).getNickname();
+                }
+                
+                // 게임 종료 처리
+                saveUserSolvedProblems(room, game, judgeRequestDto.getSenderId(),
+                    aiAnswerStatus == AnswerStatus.CORRECT);
+                
+                // EndResponseDto 생성 및 이벤트 발행
+                Problem problem = room.getSelectedProblem();
+                EndResponseDto endResponseDto = EndResponseDto.createEvent(room.getRoomId(), problem,
+                    game.getRemainingQuestions(),
+                    aiAnswerStatus == AnswerStatus.CORRECT ? "CORRECT_ANSWER" : "EXHAUSTED_ATTEMPTS",
+                    judgeRequestDto.getSenderId(), winnerNickname, judgeRequestDto.getGuess(), false, null);
+                
+                log.info("AI 방 정답을 맞아서 종료됨 players={}, size={}", room.getPlayers().toString(), room.getPlayers().size());
+                // 게임 종료 이벤트 발행
+                eventPublisher.publishEvent(endResponseDto);
+                
+                // 게임 삭제
+                deleteGameInfo(room.getRoomId());
+                
+                // AI 방에서 게임 종료 시 다음 문제로 교체 (15초 지연)
+                scheduleDelayedProblemUpdate(room.getRoomId());
+                
+                return JudgeResultDto.builder()
+                    .qnA(qna)
+                    .hasRemainGuess(false)
+                    .nextTurnDto(null)
+                    .guessDto(null)
+                    .isEnd(true)
+                    .endResponseDto(endResponseDto)
+                    .build();
+            } else {
+                // 게임 계속
+                Optional<AnswerAttempt> nextGuessDto = game.peekOptionalAnswer();
+                
+                return JudgeResultDto.builder()
+                    .qnA(qna)
+                    .hasRemainGuess(nextGuessDto.isPresent())
+                    .nextTurnDto(nextGuessDto.isEmpty() ? NextTurnDto.builder()
+                        .nextPlayerId(game.getCurrentQuestionerId())
+                        .nextPlayerNickname(game.getPlayers().get(game.getCurrentQuestionerId()).getNickname()).build() : null)
+                    .guessDto(nextGuessDto.map(attempt -> AnswerResultDto.GuessDto.builder()
+                        .senderId(attempt.getUserId())
+                        .guess(attempt.getGuess()).build())
+                        .orElse(null))
+                    .isEnd(false)
+                    .build();
+            }
+            
+        } catch (Exception e) {
+            log.error("AI 정답 체크 중 오류 발생: {}", e.getMessage(), e);
+            // 기본 처리: 틀림으로 처리
+            game.popAnswer();
+            QnA qna = new QnA(HistoryType.GUESS, judgeRequestDto.getSenderId(), judgeRequestDto.getGuess(), AnswerStatus.INCORRECT);
+            game.addQnA(qna);
+            game.decrementRemainingGuess(1);
+            
+            return JudgeResultDto.builder()
+                .qnA(qna)
+                .hasRemainGuess(false)
+                .nextTurnDto(null)
+                .guessDto(null)
+                .isEnd(true)
+                .build();
+        }
+    }
+    
+    /**
+     * AI 코멘트를 채팅에 전송
+     */
+    public void sendAiCommentToChat(Long roomId, String comment) {
+        try {
+            ChatResponseDto aiChatResponse = ChatResponseDto.builder()
+                .senderId(-1L) // AI 구분용 특수 ID
+                .nickname("AI탐정")
+                .message("💡 " + comment)
+                .timestamp(java.time.LocalDateTime.now())
+                .build();
+                
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "CHAT", aiChatResponse);
+        } catch (Exception e) {
+            log.error("AI 코멘트 전송 실패: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * AI 방장 질문 처리 (웹소켓용) - 단순 AI 응답만 반환
+     */
+    public com.ssafy.backend.ai.dto.response.QuestionResponseDto processAiQuestion(
+            com.ssafy.backend.ai.dto.request.QuestionRequestDto request, Long userId) {
+        
+        // AI 질문 처리만 수행 (게임 상태 업데이트는 respondToQuestion에서 처리)
+        return aiProblemService.processQuestion(request, userId);
+    }
+
+    /**
+     * AI 방장 정답 체크 처리 (웹소켓용)
+     */
+    public com.ssafy.backend.ai.dto.response.AnswerCheckResponseDto processAiAnswerCheck(
+            com.ssafy.backend.ai.dto.request.AnswerCheckRequestDto request, Long userId) {
+        return aiProblemService.checkAnswer(request, userId);
+    }
+    
+    /**
+     * AI 방 문제 교체를 지연시켜서 실행 (15초 후)
+     */
+    private void scheduleDelayedProblemUpdate(Long roomId) {
+        // 즉시 알림 메시지 전송
+        try {
+            webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "PROBLEM_CHANGE_NOTICE", 
+                "15초 후 새로운 문제로 변경됩니다.");
+            log.info("문제 변경 알림 전송: roomId={}", roomId);
+        } catch (Exception e) {
+            log.error("문제 변경 알림 전송 실패: roomId={}, error={}", roomId, e.getMessage(), e);
+        }
+        
+        // 15초 후 문제 교체 실행
+        scheduler.schedule(() -> {
+            try {
+                log.info("지연된 문제 교체 시작: roomId={}", roomId);
+                aiRoomService.updateRoomProblemAfterGame(roomId);
+                
+                // 문제 교체 완료 알림
+                webSocketNotificationService.sendToTopic("/topic/room/" + roomId, "PROBLEM_CHANGED", 
+                    "새로운 문제로 변경되었습니다!");
+                
+                log.info("지연된 문제 교체 완료: roomId={}", roomId);
+            } catch (Exception e) {
+                log.error("지연된 문제 교체 실패: roomId={}, error={}", roomId, e.getMessage(), e);
+            }
+        }, 15, TimeUnit.SECONDS);
     }
 
 }

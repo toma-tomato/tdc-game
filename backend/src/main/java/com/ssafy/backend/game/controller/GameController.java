@@ -4,8 +4,10 @@ import com.ssafy.backend.game.dto.*;
 import com.ssafy.backend.game.service.GameService;
 import com.ssafy.backend.game.service.GameTimerService;
 import com.ssafy.backend.memory.repository.RoomRepository;
+import com.ssafy.backend.memory.Room;
 import com.ssafy.backend.websocket.service.WebSocketNotificationService;
 import com.ssafy.backend.websocket.util.WebSocketUtils;
+import com.ssafy.backend.ai.dto.request.AnswerCheckRequestDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -76,6 +78,174 @@ public class GameController {
         } catch (
                 Exception e) {
             log.warn("질문 제출 실패: userId={}, roomId={}, reason={}", userId, roomId, e.getMessage());
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
+        }
+    }
+
+    /**
+     * AI 방장 질문 처리
+     */
+    @Operation(description = "AI 방장 질문 처리")
+    @MessageMapping("/ai/question")
+    public void aiQuestion(@Payload com.ssafy.backend.ai.dto.request.QuestionRequestDto questionRequestDto, SimpMessageHeaderAccessor headerAccessor) {
+        log.info("AI 방장 질문 처리: problemId={}, 질문={}", questionRequestDto.getProblemId(), questionRequestDto.getUserQuestion());
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            
+            // 사용자의 현재 방 ID 조회
+            Long roomId = roomRepository.getCurrentRoom(userId);
+            if (roomId == null) {
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", "방에 입장하지 않았습니다.");
+                return;
+            }
+            
+            // AI 방장의 경우 방장 ID 조회 (AI가 방장 역할을 해야 함)
+            Room room = roomRepository.findById(roomId);
+            if (room == null) {
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", "방을 찾을 수 없습니다.");
+                return;
+            }
+            Long hostId = room.getHostId();
+            
+            // 1. AI 질문 처리
+            com.ssafy.backend.ai.dto.response.QuestionResponseDto aiResponse = 
+                gameService.processAiQuestion(questionRequestDto, userId);
+            
+            log.info("AI 질문 처리 완료 - 응답: {}", aiResponse.getResponse());
+            
+            // 2. AI 응답을 게임 로직에 반영 (sendReply와 동일한 처리)
+            com.ssafy.backend.memory.type.AnswerStatus answerStatus;
+            switch (aiResponse.getResponse()) {
+                case "예":
+                    answerStatus = com.ssafy.backend.memory.type.AnswerStatus.CORRECT;
+                    break;
+                case "아니오":
+                    answerStatus = com.ssafy.backend.memory.type.AnswerStatus.INCORRECT;
+                    break;
+                case "상관없음":
+                default:
+                    answerStatus = com.ssafy.backend.memory.type.AnswerStatus.IRRELEVANT;
+                    break;
+            }
+            
+            // 3. AI가 방장 역할을 하여 질문에 자동 응답
+            AnswerRequestDto answerRequest = new AnswerRequestDto(userId, questionRequestDto.getUserQuestion(), answerStatus);
+            
+            AnswerResultDto result = gameService.respondToQuestion(roomId, answerRequest, hostId);
+            log.info("AI 자동 질문 응답 완료");
+
+            // 4. 전체 남은 질문 개수 broadcast
+            log.info("AI 방 질문 횟수 브로드캐스트: roomId={}, remainingQuestions={}", roomId, result.getRemainingQuestions());
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "REMAINING_QUESTIONS", result.getRemainingQuestions());
+
+            // 5. 답변 정보를 모든 사용자 채팅에 broadcast
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_QUESTION",
+                    AnswerResponseDto.builder().qnA(result.getQnA()).nextGuessDto(result.getNextGuessDto()).build());
+
+            // 6. 질문-답변 QnAHistory broadcast
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/history", "QUESTION", result.getQnA());
+
+            // 7. AI 코멘트가 있으면 방 전체 채팅에 전송
+            if (aiResponse.getComment() != null && !aiResponse.getComment().trim().isEmpty()) {
+                gameService.sendAiCommentToChat(roomId, aiResponse.getComment());
+            }
+
+            // 8. 남은 정답 시도가 없으면 turn pass
+            if (!result.getHasRemainGuess()) {
+                // 현재 유저에게 다음 턴 알림
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN", result.getNextTurnDto());
+                // 다음 턴 유저에게 다음 턴 알림
+                if (result.getNextTurnDto() != null && result.getNextTurnDto().getNextPlayerId() != null) {
+                    webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN", result.getNextTurnDto());
+                }
+                // 모두에게 턴 변경 알림
+                webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN", result.getNextTurnDto());
+            }
+            
+        } catch (Exception e) {
+            log.error("AI 질문 처리 중 오류 발생: userId={}, error={}", userId, e.getMessage());
+            webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
+        }
+    }
+
+    /**
+     * AI 방장 정답 체크 처리
+     */
+    @Operation(description = "AI 방장 정답 체크 처리")
+    @MessageMapping("/ai/answer/check")
+    public void aiAnswerCheck(@Payload AnswerCheckRequestDto answerCheckRequest, SimpMessageHeaderAccessor headerAccessor) {
+        log.info("AI 방장 정답 체크 처리: problemId={}, 정답={}", answerCheckRequest.getProblemId(), answerCheckRequest.getUserAnswer());
+        Long userId = null;
+        try {
+            userId = WebSocketUtils.getUserIdFromSession(headerAccessor);
+            
+            // 사용자의 현재 방 ID 조회
+            Long roomId = roomRepository.getCurrentRoom(userId);
+            if (roomId == null) {
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", "방에 입장하지 않았습니다.");
+                return;
+            }
+            
+            // AI 방장의 경우 방장 ID 조회 (AI가 방장 역할을 해야 함)
+            Room room = roomRepository.findById(roomId);
+            if (room == null) {
+                webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", "방을 찾을 수 없습니다.");
+                return;
+            }
+            Long hostId = room.getHostId();
+            
+            // 1. AI 정답 체크 처리
+            com.ssafy.backend.ai.dto.response.AnswerCheckResponseDto aiResponse = 
+                gameService.processAiAnswerCheck(answerCheckRequest, userId);
+            
+            log.info("AI 정답 체크 완료 - 결과: {}", aiResponse.isCorrect());
+            
+            // 2. AI가 방장 역할을 하여 정답을 자동 판정 (sendJudgement와 동일한 처리)
+            com.ssafy.backend.memory.type.AnswerStatus judgeStatus = aiResponse.isCorrect() ? 
+                com.ssafy.backend.memory.type.AnswerStatus.CORRECT : 
+                com.ssafy.backend.memory.type.AnswerStatus.INCORRECT;
+            
+            JudgeRequestDto judgeRequest = new JudgeRequestDto(userId, answerCheckRequest.getUserAnswer(), judgeStatus);
+            
+            String nickname = WebSocketUtils.getNicknameFromSession(headerAccessor);
+            JudgeResultDto result = gameService.respondToGuess(roomId, judgeRequest, hostId, nickname);
+            log.info("AI 자동 정답 판정 완료");
+
+            // 3. 정답 판정 결과를 모든 사용자 채팅에 broadcast
+            webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/chat", "RESPOND_GUESS", result.getQnA());
+
+            // 4. 게임이 종료되지 않았으면 추가 로직 처리
+            if (!result.getIsEnd()) {
+                // 정답 시도 - 채점 결과 QnAHistory broadcast
+                webSocketNotificationService.sendToTopic("/topic/games/" + roomId + "/history", "GUESS", result.getQnA());
+                
+                if (result.getHasRemainGuess()) {
+                    // 출제자에게 남은 정답 시도 알림
+                    webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND", result.getGuessDto());
+                } else {
+                    // 출제자에게 남은 정답 시도 없음을 알림
+                    webSocketNotificationService.sendToUser(userId, "/queue/game", "GUESS_SEND",
+                            AnswerResultDto.GuessDto.builder().senderId(null).guess(null).build());
+
+                    // 현재 유저에게 다음 턴 알림
+                    webSocketNotificationService.sendToUser(userId, "/queue/game", "NEXT_TURN", result.getNextTurnDto());
+                    // 다음 턴 유저에게 다음 턴 알림
+                    if (result.getNextTurnDto() != null && result.getNextTurnDto().getNextPlayerId() != null) {
+                        webSocketNotificationService.sendToUser(result.getNextTurnDto().getNextPlayerId(), "/queue/game", "NEXT_TURN", result.getNextTurnDto());
+                    }
+                    // 모두에게 턴 변경 알림
+                    webSocketNotificationService.sendToTopic("/topic/games/" + roomId, "NEXT_TURN", result.getNextTurnDto());
+                }
+            }
+            
+            // 5. AI 코멘트가 있으면 방 전체 채팅에 전송
+            if (aiResponse.getComment() != null && !aiResponse.getComment().trim().isEmpty()) {
+                gameService.sendAiCommentToChat(roomId, aiResponse.getComment());
+            }
+            
+        } catch (Exception e) {
+            log.error("AI 정답 체크 중 오류 발생: userId={}, error={}", userId, e.getMessage());
             webSocketNotificationService.sendToUser(userId, "/queue/game", "ERROR", e.getMessage());
         }
     }

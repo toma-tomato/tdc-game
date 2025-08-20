@@ -2,12 +2,16 @@ import { Button } from "@/components/ui/button";
 import useRoomStore from "@/stores/roomStore";
 import useGameStore from "@/stores/gameStore";
 import useUserStore from "@/stores/userStore";
+import useProblemStore from "@/stores/problemStore";
 import type { PlayAction } from "@/types/game/game";
-import { sendAnswer, sendQuestion, sendTurnOver } from "@/websocket/sender";
+import { AnswerStatus } from "@/types/game/game";
+import { sendAnswer, sendQuestion, sendTurnOver, sendReply, sendJudgement, sendAiQuestion, sendAiAnswerCheck } from "@/websocket/sender";
 import { track } from "@amplitude/analytics-browser";
 import { getKoreanTimestamp } from "@/utils/KoreanTimestamp";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { toast } from "sonner";
+import { question } from "@/services/api/today/questionApi";
+import { answerCheck } from "@/services/api/today/answerCheckApi";
 
 interface InputThrowButtonGroupProps {
   contentInput: string;
@@ -23,14 +27,28 @@ const InputThrowButtonGroup = ({
   isWaitingForResponse = false,
 }: InputThrowButtonGroupProps) => {
   const roomId = useRoomStore((state) => state.roomId);
+  const hostId = useRoomStore((state) => state.hostId);
+  const roomPlayers = useRoomStore((state) => state.players);
+  const addChatting = useRoomStore((state) => state.addChatting);
   const addInteraction = useGameStore((state) => state.addInteraction);
   const myId = useUserStore((state) => state.userId);
   const gameHistory = useGameStore((state) => state.gameHistory);
   const currentTimer = useGameStore((state) => state.currentTimer);
   const { remainingQuestions, totalQuestions, players } = useGameStore();
+  const problemId = useProblemStore((state) => state.problemId);
   const updatePlayerAnswerAttempts = useGameStore(
     (state) => state.updatePlayerAnswerAttempts
   );
+
+  // AI 방장인지 확인 (방장의 닉네임이 AI탐정인지 확인)
+  const isAiHost = useMemo(() => {
+    const hostPlayer = roomPlayers.find(p => p.id === hostId);
+    const hostNickname = hostPlayer?.name || "";
+    const isAi = hostNickname.startsWith("AI탐정");
+    
+    console.log("🔥 AI 방장 확인:", { hostId, hostNickname, isAiHost: isAi });
+    return isAi;
+  }, [hostId, roomPlayers]);
 
   const [turnStartTime, setTurnStartTime] = useState<number | null>(null);
   const [maxTurnTime] = useState<number>(30);
@@ -77,7 +95,7 @@ const InputThrowButtonGroup = ({
     });
   };
 
-  const handleQuestionSubmit = useCallback(() => {
+  const handleQuestionSubmit = useCallback(async () => {
     if (!canAct) {
       // ✅ 가드
       guardNotMyTurn();
@@ -98,11 +116,43 @@ const InputThrowButtonGroup = ({
       timestamp: getKoreanTimestamp(),
     });
 
-    onAddHistory((content) => {
-      sendQuestion(roomId, content);
-      addInteraction("QUESTION", myId, content);
-      // remainingQuestions 차감은 QUESTION 이벤트 수신 시에서 처리
+    const content = contentInput.trim();
+    if (content === "") return;
+
+    console.log("🔥🔥🔥 질문 처리 시작:", { isAiHost, hostId, problemId, content });
+    console.log("🔥 조건 체크:", { 
+      isAiHost, 
+      problemId, 
+      'isAiHost && problemId': isAiHost && problemId
     });
+    
+    if (isAiHost && problemId) {
+      // AI 방장 방: WebSocket을 통한 AI 질문 처리
+      try {
+        console.log("🔥 AI 방장 방에서 WebSocket AI 질문:", { problemId, userQuestion: content });
+        
+        // WebSocket을 통한 AI 질문 처리
+        sendAiQuestion(problemId, content);
+        
+        // 게임 히스토리에도 추가
+        addInteraction("QUESTION", myId, content);
+        
+        // 입력창 초기화
+        setContentInput("");
+        
+      } catch (error) {
+        console.error("🔥 AI 질문 처리 중 오류:", error);
+        toast.error("AI 질문 처리 중 오류가 발생했습니다.");
+      }
+    } else {
+      // 일반 방장 방: 기존 WebSocket 방식
+      onAddHistory((content) => {
+        console.log("🔥 일반 방장 방에서 WebSocket 질문:", content);
+        sendQuestion(roomId, content);
+        addInteraction("QUESTION", myId, content);
+        // remainingQuestions 차감은 QUESTION 이벤트 수신 시에서 처리
+      });
+    }
 
     setTurnStartTime(null);
   }, [
@@ -115,6 +165,12 @@ const InputThrowButtonGroup = ({
     addInteraction,
     turnStartTime,
     onAddHistory,
+    isAiHost,
+    problemId,
+    players,
+    roomPlayers,
+    hostId,
+    addChatting,
   ]);
 
   useEffect(() => {
@@ -140,7 +196,7 @@ const InputThrowButtonGroup = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isMyTurn, isWaitingForResponse, contentInput, handleQuestionSubmit]);
 
-  const handleGuessSubmit = () => {
+  const handleGuessSubmit = async () => {
     if (remainingAnswerAttempts <= 0) {
       toast.error("정답 시도 횟수가 모두 소진되었습니다.", {
         description: "더 이상 정답을 제출할 수 없습니다.",
@@ -168,10 +224,18 @@ const InputThrowButtonGroup = ({
       timestamp: getKoreanTimestamp(),
     });
 
+    // AI 방장이든 일반 방장이든 동일한 로직으로 처리
     onAddHistory((content) => sendAnswer(roomId, content));
-    toast.success("정답을 제출하였습니다!", {
-      description: "시니어 탐정이 검토할 때까지 대기해 주세요.",
-    });
+    
+    if (isAiHost) {
+      toast.success("정답을 제출하였습니다!", {
+        description: "AI가 검토 중입니다...",
+      });
+    } else {
+      toast.success("정답을 제출하였습니다!", {
+        description: "시니어 탐정이 검토할 때까지 대기해 주세요.",
+      });
+    }
   };
 
   const handleTurnPass = () => {

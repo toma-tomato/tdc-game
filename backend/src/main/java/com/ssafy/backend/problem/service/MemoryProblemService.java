@@ -71,6 +71,11 @@ public class MemoryProblemService {
         return memoryProblemRepository.findById(problemId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 메모리 문제를 찾을 수 없습니다: " + problemId));
     }
+    
+    public Problem getRandomProblem() {
+        return memoryProblemRepository.findRandom()
+                .orElseThrow(() -> new RuntimeException("메모리에 저장된 문제가 없습니다."));
+    }
 
     public ProblemCreateResponseDto getDetailById(String problemId) {
         Problem problem = memoryProblemRepository.findById(problemId)

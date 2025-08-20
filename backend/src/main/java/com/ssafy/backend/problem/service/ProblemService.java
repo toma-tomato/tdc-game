@@ -103,6 +103,17 @@ public class ProblemService {
         return saved;
     }
 
+    // 랜덤 문제 조회 (AI 방용)
+    public Problem getRandomProblem() {
+        List<Problem> allProblems = problemRepository.findAll();
+        if (allProblems.isEmpty()) {
+            return null;
+        }
+        
+        int randomIndex = (int) (Math.random() * allProblems.size());
+        return allProblems.get(randomIndex);
+    }
+
     // 문제 상세 조회
     public ProblemDetailResponseDto getProblemDetail(Long problemId) {
         // 1. 문제 기본 정보 조회

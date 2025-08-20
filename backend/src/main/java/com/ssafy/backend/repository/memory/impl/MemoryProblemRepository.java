@@ -67,4 +67,18 @@ public class MemoryProblemRepository implements ProblemRepository {
             log.warn("삭제할 메모리 문제를 찾을 수 없습니다: problemId={}", problemId);
         }
     }
+    
+    // 랜덤 문제 조회
+    public Optional<Problem> findRandom() {
+        List<Problem> allProblems = new ArrayList<>(problems.values());
+        if (allProblems.isEmpty()) {
+            return Optional.empty();
+        }
+        
+        Random random = new Random();
+        Problem randomProblem = allProblems.get(random.nextInt(allProblems.size()));
+        log.debug("랜덤 메모리 문제 조회: problemId={}, title={}", randomProblem.getProblemId(), randomProblem.getTitle());
+        
+        return Optional.of(randomProblem);
+    }
 }

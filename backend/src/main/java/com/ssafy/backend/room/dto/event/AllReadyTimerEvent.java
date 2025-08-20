@@ -8,4 +8,11 @@ import lombok.Getter;
 public class AllReadyTimerEvent {
     private Long roomId;
     private Long HostId;
+    private boolean isAiRoom;
+    
+    public AllReadyTimerEvent(Long roomId, Long hostId) {
+        this.roomId = roomId;
+        this.HostId = hostId;
+        this.isAiRoom = false;
+    }
 }

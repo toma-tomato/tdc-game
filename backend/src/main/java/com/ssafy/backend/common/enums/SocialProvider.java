@@ -4,5 +4,6 @@ public enum SocialProvider {
     google,
     naver,
     kakao,
-    guest
+    guest,
+    AI
 }
