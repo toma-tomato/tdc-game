@@ -74,6 +74,11 @@ function TodayTemplate() {
     })();
   }, []);
 
+  // 컴포넌트가 리렌더링될 때마다 스크롤 위치 강제 고정-> 버그 해결
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  });
+
   return (
     <div className="max-w-[960px] mx-auto">
       <div className="flex flex-col justify-center relative z-10">
@@ -81,7 +86,10 @@ function TodayTemplate() {
           {problem?.title ?? ""}
         </h3>
 
-        <ScrollArea className="bg-white/5 rounded-lg p-2 border border-white/10 max-w-[600px] mx-auto relative overflow-hidden h-[100px] text-pc-body-sm">
+        <ScrollArea
+          className="bg-white/5 rounded-lg p-2 border border-white/10 max-w-[600px] mx-auto relative overflow-hidden h-[100px] text-pc-body-sm"
+          tabIndex={-1}
+        >
           <p className="text-base text-pc-body-md text-gray-800 text-center leading-relaxed whitespace-pre-wrap break-words relative z-10 tracking-wide">
             {problem?.content ?? ""}
           </p>
@@ -107,6 +115,7 @@ function TodayTemplate() {
                 <ScrollArea
                   className="h-[calc(100%-32px)] pr-2 relative z-10"
                   type="always"
+                  tabIndex={-1}
                 >
                   <p className="text-pc-body-md text-gray leading-relaxed whitespace-pre-wrap break-words">
                     {problem.answer}
