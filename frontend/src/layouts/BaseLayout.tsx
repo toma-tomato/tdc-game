@@ -13,7 +13,7 @@ const BaseLayout = ({ children, showHeader = false }: BaseLayoutProps) => {
           <Header />
         </header>
       )}
-      <main className="max-w-[1440px] mx-auto px-4">{children}</main>
+      <main className="max-w-[1440px] mx-auto px-4 sm:px-4">{children}</main>
     </div>
   );
 };
