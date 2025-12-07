@@ -1,0 +1,27 @@
+# 올바른 GitHub 이름 <올바른 GitHub 이메일> 잘못된 커밋 이름 <잘못된 커밋 이메일>
+
+# 잔디를 심을 표준 이름과 이메일 주소를 정의합니다.
+# GitHub는 이 이름을 사용하여 기여자를 표시합니다.
+Jinseo Yang <janetjsyang@gmail.com>
+
+# ---------------------------------------------------------------------
+# [문제 해결을 위한 매핑]
+# 과거 커밋에서 사용된 이름들이 모두 하나의 이름과 이메일로 매핑되도록 합니다.
+Jinseo Yang <janetjsyang@gmail.com> <jinseo_yang@naver.com>
+Jinseo Yang <janetjsyang@gmail.com> 양진서 <jinseo_yang@naver.com>
+Jinseo Yang <janetjsyang@gmail.com> jinseo_yang <jinseo_yang@naver.com>
+Jinseo Yang <janetjsyang@gmail.com> jinseoy <jinseo_yang@naver.com>
+
+Jinseo Yang <janetjsyang@gmail.com> 양진서 <janetjsyang@gmail.com>
+Jinseo Yang <janetjsyang@gmail.com> jinseo_yang <janetjsyang@gmail.com>
+Jinseo Yang <janetjsyang@gmail.com> jinseoy <janetjsyang@gmail.com>
+# ---------------------------------------------------------------------
+# ---------------------------------------------------------------------
+# [새로 추가할 내용] Team Member B 님의 매핑
+
+# 표준화된 이름을 선언합니다.
+# Team Member B <team_b@github.com>
+
+# 잘못된 커밋 정보를 표준 정보로 매핑합니다.
+# Team Member B <team_b@github.com> teamb <teamb@gitlab.com>
+# Team Member B <team_b@github.com> <old_email_only@example.com>
